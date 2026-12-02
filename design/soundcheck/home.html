@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Young+Serif&display=swap" rel="stylesheet">
+<title>Home – PeerFeedback</title>
+<style>
+/* ===== Soundcheck tokens ===== */
+:root{
+  --bg:#EEF3F2; --surface:#FFFFFF; --sunk:#E1EAE9; --ink:#0E3438; --ink-2:#4A6266;
+  --line:#CCD9D8; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
+  --level:#B8195A; --level-soft:#FADDE8; --ok:#17694A; --ok-soft:#DCEFE5; --warn:#7D5200; --warn-soft:#FBEBC6;
+  --focus:#B8195A; --backdrop:#D5E0DF;
+  --f-display:"Young Serif", Georgia, serif; --f-ui:"Figtree", system-ui, sans-serif;
+  --t-xs:13px; --t-sm:15px; --t-md:16px; --t-lg:18px; --t-xl:22px; --t-2xl:28px; --t-3xl:36px; --t-4xl:56px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
+  --r-s:8px; --r-m:12px; --r-l:16px; --r-pill:999px;
+  --lift:0 1px 0 rgba(14,52,56,.06), 0 6px 18px -8px rgba(14,52,56,.22);
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
+  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
+  --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
+}}
+:root[data-theme="dark"]{
+  --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
+  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
+  --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
+}
+
+/* ===== base ===== */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--backdrop);color:var(--ink);font:400 var(--t-md)/1.5 var(--f-ui);-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.display{font-family:var(--f-display);font-weight:400;letter-spacing:-.01em}
+svg.i{width:22px;height:22px;flex:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* ===== phone shell ===== */
+.app{position:relative;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--bg);padding-bottom:96px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);padding:var(--s3) var(--s5);min-height:60px}
+.sec-tag{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);font-weight:600;color:var(--ink-2)}
+.sec-tag b{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:var(--r-s);background:var(--primary);color:var(--on-primary);font-size:var(--t-xs);font-weight:700}
+.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--sunk);color:var(--ink);font-weight:700;font-size:var(--t-sm);border:0}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:var(--r-m);border:0;background:transparent;color:var(--ink)}
+.iconbtn:hover{background:var(--sunk)}
+.pad{padding:0 var(--s5)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;padding:0 var(--s6);border-radius:var(--r-pill);border:0;font-weight:700;font-size:var(--t-md);text-decoration:none;transition:background .15s var(--ease),transform .15s var(--ease)}
+.btn:active{transform:scale(.98)}
+.btn-primary{background:var(--primary);color:var(--on-primary)}
+.btn-primary:hover{background:var(--primary-hover)}
+.btn-quiet{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.btn-quiet:hover{background:var(--sunk)}
+.btn-block{width:100%}
+.btn-s{min-height:44px;padding:0 var(--s4);font-size:var(--t-sm)}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:600;color:var(--primary);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;background:none;border:0;padding:0}
+
+.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,430px);display:grid;grid-template-columns:repeat(5,1fr);background:var(--surface);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:var(--r-m);font-size:12px;font-weight:600;color:var(--ink-2);text-decoration:none;position:relative}
+.tab[aria-current="page"]{color:var(--ink)}
+.tab[aria-current="page"]::before{content:"";position:absolute;top:-6px;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--level)}
+.tab:hover{background:var(--sunk)}
+
+/* small voice-meter glyph used as the brand mark */
+.mark{display:inline-flex;align-items:flex-end;gap:2px;height:18px}
+.mark i{display:block;width:4px;border-radius:2px;background:var(--level)}
+.mark i:nth-child(1){height:6px}.mark i:nth-child(2){height:11px}.mark i:nth-child(3){height:18px}.mark i:nth-child(4){height:12px}
+
+/* frame on wide screens so the phone mockup reads as a phone */
+@media (min-width:600px){
+  body.phone{padding:32px 0}
+  body.phone .app{transform:translateZ(0);min-height:844px;border-radius:28px;overflow:hidden;box-shadow:0 0 0 1px var(--line),0 30px 60px -30px rgba(0,0,0,.35)}
+}
+
+.hello{padding:var(--s2) var(--s5) 0}
+.hello h1{font-size:var(--t-2xl);line-height:1.15}
+.hello p{color:var(--ink-2);margin-top:2px}
+
+.progress{margin:var(--s6) var(--s5) 0;padding:var(--s5);border-radius:var(--r-l);background:var(--surface);box-shadow:var(--lift)}
+.progress .row{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--s4)}
+.big{display:flex;align-items:baseline;gap:var(--s2)}
+.big .display{font-size:var(--t-4xl);line-height:.9}
+.big span:last-child{font-weight:600;color:var(--ink-2)}
+.meter10{display:flex;align-items:flex-end;gap:4px;height:52px}
+.meter10 i{display:block;width:9px;border-radius:3px;background:var(--line)}
+.meter10 i.on{background:var(--level)}
+.progress .note{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start;font-size:var(--t-sm)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:700;white-space:nowrap}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}
+.chip svg{width:14px;height:14px}
+
+.actions{margin:var(--s6) var(--s5) 0;display:grid;grid-template-columns:1fr 1fr;gap:var(--s3)}
+.act{display:flex;flex-direction:column;justify-content:space-between;gap:var(--s3);min-height:104px;padding:var(--s4);border-radius:var(--r-l);background:var(--sunk);text-decoration:none;color:var(--ink)}
+.act:hover{background:color-mix(in srgb,var(--sunk) 80%,var(--ink) 6%)}
+.act strong{font-size:var(--t-lg);font-weight:700;line-height:1.2;display:block}
+.act small{display:block;font-size:var(--t-sm);color:var(--ink-2);margin-top:2px}
+.act.main{grid-column:1/-1;flex-direction:row;align-items:center;min-height:84px;background:var(--primary);color:var(--on-primary)}
+.act.main small{color:inherit;opacity:.88}
+.act.main:hover{background:var(--primary-hover)}
+.act.main .go{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--on-primary) 16%,transparent)}
+.act .badge{align-self:flex-start;background:var(--level);color:#fff;font-size:var(--t-xs);font-weight:700;padding:2px 8px;border-radius:var(--r-pill)}
+:root[data-theme="dark"] .act .badge{color:#2A0716}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .act .badge{color:#2A0716}}
+
+h2.sh{padding:var(--s8) var(--s5) var(--s3);font-size:var(--t-lg);font-weight:700}
+.booking{margin:0 var(--s5);display:grid;grid-template-columns:64px 1fr;gap:var(--s4);padding:var(--s4);border-radius:var(--r-l);background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.date{display:grid;place-items:center;align-content:center;border-radius:var(--r-m);background:var(--level-soft);color:var(--ink);text-align:center;padding:var(--s2) 0}
+.date small{font-size:var(--t-xs);font-weight:700;color:var(--level)}
+.date .display{font-size:var(--t-2xl);line-height:1}
+.booking h3{font-size:var(--t-md);font-weight:700}
+.booking p{font-size:var(--t-sm);color:var(--ink-2)}
+.booking .code{margin-top:var(--s2);display:flex;align-items:center;justify-content:space-between;gap:var(--s2);font-size:var(--t-sm)}
+.booking .code b{font-weight:700;letter-spacing:.04em;color:var(--ink)}
+
+.feed{margin:0 var(--s5);padding:0;list-style:none}
+.feed li{display:grid;grid-template-columns:36px 1fr auto;gap:var(--s3);align-items:start;padding:var(--s3) 0;border-bottom:1px solid var(--line)}
+.feed li:last-child{border-bottom:0}
+.feed .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--sunk);color:var(--primary)}
+.feed .ic svg{width:18px;height:18px}
+.feed .ic.ok{background:var(--ok-soft);color:var(--ok)}
+.feed strong{font-weight:600;display:block;font-size:var(--t-sm)}
+.feed span{font-size:var(--t-sm);color:var(--ink-2)}
+.feed time{font-size:var(--t-xs);color:var(--ink-2);white-space:nowrap;padding-top:2px}
+</style>
+</head>
+<body class="phone">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z M14.5 7.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c.9-3.2 3.2-5 6-5s5.1 1.8 6 5M15.5 5.6a3.3 3.3 0 0 1 0 6M17.5 15.3c1.7.6 2.9 2.2 3.5 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 10l6.7 2-6.7 2L12 20.5 10.2 14l-6.7-2 6.7-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <span class="sec-tag"><b aria-hidden="true">004</b>COMM 1100, Section 004</span>
+    <button class="avatar" type="button" aria-label="Profile for Maya Okafor">MO</button>
+  </header>
+
+  <main>
+    <div class="hello">
+      <h1 class="display">Good morning, Maya</h1>
+      <p>Wednesday, December 2</p>
+    </div>
+
+    <section class="progress" aria-labelledby="prog-h">
+      <h2 id="prog-h" class="sr">Participation</h2>
+      <div class="row">
+        <p class="big"><span class="display num">6</span><span>of 10 days counted</span></p>
+        <div class="meter10" role="img" aria-label="6 of 10 participation days counted">
+          <i class="on" style="height:14px"></i><i class="on" style="height:18px"></i><i class="on" style="height:22px"></i><i class="on" style="height:26px"></i><i class="on" style="height:30px"></i><i class="on" style="height:34px"></i><i style="height:38px"></i><i style="height:42px"></i><i style="height:47px"></i><i style="height:52px"></i>
+        </div>
+      </div>
+      <div class="note">
+        <span class="chip warn"><svg aria-hidden="true"><use href="#i-clock"/></svg>Today not counted yet</span>
+        <span>Rate one presenter today to reach 7. Five class days left.</span>
+      </div>
+    </section>
+
+    <nav class="actions" aria-label="Quick actions">
+      <a class="act main" href="rate.html">
+        <span><strong>Rate presenters</strong><small>4 speaking today, Informative Speech</small></span>
+        <span class="go" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span>
+      </a>
+      <a class="act" href="book.html">
+        <svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>
+        <span><strong>Book a slot</strong><small>Open until Fri</small></span>
+      </a>
+      <a class="act" href="#">
+        <span class="badge">2 new</span>
+        <span><strong>My feedback</strong><small>Informative Speech</small></span>
+      </a>
+    </nav>
+
+    <h2 class="sh" id="up-h">Your next speech</h2>
+    <section class="booking" aria-labelledby="up-h">
+      <div class="date" aria-hidden="true"><small>Dec</small><span class="display">9</span></div>
+      <div>
+        <h3>Persuasive Speech</h3>
+        <p>Wednesday, slot 3 of 6</p>
+        <p class="code"><span>Confirmation <b>PF-8K2M</b></span><a class="link" href="#">Manage</a></p>
+      </div>
+    </section>
+
+    <h2 class="sh" id="act-h">Recent activity</h2>
+    <ul class="feed" aria-labelledby="act-h">
+      <li><span class="ic ok" aria-hidden="true"><svg><use href="#i-check"/></svg></span><p><strong>Day counted</strong><span>You rated 3 presenters</span></p><time datetime="2026-11-30">Mon, Nov 30</time></li>
+      <li><span class="ic" aria-hidden="true"><svg><use href="#i-inbox"/></svg></span><p><strong>Feedback released</strong><span>Informative Speech, 21 ratings</span></p><time datetime="2026-11-30">Mon, Nov 30</time></li>
+      <li><span class="ic" aria-hidden="true"><svg><use href="#i-cal"/></svg></span><p><strong>Slot booked</strong><span>Persuasive Speech on Dec 9</span></p><time datetime="2026-11-28">Sat, Nov 28</time></li>
+    </ul>
+  </main>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="home.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+    <a class="tab" href="rate.html"><svg class="i" aria-hidden="true"><use href="#i-rate"/></svg>Rate</a>
+    <a class="tab" href="book.html"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>Book</a>
+    <a class="tab" href="#"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Feedback</a>
+    <a class="tab" href="#"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg>Messages</a>
+  </nav>
+</div>
+</body>
+</html>
