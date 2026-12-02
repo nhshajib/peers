@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<title>Rate Daniel Reyes – PeerFeedback</title>
+<style>
+/* ===== Timekeeper tokens ===== */
+:root{
+  --paper:#EDEDE8; --surface:#FFFFFF; --ink:#1E2124; --ink-2:#50555B; --hair:#C9CBC5; --edge:#7C8086;
+  --primary:#1E2124; --on-primary:#FFFFFF;
+  --go:#0A7A4A; --on-go:#FFFFFF; --go-tint:#D7EEDF; --go-text:#086B41;
+  --wait:#F2B600; --on-wait:#1E2124; --wait-tint:#FBEFC4; --wait-text:#7A5600;
+  --stop:#C42D2D; --on-stop:#FFFFFF; --stop-tint:#F7DCD8; --stop-text:#AE2626;
+  --focus:#1E2124; --focus-halo:#F2B600; --backdrop:#D9DAD4;
+  --f:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --t-xs:13px; --t-sm:14px; --t-md:16px; --t-lg:18px; --t-xl:22px; --t-2xl:28px; --t-3xl:40px; --t-4xl:64px; --t-5xl:96px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
+  --r-chip:6px; --r-ctl:10px; --r-card:14px; --bw:2px;
+  --ease:cubic-bezier(.3,.7,.2,1);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#121416; --surface:#1C1F22; --ink:#EDEEEA; --ink-2:#A9AEB3; --hair:#33383D; --edge:#7D838A;
+  --primary:#EDEEEA; --on-primary:#121416;
+  --go:#3DD68C; --on-go:#0B1A12; --go-tint:#163626; --go-text:#5BE09F;
+  --wait:#FFC933; --on-wait:#1E2124; --wait-tint:#3B3112; --wait-text:#FFC933;
+  --stop:#FF6F61; --on-stop:#1E0907; --stop-tint:#3E1B19; --stop-text:#FF8A7E;
+  --focus:#EDEEEA; --focus-halo:#FFC933; --backdrop:#0A0B0C;
+}}
+:root[data-theme="dark"]{
+  --paper:#121416; --surface:#1C1F22; --ink:#EDEEEA; --ink-2:#A9AEB3; --hair:#33383D; --edge:#7D838A;
+  --primary:#EDEEEA; --on-primary:#121416;
+  --go:#3DD68C; --on-go:#0B1A12; --go-tint:#163626; --go-text:#5BE09F;
+  --wait:#FFC933; --on-wait:#1E2124; --wait-tint:#3B3112; --wait-text:#FFC933;
+  --stop:#FF6F61; --on-stop:#1E0907; --stop-tint:#3E1B19; --stop-text:#FF8A7E;
+  --focus:#EDEEEA; --focus-halo:#FFC933; --backdrop:#0A0B0C;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--backdrop);color:var(--ink);font:400 var(--t-md)/1.5 var(--f);font-stretch:100%;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.wide{font-stretch:125%;font-weight:800;letter-spacing:-.01em}
+.semi{font-stretch:112%;font-weight:700}
+svg.i{width:22px;height:22px;flex:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* phone shell */
+.app{position:relative;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--paper);padding-bottom:96px}
+.topbar{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4) var(--s3) var(--s5);min-height:64px}
+.topbar h1{font-size:var(--t-lg);margin-right:auto}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:var(--r-ctl);border:0;background:transparent;color:var(--ink);margin-left:calc(var(--s2) * -1)}
+.iconbtn:hover{background:var(--hair)}
+.sec{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);font-weight:600;margin-right:auto}
+.sec b{padding:3px 8px;border:var(--bw) solid var(--ink);border-radius:var(--r-chip);font-stretch:112%;font-weight:800;font-size:var(--t-xs)}
+.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-ctl);background:var(--ink);color:var(--paper);font-weight:700;font-size:var(--t-sm);border:0;font-stretch:112%}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;padding:0 var(--s5);border-radius:var(--r-ctl);border:var(--bw) solid var(--ink);font-weight:700;font-stretch:112%;font-size:var(--t-md);text-decoration:none;background:transparent;color:var(--ink);white-space:nowrap;transition:transform .12s var(--ease),background .12s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn-primary:hover{background:color-mix(in srgb,var(--primary) 86%,var(--paper))}
+.btn:not(.btn-primary):hover{background:var(--surface)}
+.btn-block{width:100%}
+.btn-s{min-height:44px;padding:0 var(--s4);font-size:var(--t-sm)}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;background:none;border:0;padding:0;color:var(--ink)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:var(--r-chip);font-size:var(--t-xs);font-weight:700;font-stretch:112%;white-space:nowrap}
+.chip svg{width:14px;height:14px}
+.chip.go{background:var(--go-tint);color:var(--go-text)}
+.chip.wait{background:var(--wait-tint);color:var(--wait-text)}
+.chip.stop{background:var(--stop-tint);color:var(--stop-text)}
+.chip.plain{background:transparent;box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--ink)}
+
+.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,430px);display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:var(--bw) solid var(--ink);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:20}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:var(--r-ctl);font-size:12px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.tab[aria-current="page"]{color:var(--paper);background:var(--ink);font-weight:700}
+.tab:not([aria-current]):hover{background:var(--hair);color:var(--ink)}
+
+/* three-light brand mark: go, wait, stop */
+.mark{display:inline-flex;gap:3px}
+.mark i{width:8px;height:14px;border-radius:2px;display:block}
+.mark i:nth-child(1){background:var(--go)}.mark i:nth-child(2){background:var(--wait)}.mark i:nth-child(3){background:var(--stop)}
+
+@media (min-width:600px){
+  body.phone{padding:32px 0}
+  body.phone .app{transform:translateZ(0);min-height:844px;border-radius:24px;overflow:hidden;outline:var(--bw) solid var(--ink)}
+}
+
+.app{padding-bottom:190px}
+.queue{list-style:none;margin:0 var(--s5);padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.queue a{display:flex;flex-direction:column;justify-content:space-between;min-height:56px;padding:6px 8px;border-radius:var(--r-ctl);text-decoration:none;font-size:var(--t-sm);font-weight:700;font-stretch:112%;color:var(--ink);box-shadow:inset 0 0 0 var(--bw) var(--hair);line-height:1.15}
+.queue a small{font-size:12px;font-weight:600;color:var(--ink-2);display:flex;justify-content:space-between;align-items:center}
+.queue a small svg{width:14px;height:14px}
+.queue a.done{background:var(--go-tint);box-shadow:none}
+.queue a.done small{color:var(--go-text)}
+.queue a[aria-current="true"]{background:var(--ink);color:var(--paper);box-shadow:none}
+.queue a[aria-current="true"] small{color:inherit}
+
+.who{padding:var(--s6) var(--s5) var(--s1)}
+.who h2{font-size:var(--t-3xl);line-height:1}
+.who p{margin-top:var(--s2);color:var(--ink-2);font-size:var(--t-sm)}
+
+form{padding:0 var(--s5)}
+.crit{border:0;margin:0;padding:var(--s5) 0 var(--s4);border-bottom:1px solid var(--hair)}
+.crit legend{float:left;width:100%;padding:0;display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.crit legend + *{clear:both}
+.cname{font-size:var(--t-lg);font-stretch:112%;font-weight:700}
+.val{font-size:var(--t-sm);font-weight:700}
+.prompt{font-size:var(--t-sm);color:var(--ink-2);margin:2px 0 var(--s3)}
+.segs{display:grid;grid-template-columns:repeat(5,1fr);border:var(--bw) solid var(--ink);border-radius:var(--r-ctl);overflow:hidden;background:var(--surface)}
+.seg{position:relative;display:grid;place-items:center;height:52px;cursor:pointer;font-size:var(--t-xl);font-stretch:125%;font-weight:800;border-left:1.5px solid var(--hair);transition:background .12s var(--ease)}
+.seg:first-child{border-left:0}
+.seg input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.seg:hover{background:var(--paper)}
+.seg:has(input:checked){background:var(--ink);color:var(--paper)}
+.seg:has(input:focus-visible){outline:3px solid var(--focus-halo);outline-offset:-5px}
+.ends{display:flex;justify-content:space-between;margin-top:6px;font-size:12px;color:var(--ink-2)}
+.crit.todo .segs{box-shadow:0 0 0 4px var(--wait)}
+
+.comment{padding-top:var(--s5)}
+.comment label{display:block;font-size:var(--t-lg);font-stretch:112%;font-weight:700}
+.comment p{font-size:var(--t-sm);color:var(--ink-2);margin:2px 0 var(--s3)}
+textarea{width:100%;min-height:112px;padding:var(--s3);border-radius:var(--r-ctl);border:var(--bw) solid var(--edge);background:var(--surface);line-height:1.5;resize:vertical}
+textarea:focus-visible{border-color:var(--ink)}
+.count{display:block;text-align:right;font-size:12px;color:var(--ink-2);margin-top:4px}
+
+.submitbar{position:fixed;left:50%;transform:translateX(-50%);bottom:66px;width:min(100%,430px);display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s5);background:var(--paper);border-top:var(--bw) solid var(--ink);z-index:19}
+.prog{display:flex;gap:3px;margin-bottom:4px}
+.prog i{width:18px;height:8px;border-radius:2px;background:var(--ink)}
+.prog i.no{background:var(--wait)}
+.submitbar p{font-size:var(--t-sm);line-height:1.3}
+.submitbar p b{font-stretch:112%}
+.submitbar .btn{margin-left:auto}
+</style>
+</head>
+<body class="phone">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z M14.5 7.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c.9-3.2 3.2-5 6-5s5.1 1.8 6 5M15.5 5.6a3.3 3.3 0 0 1 0 6M17.5 15.3c1.7.6 2.9 2.2 3.5 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 10l6.7 2-6.7 2L12 20.5 10.2 14l-6.7-2 6.7-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="app">
+  <header class="topbar">
+    <a class="iconbtn" href="home.html" aria-label="Back to home"><svg class="i"><use href="#i-back"/></svg></a>
+    <h1 class="semi">Rate presenters</h1>
+    <span class="chip go"><svg aria-hidden="true"><use href="#i-check"/></svg>Code K7Q2</span>
+  </header>
+
+  <ol class="queue" aria-label="Today's presenters, in speaking order">
+    <li><a href="#" class="done"><small>1<svg aria-hidden="true"><use href="#i-check"/></svg></small>Priya<span class="sr">, rated</span></a></li>
+    <li><a href="#" aria-current="true"><small>2</small>Daniel</a></li>
+    <li><a href="#"><small>3</small>Jonah</a></li>
+    <li><a href="#"><small>4</small>Sofia</a></li>
+  </ol>
+
+  <main>
+    <div class="who">
+      <h2 class="wide">Daniel Reyes</h2>
+      <p>Informative Speech: How cities cool themselves</p>
+    </div>
+    <form id="rate" onsubmit="return false">
+      <fieldset class="crit" aria-describedby="prep-d">
+        <legend><span class="cname">Preparation</span><span class="val">4 Strong</span></legend>
+        <p class="prompt" id="prep-d">Organized, rehearsed, knew the material</p>
+        <div class="segs"><label class="seg"><input type="radio" name="prep" value="1" aria-label="1 of 5, Needs work"><span class="num" aria-hidden="true">1</span></label><label class="seg"><input type="radio" name="prep" value="2" aria-label="2 of 5, Developing"><span class="num" aria-hidden="true">2</span></label><label class="seg"><input type="radio" name="prep" value="3" aria-label="3 of 5, Solid"><span class="num" aria-hidden="true">3</span></label><label class="seg"><input type="radio" name="prep" value="4" checked aria-label="4 of 5, Strong"><span class="num" aria-hidden="true">4</span></label><label class="seg"><input type="radio" name="prep" value="5" aria-label="5 of 5, Excellent"><span class="num" aria-hidden="true">5</span></label></div>
+        <p class="ends" aria-hidden="true"><span>Needs work</span><span>Excellent</span></p>
+      </fieldset>
+      <fieldset class="crit" aria-describedby="nonv-d">
+        <legend><span class="cname">Nonverbals</span><span class="val">3 Solid</span></legend>
+        <p class="prompt" id="nonv-d">Eye contact, posture, gestures</p>
+        <div class="segs"><label class="seg"><input type="radio" name="nonv" value="1" aria-label="1 of 5, Needs work"><span class="num" aria-hidden="true">1</span></label><label class="seg"><input type="radio" name="nonv" value="2" aria-label="2 of 5, Developing"><span class="num" aria-hidden="true">2</span></label><label class="seg"><input type="radio" name="nonv" value="3" checked aria-label="3 of 5, Solid"><span class="num" aria-hidden="true">3</span></label><label class="seg"><input type="radio" name="nonv" value="4" aria-label="4 of 5, Strong"><span class="num" aria-hidden="true">4</span></label><label class="seg"><input type="radio" name="nonv" value="5" aria-label="5 of 5, Excellent"><span class="num" aria-hidden="true">5</span></label></div>
+        <p class="ends" aria-hidden="true"><span>Needs work</span><span>Excellent</span></p>
+      </fieldset>
+      <fieldset class="crit" aria-describedby="clar-d">
+        <legend><span class="cname">Clarity</span><span class="val">5 Excellent</span></legend>
+        <p class="prompt" id="clar-d">Easy to follow, clear structure and wording</p>
+        <div class="segs"><label class="seg"><input type="radio" name="clar" value="1" aria-label="1 of 5, Needs work"><span class="num" aria-hidden="true">1</span></label><label class="seg"><input type="radio" name="clar" value="2" aria-label="2 of 5, Developing"><span class="num" aria-hidden="true">2</span></label><label class="seg"><input type="radio" name="clar" value="3" aria-label="3 of 5, Solid"><span class="num" aria-hidden="true">3</span></label><label class="seg"><input type="radio" name="clar" value="4" aria-label="4 of 5, Strong"><span class="num" aria-hidden="true">4</span></label><label class="seg"><input type="radio" name="clar" value="5" checked aria-label="5 of 5, Excellent"><span class="num" aria-hidden="true">5</span></label></div>
+        <p class="ends" aria-hidden="true"><span>Needs work</span><span>Excellent</span></p>
+      </fieldset>
+      <fieldset class="crit" aria-describedby="intr-d">
+        <legend><span class="cname">Interest</span><span class="val">4 Strong</span></legend>
+        <p class="prompt" id="intr-d">Held the room's attention</p>
+        <div class="segs"><label class="seg"><input type="radio" name="intr" value="1" aria-label="1 of 5, Needs work"><span class="num" aria-hidden="true">1</span></label><label class="seg"><input type="radio" name="intr" value="2" aria-label="2 of 5, Developing"><span class="num" aria-hidden="true">2</span></label><label class="seg"><input type="radio" name="intr" value="3" aria-label="3 of 5, Solid"><span class="num" aria-hidden="true">3</span></label><label class="seg"><input type="radio" name="intr" value="4" checked aria-label="4 of 5, Strong"><span class="num" aria-hidden="true">4</span></label><label class="seg"><input type="radio" name="intr" value="5" aria-label="5 of 5, Excellent"><span class="num" aria-hidden="true">5</span></label></div>
+        <p class="ends" aria-hidden="true"><span>Needs work</span><span>Excellent</span></p>
+      </fieldset>
+      <fieldset class="crit todo" aria-describedby="dyn-d">
+        <legend><span class="cname">Dynamism</span><span class="chip wait">Needs a rating</span></legend>
+        <p class="prompt" id="dyn-d">Energy, vocal variety, presence</p>
+        <div class="segs"><label class="seg"><input type="radio" name="dyn" value="1" aria-label="1 of 5, Needs work"><span class="num" aria-hidden="true">1</span></label><label class="seg"><input type="radio" name="dyn" value="2" aria-label="2 of 5, Developing"><span class="num" aria-hidden="true">2</span></label><label class="seg"><input type="radio" name="dyn" value="3" aria-label="3 of 5, Solid"><span class="num" aria-hidden="true">3</span></label><label class="seg"><input type="radio" name="dyn" value="4" aria-label="4 of 5, Strong"><span class="num" aria-hidden="true">4</span></label><label class="seg"><input type="radio" name="dyn" value="5" aria-label="5 of 5, Excellent"><span class="num" aria-hidden="true">5</span></label></div>
+        <p class="ends" aria-hidden="true"><span>Needs work</span><span>Excellent</span></p>
+      </fieldset>
+      <div class="comment">
+        <label for="cm">Comment for Daniel</label>
+        <p id="cm-d">Optional. One thing that worked, one to try next time. Your instructor reviews comments before release.</p>
+        <textarea id="cm" aria-describedby="cm-d" maxlength="600">The heat-map slide made the problem click for me. Slow down a little in the last minute so the solutions land.</textarea>
+        <span class="count num">117 / 600</span>
+      </div>
+    </form>
+  </main>
+
+  <div class="submitbar">
+    <div>
+      <div class="prog" aria-hidden="true"><i></i><i></i><i></i><i></i><i class="no"></i></div>
+      <p><b>4 of 5 rated</b><br>Dynamism left</p>
+    </div>
+    <button class="btn btn-primary" type="submit" form="rate">Submit rating</button>
+  </div>
+
+  <nav class="tabbar" aria-label="Main">
+    <a class="tab" href="home.html"><svg class="i" aria-hidden="true"><use href="#i-home"/></svg>Home</a>
+    <a class="tab" href="rate.html" aria-current="page"><svg class="i" aria-hidden="true"><use href="#i-rate"/></svg>Rate</a>
+    <a class="tab" href="book.html"><svg class="i" aria-hidden="true"><use href="#i-cal"/></svg>Book</a>
+    <a class="tab" href="#"><svg class="i" aria-hidden="true"><use href="#i-inbox"/></svg>Feedback</a>
+    <a class="tab" href="#"><svg class="i" aria-hidden="true"><use href="#i-msg"/></svg>Messages</a>
+  </nav>
+</div>
+</body>
+</html>

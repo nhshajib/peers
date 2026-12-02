@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<title>Class day, Section 004 – PeerFeedback</title>
+<style>
+/* ===== Timekeeper tokens ===== */
+:root{
+  --paper:#EDEDE8; --surface:#FFFFFF; --ink:#1E2124; --ink-2:#50555B; --hair:#C9CBC5; --edge:#7C8086;
+  --primary:#1E2124; --on-primary:#FFFFFF;
+  --go:#0A7A4A; --on-go:#FFFFFF; --go-tint:#D7EEDF; --go-text:#086B41;
+  --wait:#F2B600; --on-wait:#1E2124; --wait-tint:#FBEFC4; --wait-text:#7A5600;
+  --stop:#C42D2D; --on-stop:#FFFFFF; --stop-tint:#F7DCD8; --stop-text:#AE2626;
+  --focus:#1E2124; --focus-halo:#F2B600; --backdrop:#D9DAD4;
+  --f:"Archivo", "Helvetica Neue", Arial, sans-serif;
+  --t-xs:13px; --t-sm:14px; --t-md:16px; --t-lg:18px; --t-xl:22px; --t-2xl:28px; --t-3xl:40px; --t-4xl:64px; --t-5xl:96px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
+  --r-chip:6px; --r-ctl:10px; --r-card:14px; --bw:2px;
+  --ease:cubic-bezier(.3,.7,.2,1);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --paper:#121416; --surface:#1C1F22; --ink:#EDEEEA; --ink-2:#A9AEB3; --hair:#33383D; --edge:#7D838A;
+  --primary:#EDEEEA; --on-primary:#121416;
+  --go:#3DD68C; --on-go:#0B1A12; --go-tint:#163626; --go-text:#5BE09F;
+  --wait:#FFC933; --on-wait:#1E2124; --wait-tint:#3B3112; --wait-text:#FFC933;
+  --stop:#FF6F61; --on-stop:#1E0907; --stop-tint:#3E1B19; --stop-text:#FF8A7E;
+  --focus:#EDEEEA; --focus-halo:#FFC933; --backdrop:#0A0B0C;
+}}
+:root[data-theme="dark"]{
+  --paper:#121416; --surface:#1C1F22; --ink:#EDEEEA; --ink-2:#A9AEB3; --hair:#33383D; --edge:#7D838A;
+  --primary:#EDEEEA; --on-primary:#121416;
+  --go:#3DD68C; --on-go:#0B1A12; --go-tint:#163626; --go-text:#5BE09F;
+  --wait:#FFC933; --on-wait:#1E2124; --wait-tint:#3B3112; --wait-text:#FFC933;
+  --stop:#FF6F61; --on-stop:#1E0907; --stop-tint:#3E1B19; --stop-text:#FF8A7E;
+  --focus:#EDEEEA; --focus-halo:#FFC933; --backdrop:#0A0B0C;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--backdrop);color:var(--ink);font:400 var(--t-md)/1.5 var(--f);font-stretch:100%;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 6px var(--focus-halo)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.num{font-variant-numeric:tabular-nums}
+.wide{font-stretch:125%;font-weight:800;letter-spacing:-.01em}
+.semi{font-stretch:112%;font-weight:700}
+svg.i{width:22px;height:22px;flex:none}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+
+/* phone shell */
+.app{position:relative;max-width:430px;min-height:100dvh;margin:0 auto;background:var(--paper);padding-bottom:96px}
+.topbar{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4) var(--s3) var(--s5);min-height:64px}
+.topbar h1{font-size:var(--t-lg);margin-right:auto}
+.iconbtn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:var(--r-ctl);border:0;background:transparent;color:var(--ink);margin-left:calc(var(--s2) * -1)}
+.iconbtn:hover{background:var(--hair)}
+.sec{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);font-weight:600;margin-right:auto}
+.sec b{padding:3px 8px;border:var(--bw) solid var(--ink);border-radius:var(--r-chip);font-stretch:112%;font-weight:800;font-size:var(--t-xs)}
+.avatar{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--r-ctl);background:var(--ink);color:var(--paper);font-weight:700;font-size:var(--t-sm);border:0;font-stretch:112%}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:52px;padding:0 var(--s5);border-radius:var(--r-ctl);border:var(--bw) solid var(--ink);font-weight:700;font-stretch:112%;font-size:var(--t-md);text-decoration:none;background:transparent;color:var(--ink);white-space:nowrap;transition:transform .12s var(--ease),background .12s}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--primary);color:var(--on-primary);border-color:var(--primary)}
+.btn-primary:hover{background:color-mix(in srgb,var(--primary) 86%,var(--paper))}
+.btn:not(.btn-primary):hover{background:var(--surface)}
+.btn-block{width:100%}
+.btn-s{min-height:44px;padding:0 var(--s4);font-size:var(--t-sm)}
+.link{display:inline-flex;align-items:center;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px;background:none;border:0;padding:0;color:var(--ink)}
+
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:var(--r-chip);font-size:var(--t-xs);font-weight:700;font-stretch:112%;white-space:nowrap}
+.chip svg{width:14px;height:14px}
+.chip.go{background:var(--go-tint);color:var(--go-text)}
+.chip.wait{background:var(--wait-tint);color:var(--wait-text)}
+.chip.stop{background:var(--stop-tint);color:var(--stop-text)}
+.chip.plain{background:transparent;box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--ink)}
+
+.tabbar{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,430px);display:grid;grid-template-columns:repeat(5,1fr);background:var(--paper);border-top:var(--bw) solid var(--ink);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:20}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;border-radius:var(--r-ctl);font-size:12px;font-weight:600;color:var(--ink-2);text-decoration:none}
+.tab[aria-current="page"]{color:var(--paper);background:var(--ink);font-weight:700}
+.tab:not([aria-current]):hover{background:var(--hair);color:var(--ink)}
+
+/* three-light brand mark: go, wait, stop */
+.mark{display:inline-flex;gap:3px}
+.mark i{width:8px;height:14px;border-radius:2px;display:block}
+.mark i:nth-child(1){background:var(--go)}.mark i:nth-child(2){background:var(--wait)}.mark i:nth-child(3){background:var(--stop)}
+
+@media (min-width:600px){
+  body.phone{padding:32px 0}
+  body.phone .app{transform:translateZ(0);min-height:844px;border-radius:24px;overflow:hidden;outline:var(--bw) solid var(--ink)}
+}
+
+body{background:var(--paper);min-width:1100px}
+.shell{display:grid;grid-template-columns:256px 1fr;min-height:100vh}
+.side{--cb:#1E2124;--cf:#EDEDE8;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:var(--s5) var(--s4);background:var(--cb);color:var(--cf)}
+.side .brand{display:flex;align-items:center;gap:var(--s2);padding:0 var(--s2) var(--s5);font-size:var(--t-lg)}
+.switch{display:block;width:100%;text-align:left;padding:var(--s3) var(--s4);border-radius:var(--r-ctl);border:var(--bw) solid var(--cf);background:transparent;color:var(--cf)}
+.switch:hover{background:color-mix(in srgb,var(--cf) 10%,transparent)}
+.switch small{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:600;opacity:.8}
+.switch small svg{width:18px;height:18px}
+.switch b{display:block;font-size:var(--t-3xl);font-stretch:125%;font-weight:800;line-height:1.05;margin:2px 0}
+.switch span{display:block;font-size:var(--t-sm);opacity:.85}
+.side :focus-visible{outline-color:var(--cf)}
+.nav{list-style:none;margin:var(--s5) 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:var(--s3);min-height:44px;padding:0 var(--s3);border-radius:var(--r-ctl);color:color-mix(in srgb,var(--cf) 82%,var(--cb));text-decoration:none;font-weight:600;font-size:var(--t-sm)}
+.nav a svg{width:20px;height:20px}
+.nav a:hover{background:color-mix(in srgb,var(--cf) 10%,transparent);color:var(--cf)}
+.nav a[aria-current="page"]{background:var(--cf);color:var(--cb)}
+.nav .n{margin-left:auto;font-size:12px;font-weight:800;background:var(--wait);color:var(--on-wait);padding:0 7px;border-radius:var(--r-chip)}
+.me{margin-top:auto;display:flex;gap:var(--s3);align-items:center;padding:var(--s3) var(--s2) 0;border-top:1px solid color-mix(in srgb,var(--cf) 25%,transparent);font-size:var(--t-sm)}
+.me small{display:block;opacity:.75;font-size:12px}
+.me .avatar{background:var(--cf);color:var(--cb);width:36px;height:36px;font-size:12px}
+
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .side{--cb:#08090A;border-right:1px solid var(--hair)}}
+:root[data-theme="dark"] .side{--cb:#08090A;border-right:1px solid var(--hair)}
+main{padding:var(--s6) var(--s10) var(--s12);max-width:1184px}
+.head{display:flex;align-items:flex-end;gap:var(--s4);padding-bottom:var(--s5)}
+.head h1{font-size:var(--t-3xl);line-height:1}
+.head p{color:var(--ink-2);margin-top:var(--s2)}
+.head .right{margin-left:auto;display:flex;gap:var(--s2)}
+
+.board{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;border:var(--bw) solid var(--ink);border-radius:var(--r-card);background:var(--surface);overflow:hidden}
+.board > section{padding:var(--s5);border-left:var(--bw) solid var(--ink);display:flex;flex-direction:column;gap:var(--s1)}
+.board > section:first-child{border-left:0;background:var(--ink);color:var(--paper)}
+.board h2{font-size:var(--t-sm);font-weight:700;font-stretch:112%;display:flex;justify-content:space-between;align-items:center;gap:var(--s2)}
+.board .big{font-size:var(--t-4xl);line-height:1;margin:var(--s2) 0 var(--s1)}
+.board .big small{font-size:var(--t-xl);font-weight:500;color:var(--ink-2)}
+.board p{font-size:var(--t-sm);color:var(--ink-2)}
+.board > section:first-child p{color:inherit;opacity:.85}
+.board .code{font-size:80px;letter-spacing:.04em}
+.board .acts{margin-top:auto;padding-top:var(--s3);display:flex;gap:var(--s2)}
+.btn-inv{border-color:var(--paper);color:var(--paper)}
+.btn-inv:hover{background:color-mix(in srgb,var(--paper) 12%,transparent)!important}
+.btn-inv.solid{background:var(--paper);color:var(--ink)}
+.board > section:first-child :focus-visible{outline-color:var(--paper)}
+.meter{display:flex;gap:2px;margin-top:var(--s2)}
+.meter i{flex:1;height:14px;border-radius:2px;background:var(--hair)}
+.meter i.on{background:var(--go)}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--go-text)}
+.live::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--go);animation:blink 1.6s steps(2) infinite}
+@keyframes blink{50%{opacity:.3}}
+.speaking{background:var(--wait-tint)}
+
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--s5);margin-top:var(--s5)}
+.panel{background:var(--surface);border-radius:var(--r-card);box-shadow:inset 0 0 0 var(--bw) var(--hair);padding:var(--s5)}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;gap:var(--s3);margin-bottom:var(--s3)}
+.panel h2{font-size:var(--t-xl);font-stretch:125%;font-weight:800}
+.s8{grid-column:span 8}.s4{grid-column:span 4}.s12{grid-column:span 12}
+
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+th{text-align:left;font-size:12px;font-weight:700;font-stretch:112%;color:var(--ink-2);padding:var(--s2) var(--s3);border-bottom:var(--bw) solid var(--ink)}
+td{padding:var(--s3);border-bottom:1px solid var(--hair)}
+th:first-child,td:first-child{padding-left:0}
+.r{text-align:right}
+td b{font-stretch:112%;display:block}
+td small{color:var(--ink-2);font-size:12px}
+.ord{font-size:var(--t-xl);font-stretch:125%;font-weight:800}
+tr.now td{background:var(--wait-tint)}
+tr.now td:first-child{box-shadow:inset 6px 0 0 var(--wait);padding-left:var(--s4)}
+
+.flag{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--r-ctl);background:var(--wait-tint);border-left:6px solid var(--wait);font-size:var(--t-sm);margin:var(--s3) 0}
+.flag .link{margin-left:auto}
+.rel p{font-size:var(--t-sm);color:var(--ink-2)}
+.checks{list-style:none;margin:0;padding:0}
+.checks label{display:flex;align-items:center;gap:var(--s3);min-height:44px;font-size:var(--t-sm);font-weight:600;border-bottom:1px solid var(--hair);cursor:pointer}
+.checks label span{margin-left:auto;font-weight:400;color:var(--ink-2);font-size:12px}
+.checks input{width:20px;height:20px;accent-color:var(--ink);margin:0}
+.rel .btn{margin-top:var(--s4)}
+.undo{margin-top:var(--s3);display:flex;align-items:center;gap:var(--s2);font-size:var(--t-sm);color:var(--ink-2)}
+.undo svg{width:18px;height:18px}
+.undo .link{margin-left:auto;min-height:36px}
+
+.bk{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--s3)}
+.day{border-radius:var(--r-ctl);padding:var(--s3);box-shadow:inset 0 0 0 var(--bw) var(--hair)}
+.day b{display:block;font-stretch:112%}
+.day small{font-size:12px;color:var(--ink-2)}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:var(--s3) 0 var(--s2)}
+.slots i{height:36px;border-radius:4px;box-shadow:inset 0 0 0 1.5px var(--edge)}
+.slots i.b{background:var(--ink);box-shadow:none}
+.slots i.h{background:var(--wait);box-shadow:none}
+.day.full{box-shadow:inset 0 0 0 var(--bw) var(--stop)}
+.day.full small{color:var(--stop-text);font-weight:700}
+.bkstats{display:flex;gap:var(--s8);margin:var(--s2) 0 var(--s5)}
+.bkstats p{font-size:var(--t-sm);color:var(--ink-2)}
+.bkstats b{display:block;font-size:var(--t-2xl);font-stretch:125%;font-weight:800;color:var(--ink);line-height:1.1}
+.legend{display:flex;gap:var(--s5);margin-top:var(--s4);font-size:12px;color:var(--ink-2);align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.legend .btn{margin-left:auto}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17v3z M14.5 7.5l3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13.5 6.5 5h11l2.5 8.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 13.5h4.5l1.5 2.5h4l1.5-2.5H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 20c.9-3.2 3.2-5 6-5s5.1 1.8 6 5M15.5 5.6a3.3 3.3 0 0 1 0 6M17.5 15.3c1.7.6 2.9 2.2 3.5 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-export" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 10l6.7 2-6.7 2L12 20.5 10.2 14l-6.7-2 6.7-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="shell">
+  <aside class="side" aria-label="Instructor navigation">
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span><span class="semi">PeerFeedback</span></div>
+    <button class="switch" type="button" aria-haspopup="listbox" aria-label="Current section: 004. Switch section">
+      <small>Section<svg aria-hidden="true"><use href="#i-down"/></svg></small>
+      <b>004</b>
+      <span>MWF 10:10, Room 212</span>
+    </button>
+    <ul class="nav">
+      <li><a href="#" aria-current="page"><svg aria-hidden="true"><use href="#i-grid"/></svg>Class day</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-people"/></svg>Sections and rosters</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-list"/></svg>Schedule and codes</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-cal"/></svg>Bookings</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-inbox"/></svg>Feedback<span class="n">2</span></a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-msg"/></svg>Messages</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-spark"/></svg>Coaching insights</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-export"/></svg>Export grades</a></li>
+      <li><a href="#"><svg aria-hidden="true"><use href="#i-gear"/></svg>Settings</a></li>
+    </ul>
+    <div class="me"><span class="avatar" aria-hidden="true">EB</span><span>Dr. Elena Brandt<small>Instructor</small></span></div>
+  </aside>
+
+  <main>
+    <div class="head">
+      <div>
+        <h1 class="wide">Section 004, Wed Dec 2</h1>
+        <p>Informative Speech day. 4 presenters, 24 students on the roster.</p>
+      </div>
+      <div class="right">
+        <button class="btn btn-s" type="button"><svg class="i" aria-hidden="true"><use href="#i-list"/></svg>Edit today's order</button>
+      </div>
+    </div>
+
+    <div class="board">
+      <section aria-labelledby="code-h">
+        <h2 id="code-h">Submit code <span class="chip go">Open until 11:00 AM</span></h2>
+        <p class="big code wide num" aria-label="K 7 Q 2">K7Q2</p>
+        <div class="acts">
+          <button class="btn btn-s btn-inv solid" type="button">Show full screen</button>
+          <button class="btn btn-s btn-inv" type="button" aria-label="Copy code" style="padding:0;width:44px"><svg class="i" aria-hidden="true"><use href="#i-copy"/></svg></button>
+          <button class="btn btn-s btn-inv" type="button">New code</button>
+        </div>
+      </section>
+      <section aria-labelledby="sub-h">
+        <h2 id="sub-h">Rated today <span class="live">Live</span></h2>
+        <p class="big wide num" aria-live="polite">17<small>/24</small></p>
+        <p>students have rated at least one presenter</p>
+        <div class="meter" aria-hidden="true"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      </section>
+      <section class="speaking" aria-labelledby="spk-h">
+        <h2 id="spk-h">Speaking now</h2>
+        <p class="big wide num">5:12</p>
+        <p><b style="color:var(--ink)">Jonah Whitfield</b>, presenter 3 of 4. Target 5:00 to 7:00.</p>
+      </section>
+      <section aria-labelledby="bk1-h">
+        <h2 id="bk1-h">Persuasive booking</h2>
+        <p class="big wide num">21<small>/24</small></p>
+        <p>booked. Window closes Fri, Dec 4.</p>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="panel s8" aria-labelledby="pr-h">
+        <div class="ph"><h2 id="pr-h">Today's presenters</h2><a class="link" href="#">Open schedule</a></div>
+        <table>
+          <thead><tr><th scope="col">Order</th><th scope="col">Presenter</th><th scope="col">Status</th><th scope="col" class="r">Ratings</th><th scope="col" class="r">Average</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+          <tbody>
+            <tr><td class="ord num">1</td><td><b>Priya Natarajan</b><small>Why sleep is a skill</small></td><td><span class="chip go">Done</span></td><td class="r num">17</td><td class="r num">4.4</td><td class="r"><button class="btn btn-s" type="button">View</button></td></tr>
+            <tr><td class="ord num">2</td><td><b>Daniel Reyes</b><small>How cities cool themselves</small></td><td><span class="chip go">Done</span></td><td class="r num">12</td><td class="r num">4.1</td><td class="r"><button class="btn btn-s" type="button">View</button></td></tr>
+            <tr class="now"><td class="ord num">3</td><td><b>Jonah Whitfield</b><small>The case for public libraries</small></td><td><span class="chip wait">Speaking, 5:12</span></td><td class="r num">3</td><td class="r num">–</td><td class="r"><button class="btn btn-s" type="button">Mark absent</button></td></tr>
+            <tr><td class="ord num">4</td><td><b>Sofia Marchetti</b><small>What the bees know</small></td><td><span class="chip plain">Up next</span></td><td class="r num">0</td><td class="r num">–</td><td class="r"><button class="btn btn-s" type="button">Mark absent</button></td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="panel rel s4" aria-labelledby="rl-h">
+        <h2 id="rl-h">Release feedback</h2>
+        <p>Presenters see ratings and comments only after you release them.</p>
+        <div class="flag"><span><b>2 comments</b> held by the filter</span><a class="link" href="#">Review</a></div>
+        <fieldset style="border:0;margin:0;padding:0">
+          <legend class="sr">Presenters to release</legend>
+          <ul class="checks">
+            <li><label><input type="checkbox" checked>Priya Natarajan<span>17 ratings</span></label></li>
+            <li><label><input type="checkbox" checked>Daniel Reyes<span>12 ratings</span></label></li>
+            <li><label><input type="checkbox" disabled>Jonah Whitfield<span>Still rating</span></label></li>
+          </ul>
+        </fieldset>
+        <button class="btn btn-primary btn-block" type="button">Release to 2 presenters</button>
+        <p class="undo" role="status"><svg aria-hidden="true"><use href="#i-undo"/></svg>Monday's release went to 4 presenters.<button class="link" type="button">Undo</button></p>
+      </section>
+
+      <section class="panel s12" aria-labelledby="bk-h">
+        <div class="ph"><h2 id="bk-h">Persuasive Speech booking</h2><span class="chip go">Open until Fri, Dec 4, 11:59 PM</span></div>
+        <div class="bkstats">
+          <p><b class="num">21</b>booked</p>
+          <p><b class="num">1</b>holding now</p>
+          <p><b class="num">2</b>not booked yet</p>
+          <p><b class="num">3</b>on a waitlist</p>
+        </div>
+        <div class="bk">
+          <div class="day"><b>Mon, Dec 7</b><div class="slots" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i><i></i></div><small>4 of 6 booked</small></div>
+          <div class="day full"><b>Tue, Dec 8</b><div class="slots" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i></div><small>Full, 3 waiting</small></div>
+          <div class="day"><b>Wed, Dec 9</b><div class="slots" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="h"></i><i class="b"></i><i class="b"></i><i></i></div><small>4 booked, 1 held</small></div>
+          <div class="day"><b>Thu, Dec 10</b><div class="slots" aria-hidden="true"><i class="b"></i><i class="b"></i><i></i><i></i><i></i><i></i></div><small>2 of 6 booked</small></div>
+          <div class="day"><b>Fri, Dec 11</b><div class="slots" aria-hidden="true"><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i class="b"></i><i></i></div><small>5 of 6 booked</small></div>
+        </div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Booked</span><span><i style="background:var(--wait)"></i>Held</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--edge)"></i>Open</span><span>The 2 students not booked are auto-assigned when the window closes.</span><button class="btn btn-s" type="button">Remind them now</button></div>
+      </section>
+    </div>
+  </main>
+</div>
+</body>
+</html>

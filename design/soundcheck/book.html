@@ -12,7 +12,7 @@
 /* ===== Soundcheck tokens ===== */
 :root{
   --bg:#EEF3F2; --surface:#FFFFFF; --sunk:#E1EAE9; --ink:#0E3438; --ink-2:#4A6266;
-  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
+  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#6F8789; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
   --level:#B8195A; --level-soft:#FADDE8; --ok:#17694A; --ok-soft:#DCEFE5; --warn:#7D5200; --warn-soft:#FBEBC6;
   --focus:#B8195A; --backdrop:#D5E0DF;
   --f-display:"Young Serif", Georgia, serif; --f-ui:"Figtree", system-ui, sans-serif;
@@ -45,8 +45,8 @@ button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.num{font-variant-numeric:tabular-nums}
-.display{font-family:var(--f-display);font-weight:400;letter-spacing:-.01em}
+.num{font-variant-numeric:lining-nums tabular-nums}
+.display{font-variant-numeric:lining-nums;font-family:var(--f-display);font-weight:400;letter-spacing:-.01em}
 svg.i{width:22px;height:22px;flex:none}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
@@ -103,7 +103,7 @@ svg.i{width:22px;height:22px;flex:none}
 .ring .track{stroke:var(--level-soft)}
 .ring .left{stroke:var(--level);stroke-dasharray:163.4;stroke-dashoffset:42.5;animation:drain 222s linear forwards}
 @keyframes drain{to{stroke-dashoffset:163.4}}
-.ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 var(--t-xl)/1 var(--f-display)}
+.ring span{position:absolute;inset:0;display:grid;place-items:center;font:400 var(--t-xl)/1 var(--f-display);font-variant-numeric:lining-nums tabular-nums}
 .hold .k{font-size:var(--t-sm);font-weight:700;color:var(--level)}
 .hold h2{font-size:var(--t-2xl);line-height:1.1;margin-top:2px}
 .hold .sub{font-size:var(--t-sm);color:var(--ink-2)}
@@ -118,7 +118,7 @@ p.shnote{padding:0 var(--s5) var(--s3);font-size:var(--t-sm);color:var(--ink-2)}
 .dates li:last-child{border-bottom:0}
 .day{display:grid;place-items:center;align-content:center;height:56px;border-radius:var(--r-m);background:var(--sunk);text-align:center}
 .day small{font-size:12px;font-weight:700;color:var(--ink-2);line-height:1.2}
-.day b{font:400 var(--t-xl)/1 var(--f-display)}
+.day b{font:400 var(--t-xl)/1 var(--f-display);font-variant-numeric:lining-nums}
 .dates strong{display:block;font-weight:600}
 .cap{display:flex;gap:3px;margin-top:6px}
 .cap i{display:block;width:16px;height:6px;border-radius:3px;background:var(--primary)}

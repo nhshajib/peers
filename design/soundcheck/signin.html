@@ -12,7 +12,7 @@
 /* ===== Soundcheck tokens ===== */
 :root{
   --bg:#EEF3F2; --surface:#FFFFFF; --sunk:#E1EAE9; --ink:#0E3438; --ink-2:#4A6266;
-  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
+  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#6F8789; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
   --level:#B8195A; --level-soft:#FADDE8; --ok:#17694A; --ok-soft:#DCEFE5; --warn:#7D5200; --warn-soft:#FBEBC6;
   --focus:#B8195A; --backdrop:#D5E0DF;
   --f-display:"Young Serif", Georgia, serif; --f-ui:"Figtree", system-ui, sans-serif;
@@ -45,8 +45,8 @@ button{cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.num{font-variant-numeric:tabular-nums}
-.display{font-family:var(--f-display);font-weight:400;letter-spacing:-.01em}
+.num{font-variant-numeric:lining-nums tabular-nums}
+.display{font-variant-numeric:lining-nums;font-family:var(--f-display);font-weight:400;letter-spacing:-.01em}
 svg.i{width:22px;height:22px;flex:none}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
