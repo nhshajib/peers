@@ -12,7 +12,7 @@
 /* ===== Soundcheck tokens ===== */
 :root{
   --bg:#EEF3F2; --surface:#FFFFFF; --sunk:#E1EAE9; --ink:#0E3438; --ink-2:#4A6266;
-  --line:#CCD9D8; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
+  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
   --level:#B8195A; --level-soft:#FADDE8; --ok:#17694A; --ok-soft:#DCEFE5; --warn:#7D5200; --warn-soft:#FBEBC6;
   --focus:#B8195A; --backdrop:#D5E0DF;
   --f-display:"Young Serif", Georgia, serif; --f-ui:"Figtree", system-ui, sans-serif;
@@ -24,13 +24,13 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
-  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --line:#24403F; --bar-off:#38595B; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
   --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
   --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
 }}
 :root[data-theme="dark"]{
   --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
-  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --line:#24403F; --bar-off:#38595B; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
   --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
   --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
 }
@@ -118,8 +118,8 @@ form{padding:0 var(--s5)}
 .opt:hover{background:var(--sunk)}
 .opt input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .opt:has(input:focus-visible){outline:3px solid var(--focus);outline-offset:2px}
-.bar{display:block;width:44%;border-radius:4px;background:var(--line);transition:background .18s var(--ease),transform .18s var(--ease);transform-origin:bottom}
-.opt:nth-child(1) .bar{height:10px}.opt:nth-child(2) .bar{height:18px}.opt:nth-child(3) .bar{height:26px}.opt:nth-child(4) .bar{height:34px}.opt:nth-child(5) .bar{height:42px}
+.bar{display:block;width:12px;border-radius:4px;background:var(--bar-off);transition:background .18s var(--ease),transform .18s var(--ease);transform-origin:bottom}
+.opt:nth-child(1) .bar{height:8px}.opt:nth-child(2) .bar{height:16px}.opt:nth-child(3) .bar{height:24px}.opt:nth-child(4) .bar{height:33px}.opt:nth-child(5) .bar{height:42px}
 .n{font-size:var(--t-xs);font-weight:600;color:var(--ink-2);line-height:1}
 .meter:has(.opt:nth-child(1) input:checked) .opt:nth-child(-n+1) .bar,
 .meter:has(.opt:nth-child(2) input:checked) .opt:nth-child(-n+2) .bar,
@@ -226,7 +226,7 @@ textarea:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-
   </main>
 
   <div class="submitbar">
-    <p><b>4 of 5 rated</b>Dynamism still needs a rating</p>
+    <p><b>4 of 5 rated</b>Dynamism left to rate</p>
     <button class="btn btn-primary" type="submit" form="rate">Submit rating</button>
   </div>
 

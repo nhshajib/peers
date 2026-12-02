@@ -12,7 +12,7 @@
 /* ===== Soundcheck tokens ===== */
 :root{
   --bg:#EEF3F2; --surface:#FFFFFF; --sunk:#E1EAE9; --ink:#0E3438; --ink-2:#4A6266;
-  --line:#CCD9D8; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
+  --line:#CCD9D8; --bar-off:#C3D1D0; --edge:#7A9294; --primary:#0E5C61; --on-primary:#FFFFFF; --primary-hover:#0A4A4E;
   --level:#B8195A; --level-soft:#FADDE8; --ok:#17694A; --ok-soft:#DCEFE5; --warn:#7D5200; --warn-soft:#FBEBC6;
   --focus:#B8195A; --backdrop:#D5E0DF;
   --f-display:"Young Serif", Georgia, serif; --f-ui:"Figtree", system-ui, sans-serif;
@@ -24,13 +24,13 @@
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
   --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
-  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --line:#24403F; --bar-off:#38595B; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
   --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
   --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
 }}
 :root[data-theme="dark"]{
   --bg:#0B1D20; --surface:#122B2F; --sunk:#08171A; --ink:#E3F0EF; --ink-2:#9DB6B7;
-  --line:#24403F; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
+  --line:#24403F; --bar-off:#38595B; --edge:#5F7F81; --primary:#6FD3CB; --on-primary:#06201F; --primary-hover:#8FE0D9;
   --level:#FF7EA8; --level-soft:#40192A; --ok:#6BD6A6; --ok-soft:#12352A; --warn:#F3C060; --warn-soft:#3A2C10;
   --focus:#FF7EA8; --backdrop:#061214; --lift:0 1px 0 rgba(0,0,0,.3), 0 8px 22px -10px rgba(0,0,0,.7);
 }
@@ -97,7 +97,7 @@ svg.i{width:22px;height:22px;flex:none}
 .big .display{font-size:var(--t-4xl);line-height:.9}
 .big span:last-child{font-weight:600;color:var(--ink-2)}
 .meter10{display:flex;align-items:flex-end;gap:4px;height:52px}
-.meter10 i{display:block;width:9px;border-radius:3px;background:var(--line)}
+.meter10 i{display:block;width:9px;border-radius:3px;background:var(--bar-off)}
 .meter10 i.on{background:var(--level)}
 .progress .note{margin-top:var(--s4);padding-top:var(--s4);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:var(--s2);align-items:flex-start;font-size:var(--t-sm)}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:700;white-space:nowrap}
