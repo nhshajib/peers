@@ -17,7 +17,8 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/student", () => ({ studentAuth: auth, studentApi: {}, studentBooking: {} }));
 
-import Index, { signInError } from "../Index";
+import Index from "../Index";
+import { signInError } from "../signInErrors";
 
 const SECTION = { id: "sec-4", name: "Section 004" };
 const MAYA = { id: "maya", display_name: "Maya Okafor", is_claimed: true };

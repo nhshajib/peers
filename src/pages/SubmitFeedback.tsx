@@ -28,7 +28,7 @@ import { useStickyScrollPadding } from "@/lib/useStickyScrollPadding";
  * is marked rated at once and the form moves on; a failure rolls back with a toast.
  */
 
-export const CRITERIA: ReadonlyArray<{ key: keyof Ratings; label: string; description: string }> = [
+const CRITERIA: ReadonlyArray<{ key: keyof Ratings; label: string; description: string }> = [
   { key: "preparation", label: "Preparation", description: "Organized, rehearsed, knew the material" },
   { key: "nonverbals", label: "Nonverbals", description: "Eye contact, posture, gestures" },
   { key: "clarity", label: "Clarity", description: "Easy to follow, clear structure and wording" },
@@ -36,7 +36,7 @@ export const CRITERIA: ReadonlyArray<{ key: keyof Ratings; label: string; descri
   { key: "dynamism", label: "Dynamism", description: "Energy, vocal variety, presence" },
 ];
 
-export const COMMENT_MAX = 2000;
+const COMMENT_MAX = 2000;
 
 type Draft = { ratings: Partial<Ratings>; comment: string };
 const emptyDraft: Draft = { ratings: {}, comment: "" };
@@ -316,7 +316,8 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
       .then((r) => {
         setDaysSubmitted(sid, r.days_submitted, qc);
         setDrafts((d) => {
-          const { [id]: _gone, ...rest } = d;
+          const rest = { ...d };
+          delete rest[id];
           return rest;
         });
         void qc.invalidateQueries({ queryKey: sk.feedback(sid) });

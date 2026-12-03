@@ -13,7 +13,7 @@ const shortF = fmt({ month: "short", day: "numeric" });
 const longF = fmt({ weekday: "long", month: "long", day: "numeric" });
 
 const toDate = (v: string | number | Date) => (v instanceof Date ? v : new Date(v));
-const nbsp = (s: string) => s.replace(/[  ](AM|PM)/, " $1");
+const nbsp = (s: string) => s.replace(/[\u202f ](AM|PM)/, "\u00a0$1");
 
 /** "11:00 AM" */
 export const formatTime = (v: string | number | Date) => nbsp(timeF.format(toDate(v)));

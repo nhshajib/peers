@@ -3,10 +3,10 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/http";
 import { studentAuth, type RosterName, type StudentAuthResult } from "@/lib/api/student";
-import { formatWhen } from "@/lib/format";
 import { sk, usePublicSections, useRosterNames } from "@/lib/queries/student";
 import { getStudentSession, setStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
+import { signInError } from "./signInErrors";
 import { TLink } from "@/components/nav/TLink";
 import { withViewTransition } from "@/components/nav/transition";
 import { Button } from "@/components/ui/Button";
@@ -57,50 +57,6 @@ function writeLast(v: LastStudent) {
 
 const fold = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
-
-/** Every sign-in failure in plain words. `pin` marks the PIN field invalid (and clears it). */
-export function signInError(e: unknown): { text: string; pin: boolean; locked?: string } {
-  if (!isApiError(e)) return { text: "Sign-in failed. Try again in a moment.", pin: false };
-  switch (e.code) {
-    case "invalid_credentials": {
-      const left = typeof e.extras.attempts_left === "number" ? e.extras.attempts_left : null;
-      if (left === null) return { text: "That PIN didn’t match. Check it and try again.", pin: true };
-      if (left <= 0) return { text: "That PIN didn’t match, and your account is now locked for 24 hours.", pin: true };
-      return {
-        text: `That PIN didn’t match. ${left === 1 ? "1 try" : `${left} tries`} left before your account locks for 24 hours.`,
-        pin: true,
-      };
-    }
-    case "locked": {
-      const until = typeof e.extras.locked_until === "string" ? e.extras.locked_until : null;
-      return {
-        text: until
-          ? `Your account is locked until ${formatWhen(until)} after 5 wrong PINs. Ask for a PIN reset to get in sooner.`
-          : "Your account is locked after 5 wrong PINs. Ask for a PIN reset to get in sooner.",
-        pin: false,
-        locked: until ?? "",
-      };
-    }
-    case "weak_pin":
-      return { text: "That PIN is too easy to guess. Choose one that is not a repeat or a sequence, like 1111 or 1234.", pin: true };
-    case "ip_throttled":
-    case "rate_limited":
-    case "ip_blocked":
-      return { text: "Too many sign-in attempts from this network. Wait 15 minutes, then try again.", pin: false };
-    case "sign_in_disabled":
-      return { text: "Sign-in is turned off for your section right now. Ask your instructor when it opens.", pin: false };
-    case "already_claimed":
-      return { text: "This name already has a PIN. Enter that PIN to sign in.", pin: false };
-    case "claim_code_invalid":
-      return { text: "That claim code didn’t match. Check it with your instructor and try again.", pin: false };
-    case "network_error":
-      return { text: "You appear to be offline. Check your connection and try again.", pin: false };
-    case "timeout":
-      return { text: "The server took too long to answer. Try again.", pin: false };
-    default:
-      return { text: "Sign-in failed. Try again in a moment.", pin: false };
-  }
-}
 
 export default function Index() {
   const location = useLocation();
@@ -367,7 +323,7 @@ function NameStep({
   const [correction, setCorrection] = useState(false);
   const [sent, setSent] = useState(false);
 
-  const names = roster.data?.students ?? [];
+  const names = useMemo(() => roster.data?.students ?? [], [roster.data]);
   const q = fold(query);
   const matches = useMemo(
     () => (q ? names.filter((n) => fold(n.display_name).includes(q) || q.split(" ").every((w) => fold(n.display_name).includes(w))) : names),
