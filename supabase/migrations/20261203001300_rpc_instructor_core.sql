@@ -440,6 +440,8 @@ begin
     select p_section, x.student_id, x.speech_type_id, x.scheduled_date, x.presentation_order
       from jsonb_to_recordset(p_rows) as x(student_id uuid, speech_type_id uuid, scheduled_date date, presentation_order int);
     get diagnostics n = row_count;
+    set constraints public.presenter_schedule_order_uk immediate;   -- check the lineup now, not at commit
+    set constraints public.presenter_schedule_order_uk deferred;
   exception when unique_violation then perform app.fail('PF409', 'duplicate_schedule_row');
             when check_violation or not_null_violation then perform app.fail('PF422', 'invalid_row');
   end;

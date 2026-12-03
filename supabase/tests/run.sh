@@ -38,7 +38,7 @@ if ! pg_isready -q -h "$PGHOST" -p "$PGPORT"; then
     as_pg initdb -D "$PGDIR/data" -U postgres --auth=trust -E UTF8 >/dev/null
   fi
   as_pg pg_ctl -D "$PGDIR/data" -l "$PGDIR/server.log" -w \
-    -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off -c max_connections=200" start >/dev/null
+    -o "-p $PGPORT -c listen_addresses=127.0.0.1 -c unix_socket_directories= -c fsync=off -c max_connections=200 -c wal_level=logical" start >/dev/null
 fi
 echo "== server: $(psql -XAtc 'show server_version' postgres)"
 
@@ -46,21 +46,27 @@ psql -X -q -v ON_ERROR_STOP=1 postgres -c "drop database if exists $DB with (for
 # roles are cluster-wide: drop the one the migration creates so every run proves it can create it
 psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$HERE/shim.sql" >/dev/null
 
+echo "== no email addresses anywhere under supabase/"
+if grep -rEn '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' "$SUPA" --exclude-dir=node_modules; then
+  echo "FAIL: email address found in the files above" >&2; exit 1
+fi
+
 echo "== migrations"
 for f in "$SUPA"/migrations/*.sql; do
   printf '   %s\n' "$(basename "$f")"
   PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 --single-transaction "$DB" -f "$f" >/dev/null
 done
 
+PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$HERE/_lib.sql" >/dev/null
+
 echo "== sql tests"
 fail=0
 for f in "$HERE"/[0-9]*.sql; do
   out="$(psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$f" 2>&1)" && rc=0 || rc=$?
   if [ $rc -ne 0 ]; then
-    echo "FAIL $(basename "$f")"; echo "$out" | sed 's/^/     /'; fail=1
+    echo "FAIL $(basename "$f")"; echo "$out" | grep -v "PASS:" | sed 's/^/     /'; fail=1
   else
-    echo "$out" | grep -E '^(NOTICE|psql:.*NOTICE):?\s*PASS' | sed 's/^[A-Z]*: *//; s/^psql:[^ ]* NOTICE: *//' | sed 's/^/   /' || true
-    echo "ok   $(basename "$f")"
+    echo "ok   $(basename "$f")  ($(echo "$out" | grep -c "PASS:") assertions)"
   fi
 done
 

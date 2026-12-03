@@ -412,9 +412,9 @@ begin
     perform app.fail('PF409', 'already_waiting');
   end;
   return jsonb_build_object('ok', true, 'waitlist_id', v_id,
-    'position', (select count(*) from public.swap_waitlist x
-                  where x.section_id = c.section_id and x.speech_type_id = p_type and x.status = 'waiting'
-                    and (x.created_at, x.id) <= (select (y.created_at, y.id) from public.swap_waitlist y where y.id = v_id)),
+    'position', (select count(*) from public.swap_waitlist x, public.swap_waitlist y
+                  where y.id = v_id and x.section_id = c.section_id and x.speech_type_id = p_type and x.status = 'waiting'
+                    and (x.created_at, x.id) <= (y.created_at, y.id)),
     'server_now', now());
 end $$;
 
