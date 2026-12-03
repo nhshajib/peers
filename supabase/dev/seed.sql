@@ -85,7 +85,7 @@ begin
   end loop;
 
   -- Persuasive booking: open now, closes in 2 days; 5 days x 6 slots, some taken by classmates
-  perform tt.cfg(u, sec, pers, jsonb_build_object('closes_at', (today + 2)::timestamptz + interval '23 hours 59 minutes',
+  perform tt.cfg(u, sec, pers, jsonb_build_object('closes_at', ((today + 2)::timestamp + interval '23 hours 59 minutes') at time zone 'America/New_York',
                                                    'hold_seconds', 120, 'max_slots_per_student', 1));
   perform tt.slots(u, sec, pers, 5, 6);
   for i in 6..20 loop
