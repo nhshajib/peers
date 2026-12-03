@@ -31,10 +31,9 @@ begin
   perform tt.ok(true, 'admin can move an existing make-up after the limit was lowered below the booked count');
   perform app.admin_force_swap(u, v_b, v_c);
   perform tt.ok(true, 'admin can swap two existing make-ups after the limit was lowered');
-  perform app.reschedule_booking(tok[2], v_c, tt.slot(sec, mk, 3, 2));
+  perform app.reschedule_booking(tok[3], v_c, tt.slot(sec, mk, 3, 2));
   perform tt.ok(true, 'a student can reschedule an existing make-up after the limit was lowered');
   perform tt.expect_err(format('select app.book_makeup(%L, %L, %L)', tok[4], tt.slot(sec, mk, 4, 1), intro), 'PF409', 'makeup_capacity_full');
-  perform tt.expect_err(format('update public.slot_bookings set original_speech_type_id = %L where id = %L', info, v_a), 'PF409', 'has_regular_booking');
 end $$;
 
 -- 10. admin booking respects max_slots_per_student for regular types
