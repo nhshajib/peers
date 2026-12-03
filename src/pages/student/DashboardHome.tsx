@@ -5,6 +5,7 @@ import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
 import { countNew, getFeedbackSeen, markFeedbackSeen } from "@/lib/feedbackSeen";
 import { formatLongDate, formatShortDate, formatSlotDate, formatTime, formatWhen, plural, speechName } from "@/lib/format";
 import {
+  prefetchBook,
   prefetchRatingDay,
   prefetchStudent,
   sk,
@@ -51,8 +52,8 @@ export default function DashboardHome() {
   const classToday = !!code;
 
   return (
-    <div className="px-5 pb-6 pt-5 lg:max-w-2xl lg:px-0 lg:pt-8">
-      <section aria-labelledby="score-h">
+    <div className="px-5 pb-6 pt-5 lg:px-0 lg:pt-8">
+      <section aria-labelledby="score-h" className="lg:max-w-2xl">
         <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
         <h1 id="score-h" className="mt-1.5 flex items-baseline gap-2.5">
           {statsFailed ? (
@@ -77,11 +78,11 @@ export default function DashboardHome() {
         {statsFailed ? (
           <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
         ) : null}
-        <p className="mt-1.5 text-small text-ink-2">
+        <p className="mt-1.5 max-w-[60ch] text-small text-ink-2">
           A day counts when you rate at least one presenter. Rate on {REQUIRED_DAYS} of the 11 class days for full credit.
         </p>
 
-        {statsFailed ? null : <Tally score={score} countedToday={countedToday} classToday={classToday} />}
+        {statsFailed ? null : <Tally score={score} countedToday={countedToday} />}
 
         <TodayNote
           score={score}
@@ -89,38 +90,43 @@ export default function DashboardHome() {
           countedToday={countedToday}
           ratedToday={ratedToday}
           totalToday={totalToday}
+          allRated={allRated}
           closesAt={code?.expiresAt}
         />
       </section>
 
-      <div className="pt-4">
+      <div className="pt-4 lg:max-w-[430px]">
         <TLink
           to="/dashboard/submit-feedback"
           prefetchData={() => prefetchRatingDay(code?.code)}
-          className={buttonVariants({ variant: allRated ? "secondary" : "primary", size: "lg", block: true })}
+          className={buttonVariants({ variant: countedToday ? "secondary" : "primary", size: "lg", block: true })}
         >
-          {allRated ? "See today’s ratings" : "Rate today’s presenters"}
+          {allRated ? "See today’s ratings" : countedToday ? "Rate more presenters" : "Rate today’s presenters"}
         </TLink>
-        <p className="mt-2 text-center text-small text-muted-foreground">
-          {totalToday !== undefined
-            ? allRated
-              ? `You rated all ${plural(totalToday, "presenter")} today.`
-              : `${plural(totalToday, "presenter")} today, ${leftToRate} left to rate.`
-            : "You need the code shown in class."}
-        </p>
+        {/* One line of help, only when it adds something the note above does not say. */}
+        {!classToday ? (
+          <p className="mt-2 text-center text-small text-muted-foreground">You need the code shown in class</p>
+        ) : !countedToday ? (
+          // Space kept while the lineup loads, so nothing below moves.
+          <p className="mt-2 min-h-5 text-center text-small text-muted-foreground">
+            {totalToday !== undefined && totalToday > 0 ? `${plural(totalToday, "presenter")} today, none rated yet` : ""}
+          </p>
+        ) : null}
       </div>
 
-      <Speeches sid={sid} />
-      <Activity sid={sid} />
+      <div className="lg:grid lg:grid-cols-2 lg:gap-10">
+        <Speeches sid={sid} />
+        <Activity sid={sid} />
+      </div>
     </div>
   );
 }
 
-function Tally({ score, countedToday, classToday }: { score: number; countedToday: boolean; classToday: boolean }) {
-  // Today's cell: the last counted one if today counted, else the next one while there is class today.
-  const todayIndex = countedToday ? score - 1 : classToday && score < REQUIRED_DAYS ? score : -1;
+function Tally({ score, countedToday }: { score: number; countedToday: boolean }) {
+  // Today's cell: the last counted one once today counts, else the next one to count.
+  const todayIndex = countedToday ? score - 1 : score < REQUIRED_DAYS ? score : -1;
   return (
-    <ol role="list" aria-label="Participation days" className="mt-4 grid grid-cols-5 gap-1.5">
+    <ol role="list" aria-label="Participation days" className="mt-4 grid max-w-[430px] grid-cols-5 gap-1.5">
       {Array.from({ length: REQUIRED_DAYS }, (_, i) => {
         const on = i < score;
         const today = i === todayIndex;
@@ -135,12 +141,13 @@ function Tally({ score, countedToday, classToday }: { score: number; countedToda
                 : today
                   ? "border-2 border-primary font-semibold text-primary"
                   : "border-border text-muted-foreground",
+              on && today && "font-semibold",
             )}
           >
             <span className="sr-only">
               {on ? `Day ${i + 1} counted${today ? ", today" : ""}` : today ? `Day ${i + 1}, today, not counted yet` : `Day ${i + 1}`}
             </span>
-            <span aria-hidden="true">{today ? "Today" : on ? <Icon name="check" size={16} /> : i + 1}</span>
+            <span aria-hidden="true">{today ? "Today" : i + 1}</span>
           </li>
         );
       })}
@@ -159,6 +166,7 @@ function TodayNote({
   countedToday,
   ratedToday,
   totalToday,
+  allRated,
   closesAt,
 }: {
   score: number;
@@ -166,18 +174,19 @@ function TodayNote({
   countedToday: boolean;
   ratedToday: number;
   totalToday: number | undefined;
+  allRated: boolean;
   closesAt: string | undefined;
 }) {
   let icon: "check-circle" | "clock" | "info" = "info";
   let text: ReactNode;
   if (countedToday) {
     icon = "check-circle";
-    text = (
-      <>
-        Today is counted. You rated {totalToday !== undefined ? `${ratedToday} of ${totalToday}` : ratedToday}{" "}
-        {totalToday === 1 || (totalToday === undefined && ratedToday === 1) ? "presenter" : "presenters"}.
-      </>
-    );
+    text =
+      allRated && totalToday !== undefined
+        ? `Today is counted. You rated all ${plural(totalToday, "presenter")}.`
+        : totalToday !== undefined
+          ? `Today is counted. You rated ${ratedToday} of ${plural(totalToday, "presenter")}.`
+          : `Today is counted. You rated ${plural(ratedToday, "presenter")}.`;
   } else if (classToday && closesAt) {
     icon = "clock";
     text = (
@@ -234,8 +243,8 @@ function Speeches({ sid }: { sid: string }) {
   const seen = getFeedbackSeen(sid);
 
   return (
-    <section aria-labelledby="sp-h" className="pt-9" aria-busy={loading || undefined}>
-      <h2 id="sp-h" className="font-display text-h2">
+    <section aria-labelledby="sp-h" className="min-w-0 pt-9" aria-busy={loading || undefined}>
+      <h2 id="sp-h" className="border-b border-border pb-2 font-display text-h2">
         Your speeches
       </h2>
       {loading ? (
@@ -252,7 +261,7 @@ function Speeches({ sid }: { sid: string }) {
       ) : rows.length === 0 ? (
         <p className="mt-2 text-small text-ink-2">No speeches yet. Booking opens here when your instructor sets the dates.</p>
       ) : (
-        <ul role="list" className="mt-1 fade-in">
+        <ul role="list" className="fade-in">
           {rows.map((r) => (
             <SpeechItem key={r.id} sid={sid} row={r} newCount={countNew(r.feedback, seen[r.id])} />
           ))}
@@ -299,7 +308,7 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
       action = (
         <TLink
           to={bookHref}
-          prefetchData={() => prefetchStudent("picker")}
+          prefetchData={() => prefetchBook(row.id)}
           aria-label={`Change your ${name} booking`}
           className="inline-flex min-h-11 items-center text-small font-medium underline underline-offset-[3px]"
         >
@@ -317,7 +326,7 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
         action = (
           <TLink
             to={bookHref}
-            prefetchData={() => prefetchStudent("picker")}
+            prefetchData={() => prefetchBook(row.id)}
             aria-label={`Book a slot for your ${name}`}
             className={buttonVariants({ variant: "secondary", size: "md" })}
           >
@@ -331,7 +340,7 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
       case "full":
         meta = "Every slot is taken. You can join the waitlist for a full day.";
         action = (
-          <TLink to={bookHref} className="inline-flex min-h-11 items-center text-small font-medium underline underline-offset-[3px]">
+          <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} className="inline-flex min-h-11 items-center text-small font-medium underline underline-offset-[3px]">
             See dates
           </TLink>
         );
@@ -430,8 +439,8 @@ function Activity({ sid }: { sid: string }) {
   const loading = notifications.isPending;
 
   return (
-    <section aria-labelledby="rec-h" className="pt-9" aria-busy={loading || undefined}>
-      <h2 id="rec-h" className="font-display text-h2">
+    <section aria-labelledby="rec-h" className="min-w-0 pt-9" aria-busy={loading || undefined}>
+      <h2 id="rec-h" className="border-b border-border pb-2 font-display text-h2">
         Recent activity
       </h2>
       {loading ? (
@@ -446,7 +455,7 @@ function Activity({ sid }: { sid: string }) {
       ) : events.length === 0 ? (
         <p className="mt-2 text-small text-ink-2">Nothing yet. Released feedback and booking changes show up here.</p>
       ) : (
-        <ul role="list" className="mt-1 fade-in">
+        <ul role="list" className="fade-in">
           {events.map((e) => (
             <li key={e.id} className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 border-b border-border py-3 text-[15px] leading-[22px]">
               <time dateTime={e.at} className="tnum text-label leading-[22px] text-muted-foreground">
