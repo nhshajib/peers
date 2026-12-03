@@ -55,8 +55,11 @@
     --ease-in: cubic-bezier(0.4, 0, 1, 1);
     --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
 
-    --font-sans: "IBM Plex Sans", "Plex Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --font-sans: "Source Sans 3", "Sans Fallback", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Headings and large figures. Weight 600 only; never italic. */
+    --font-serif: "Source Serif 4", "Serif Fallback", Georgia, "Times New Roman", serif;
+    /* Codes and PINs use the sans with tabular figures; no monospace face (reads as a terminal). */
+    --font-mono: var(--font-sans);
   }
 
   :root[data-theme="dark"],
@@ -96,13 +99,27 @@
     --elev-overlay: 0 1px 2px hsl(0 0% 0% / 0.4), 0 12px 32px -8px hsl(0 0% 0% / 0.7);
   }
 
-  /* Matched fallback so text does not shift when Plex loads (CLS). */
+  /*
+   * Matched fallbacks so text does not shift when the web fonts load (CLS).
+   * Values measured from the font files: average advance width of mixed text
+   * against Arial / Times New Roman Bold, then ascent and descent divided by
+   * size-adjust.
+   */
   @font-face {
-    font-family: "Plex Fallback";
-    src: local("Arial");
-    size-adjust: 101.5%;
-    ascent-override: 102%;
-    descent-override: 27.5%;
+    font-family: "Sans Fallback";
+    src: local("Arial"), local("ArialMT"), local("Liberation Sans");
+    size-adjust: 91%;
+    ascent-override: 112.5%;
+    descent-override: 44%;
+    line-gap-override: 0%;
+  }
+  @font-face {
+    font-family: "Serif Fallback";
+    src: local("Times New Roman Bold"), local("TimesNewRomanPS-BoldMT"), local("Liberation Serif Bold");
+    font-weight: 600;
+    size-adjust: 108.5%;
+    ascent-override: 95.5%;
+    descent-override: 30.9%;
     line-gap-override: 0%;
   }
 
@@ -124,6 +141,14 @@
     text-rendering: optimizeLegibility;
   }
   h1, h2 { text-wrap: balance; }
+  /* Serif: page titles and section heads (add font-display to an h2), and large figures.
+     Small card labels stay sans even when they are h2/h3. */
+  h1, .font-display {
+    font-family: var(--font-serif);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums;
+  }
   p { text-wrap: pretty; }
   button, a, input, select, textarea, label, [role="button"] { touch-action: manipulation; }
   :focus { outline: none; }
@@ -138,7 +163,8 @@
 
 @layer utilities {
   .tnum { font-variant-numeric: tabular-nums; }
-  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums slashed-zero; }
+  /* Codes and PINs: tabular lining figures, a little tracking so 0/O and 1/I stay apart. */
+  .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums lining-nums; letter-spacing: 0.04em; }
   .press { transition: transform var(--dur-1) var(--ease-out); }
   .press:active { transform: scale(0.98); }
   .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 56px; }

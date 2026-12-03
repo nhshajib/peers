@@ -20,7 +20,7 @@ Techniques:
   touchstart, and the likely next routes are prefetched when the browser is idle.
 - **Data prefetch:** React Query `prefetchQuery` for the next screen's data on the same
   triggers (home prefetches today's presenters and the booking picker).
-- **Fonts:** `@fontsource` IBM Plex Sans 400/500/600 and Plex Mono 500, Latin subset,
+- **Fonts:** `@fontsource` Source Sans 3 400/500/600 and Source Serif 4 600, Latin subset,
   `font-display: swap`, the 400 and 600 files preloaded, fallback with `size-adjust` so
   text does not jump when the font arrives.
 - **No vendor chunking** (blueprint rule 5). Route-level splitting only.

@@ -125,7 +125,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
                 key={i}
                 data-filled={ch ? "" : undefined}
                 className={cn(
-                  "grid h-[60px] place-items-center rounded border border-input bg-card font-mono text-[26px] font-medium leading-none",
+                  "grid h-[60px] place-items-center rounded border border-input bg-card mono text-[26px] font-semibold leading-none",
                   "transition-[border-color,box-shadow] duration-1 ease-out",
                   isInvalid && "border-destructive",
                   isActive && "border-2 border-ring shadow-[0_0_0_3px_hsl(var(--ring)/0.12)]",

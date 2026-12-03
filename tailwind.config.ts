@@ -37,6 +37,8 @@ export default {
       fontFamily: {
         sans: ["var(--font-sans)"],
         mono: ["var(--font-mono)"],
+        serif: ["var(--font-serif)"],
+        display: ["var(--font-serif)"],
       },
       fontSize: {
         caption: ["12px", { lineHeight: "16px" }],

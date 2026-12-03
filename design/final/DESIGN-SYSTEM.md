@@ -6,22 +6,29 @@ these tokens directly (`hsl(var(--token))`), so what you see in them is what shi
 
 ## Type decision
 
-**One sans, IBM Plex Sans, plus IBM Plex Mono for codes and the PIN only. No serif.**
+**Source Sans 3 for all text, Source Serif 4 (600) for headings and large figures.
+No monospace face.** Chosen by the owner after comparing Source Sans, Public Sans and
+this pairing on the real screens; IBM Plex (sans plus mono) read as a gaming site.
 
-- Marginalia's serif did two jobs: names and big numbers. Without slanted emphasis, an
-  upright display serif on a cream page reads as the generic editorial look the owner
-  wants to avoid, and serif figures at 56 to 64 px are softer than a countdown should be.
-- Plex Sans has true tabular figures, a clear `1`/`l`/`I`, and holds up from 12 px
-  table text to a 64 px timer. Its engineered, institutional tone fits a university
-  tool better than a fashion serif.
-- Plex Mono shares Plex Sans's proportions, so codes sit next to sans text without a
-  jump in size or weight. It is used only where telling characters apart matters:
-  submit codes (`7Q4M`) and PIN cells. Counts, times and timers stay in the sans with
-  `font-variant-numeric: tabular-nums`, so they line up without a second voice.
-- Weights: 400, 500, 600. No 300 (too thin on paper in daylight), no 700.
+- Source Sans 3 is a calm humanist sans, widely used by universities and publishers.
+  It reads well at 12 px table text on phones and has true tabular figures.
+- Source Serif 4 was drawn as Source Sans's companion, so the two share proportions
+  and sit together without a jump. Serif headings make the product read as an
+  academic tool rather than an app. Always upright, weight 600 only.
+- Serif is used for: page titles and H1, section heads (H2 style), the days-counted
+  stat on home, and the status-row numbers on the instructor desktop. In the app, `h1`
+  is serif automatically; section heads and figures add `font-display`. Small card
+  labels ("Submit code", "Rated today") stay sans even when they are headings. The hold countdown
+  stays in the sans (tabular) so each second reads crisply.
+- Codes and PINs use the sans with `tabular-nums lining-nums` and +0.04em tracking
+  (`.mono`), never a monospace face.
+- Weights: sans 400, 500, 600; serif 600. No 300, no 700, no italics.
+- Shipped self-hosted from `@fontsource/source-sans-3` and `@fontsource/source-serif-4`
+  (Latin subset) with measured fallbacks (Arial at 91%, Times New Roman Bold at 108.5%)
+  so text does not shift when the fonts arrive.
 
-Google Fonts:
-`https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap`
+Google Fonts (mockups only):
+`https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,600&display=swap`
 
 ## Principles
 
@@ -160,12 +167,12 @@ none is under 12 px.
 | Style | Size / line height | Weight | Use |
 |---|---|---|---|
 | Timer | 64 / 64, -0.03em, tabular | 600 | Hold countdown only |
-| Stat | 56 / 56, -0.03em, tabular | 600 | Days counted on home |
-| Desktop stat | 44 / 48, -0.02em, tabular | 600 | Status row numbers; code in Plex Mono 500, +0.08em |
-| Page title (desktop) | 28 / 36, -0.015em | 600 | One per page |
-| H1 (phone) | 24 / 32, -0.01em | 600 | One per screen |
+| Stat | 56 / 56, -0.03em, tabular, serif | 600 | Days counted on home |
+| Desktop stat | 44 / 48, -0.02em, tabular, serif | 600 | Status row numbers; the submit code stays sans, +0.08em |
+| Page title (desktop) | 28 / 36, -0.015em, serif | 600 | One per page |
+| H1 (phone) | 24 / 32, -0.01em, serif | 600 | One per screen |
 | Presenter name | 22 / 28, -0.01em | 600 | Rate screen only |
-| H2 | 18 / 24 | 600 | Section heads |
+| H2 | 18 / 24, serif | 600 | Section heads |
 | H3 | 16 / 22 | 600 | Row titles, criteria, names in lists |
 | Body | 16 / 24 | 400 | Body text; 16 px minimum in inputs (no iOS zoom) |
 | Small | 14 / 20 | 400 or 500 | Meta, helper text, table cells, status labels |
@@ -427,7 +434,7 @@ the day number in `muted-foreground`.
 
 ## What changed from Marginalia
 
-- Serif and slanted emphasis removed; one sans plus a mono for codes.
+- Slanted emphasis removed. Type later changed to Source Sans 3 with Source Serif 4 headings (owner decision).
 - Mono uppercase eyebrows removed; labels are 13 px sentence case.
 - "Good morning, Maya." greeting removed; home opens with the progress itself.
 - The decorative submissions sparkline on the instructor screen removed; replaced by
