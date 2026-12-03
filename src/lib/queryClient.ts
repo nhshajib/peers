@@ -1,15 +1,21 @@
 import { QueryClient } from "@tanstack/react-query";
+import { ApiError } from "@/lib/api/http";
+
+/** Retry only what can succeed on a second try: offline blips, timeouts, overload. */
+export function shouldRetry(failureCount: number, error: unknown): boolean {
+  if (error instanceof ApiError) return error.transient && failureCount < 2;
+  return failureCount < 1;
+}
 
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
-      retry: (failureCount, error) => {
-        const status = (error as { status?: number })?.status;
-        if (status === 401 || status === 403 || status === 404) return false;
-        return failureCount < 2;
-      },
+      gcTime: 10 * 60_000,
+      retry: shouldRetry,
+      retryDelay: (n) => Math.min(400 * 2 ** n, 3_000),
       refetchOnWindowFocus: true,
     },
+    mutations: { retry: false },
   },
 });

@@ -1,0 +1,171 @@
+import { callEdge } from "./http";
+
+/** Types mirror supabase/functions/README.md (student-auth, student-api, student-booking). */
+
+export type StudentProfile = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string;
+  section_id: string;
+  section_name: string;
+};
+
+export type StudentAuthResult = {
+  token: string;
+  expires_at: string;
+  server_now: string;
+  student: StudentProfile;
+};
+
+export type RosterName = { id: string; display_name: string; is_claimed: boolean };
+
+export type Ratings = { preparation: number; nonverbals: number; clarity: number; interest: number; dynamism: number };
+
+export type SessionCheck = {
+  ok: boolean;
+  student: StudentProfile;
+  expires_at: string;
+  days_submitted: number;
+  participation_score: number;
+  server_now: string;
+};
+
+export type FeedbackItem = {
+  id: string;
+  speech_type_id: string;
+  speech_type: string;
+  ratings: Ratings;
+  comments: string | null;
+  released_at: string;
+  reported: boolean;
+};
+
+export type BookingState = "open" | "upcoming" | "closed" | "full" | "booked";
+
+export type MakeupRemaining = { original_speech_type_id: string; name: string; limit: number; used: number; remaining: number };
+
+export type PickerType = {
+  speech_type_id: string;
+  name: string;
+  is_makeup: boolean;
+  state: BookingState;
+  opens_at: string | null;
+  closes_at: string | null;
+  open_slots: number;
+  my_bookings: number;
+  max_slots_per_student: number;
+  allow_multi_slot: boolean;
+  hold_seconds: number;
+  sequential_day_lock: boolean;
+  makeup_remaining: MakeupRemaining[];
+};
+
+export type Slot = {
+  id: string;
+  slot_date: string;
+  slot_number: number;
+  status: "open" | "locked" | "booked";
+  held_by_me: boolean;
+  lock_expires_at: string | null;
+  booked_by_me: boolean;
+};
+
+export type Booking = {
+  booking_id: string;
+  confirmation_code: string;
+  status: "active" | "cancelled";
+  speech_type_id: string;
+  speech_type: string;
+  slot_id: string;
+  slot_date: string;
+  slot_number: number;
+  original_speech_type_id: string | null;
+  missed_speech_types: string[];
+};
+
+type Tok = { studentToken: string | null; signal?: AbortSignal };
+
+const auth = <T>(action: string, fields?: Record<string, unknown>, signal?: AbortSignal) =>
+  callEdge<T>("student-auth", action, fields, { signal });
+
+export const studentAuth = {
+  listSections: (signal?: AbortSignal) => auth<{ sections: { id: string; name: string }[] }>("list_sections", {}, signal),
+  rosterNames: (section_id: string, signal?: AbortSignal) => auth<{ students: RosterName[] }>("get_roster_names", { section_id }, signal),
+  validateName: (section_id: string, first: string, last: string) =>
+    auth<{ match: RosterName | null; suggestions: RosterName[] }>("validate_name", { section_id, first, last }),
+  claim: (student_id: string, pin: string, claim_code?: string) =>
+    auth<StudentAuthResult>("claim", claim_code ? { student_id, pin, claim_code } : { student_id, pin }),
+  login: (student_id: string, pin: string) => auth<StudentAuthResult>("login", { student_id, pin }),
+  logout: (studentToken: string) => callEdge<{ ok: true }>("student-auth", "logout", {}, { studentToken }),
+  requestPinReset: (student_id: string, note?: string) =>
+    auth<{ ok: true; already_pending?: boolean }>("request_pin_reset", note ? { student_id, note } : { student_id }),
+  submitNameCorrection: (f: { section_id: string; typed_name: string; requested_first: string; requested_last: string; student_id?: string; reason?: string }) =>
+    auth<{ ok: true }>("submit_name_correction", f),
+  legal: (doc_type: "privacy" | "terms" | "cookies", signal?: AbortSignal) =>
+    auth<{ doc_type: string; version: number; body_md: string; published_at?: string }>("get_legal_current", { doc_type }, signal),
+  serverTime: () => auth<{ server_now: string; course_today: string }>("server_time"),
+};
+
+const api = <T>(action: string, t: Tok, fields?: Record<string, unknown>) =>
+  callEdge<T>("student-api", action, fields, { studentToken: t.studentToken, signal: t.signal });
+
+export const studentApi = {
+  sessionCheck: (t: Tok) => api<SessionCheck>("session_check", t),
+  changePin: (t: Tok, old_pin: string, new_pin: string) => api<{ ok: true }>("change_pin", t, { old_pin, new_pin }),
+  verifySubmitAccess: (t: Tok, code: string) =>
+    api<{ ok: true; speech_type: { id: string; name: string }; speech_type_id: string; valid_on: string; expires_at: string; access_code_id: string }>(
+      "verify_submit_access", t, { code },
+    ),
+  todayPresenters: (t: Tok, code: string) =>
+    api<{ ok: true; speech_type_id: string; presenters: { presenter_id: string; display_name: string; presentation_order: number }[] }>(
+      "today_presenters", t, { code },
+    ),
+  listCompleted: (t: Tok, code: string) => api<{ ok: true; presenter_ids: string[] }>("list_completed", t, { code }),
+  submitFeedback: (t: Tok, f: { code: string; presenter_id: string; ratings: Ratings; comments?: string }) =>
+    api<{ ok: true; feedback_id: string; days_submitted: number; server_now: string }>("submit_feedback", t, f),
+  careerStats: (t: Tok) =>
+    api<{ days_submitted: number; participation_score: number; submission_count: number; received_released: number }>("career_stats", t),
+  myFeedback: (t: Tok, speech_type_id?: string) =>
+    api<{ locked: boolean; submission_count: number; days_submitted: number; participation_score: number; items: FeedbackItem[] }>(
+      "get_student_feedback", t, speech_type_id ? { speech_type_id } : {},
+    ),
+  sectionRoster: (t: Tok) => api<{ students: { id: string; display_name: string }[] }>("get_section_roster", t),
+  reportFeedback: (t: Tok, feedback_id: string, reason?: string) =>
+    api<{ ok: true }>("report_feedback", t, reason ? { feedback_id, reason } : { feedback_id }),
+  sendMessage: (t: Tok, body: string, subject?: string) => api<{ ok: true }>("messages.send", t, subject ? { body, subject } : { body }),
+  myMessages: (t: Tok) =>
+    api<{ messages: { id: string; sender_role: "student" | "instructor"; parent_id: string | null; subject: string | null; body: string; read_at: string | null; created_at: string }[]; unread_count: number }>(
+      "messages.list_mine", t,
+    ),
+  markMessagesRead: (t: Tok, ids?: string[]) => api<{ ok: true }>("messages.mark_read", t, ids ? { ids } : {}),
+  notifications: (t: Tok, limit = 30) =>
+    api<{ notifications: { id: string; kind: string; payload: Record<string, unknown>; read_at: string | null; created_at: string }[]; unread_count: number }>(
+      "get_notifications", t, { limit },
+    ),
+  markNotificationsRead: (t: Tok, ids?: string[]) => api<{ ok: true; updated: number }>("mark_notifications_read", t, ids ? { ids } : {}),
+};
+
+const bk = <T>(action: string, t: Tok, fields?: Record<string, unknown>) =>
+  callEdge<T>("student-booking", action, fields, { studentToken: t.studentToken, signal: t.signal });
+
+export const studentBooking = {
+  picker: (t: Tok) => bk<{ types: PickerType[]; server_now: string }>("get_picker", t),
+  slots: (t: Tok, speech_type_id: string) =>
+    bk<{ speech_type_id: string; speech_type: string; is_makeup: boolean; config: Record<string, unknown>; slots: Slot[] }>("get_slots", t, { speech_type_id }),
+  lock: (t: Tok, slot_id: string) => bk<{ ok: true; slot_id: string; lock_expires_at: string; server_now: string }>("lock_slot", t, { slot_id }),
+  unlock: (t: Tok, slot_id: string) => bk<{ ok: true; released: number }>("unlock_slot", t, { slot_id }),
+  unlockAll: (t: Tok) => bk<{ ok: true; released: number }>("unlock_all_session", t),
+  book: (t: Tok, slot_id: string) => bk<{ ok: true; booking: Booking; booking_id: string }>("book", t, { slot_id }),
+  bookMakeup: (t: Tok, slot_id: string, original_speech_type_id: string) =>
+    bk<{ ok: true; booking: Booking; booking_id: string }>("book_makeup", t, { slot_id, original_speech_type_id }),
+  cancel: (t: Tok, booking_id: string) => bk<{ ok: true }>("cancel", t, { booking_id }),
+  reschedule: (t: Tok, booking_id: string, new_slot_id: string) => bk<{ ok: true; booking: Booking }>("reschedule", t, { booking_id, new_slot_id }),
+  myBookings: (t: Tok) => bk<{ active: Booking[]; cancelled: Booking[] }>("get_my_bookings", t),
+  lookup: (t: Tok, confirmation_code: string) => bk<{ booking: Booking }>("lookup", t, { confirmation_code }),
+  joinWaitlist: (t: Tok, speech_type_id: string, desired_date: string) =>
+    bk<{ ok: true; waitlist_id: string }>("join_waitlist", t, { speech_type_id, desired_date }),
+  leaveWaitlist: (t: Tok, waitlist_id: string) => bk<{ ok: true }>("leave_waitlist", t, { waitlist_id }),
+  myWaitlists: (t: Tok) =>
+    bk<{ waitlists: { waitlist_id: string; speech_type_id: string; speech_type: string; desired_date: string; current_booking_id: string | null; created_at: string; position: number }[] }>("my_waitlists", t),
+};
