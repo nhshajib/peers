@@ -154,6 +154,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
   const name = speechName(type.name);
 
   const [hold, setHold] = useState<Hold | null>(null);
+  const [holdEnded, setHoldEnded] = useState(false);
   const [busy, setBusy] = useState<string | null>(null); // date being acted on
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -231,6 +232,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
 
   const holdDay = async (day: Day, slot: Slot | undefined = day.open[0]) => {
     if (!slot) return;
+    setHoldEnded(false);
     setError(null);
     setHoldError(null);
     setJustBooked(null);
@@ -503,9 +505,9 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
         ) : (
           <ul role="list" className="mt-1 fade-in">
             {days.map((d) => {
-              const heldHere = hold?.date === d.date;
+              const heldHere = hold?.date === d.date && !holdEnded;
               const wait = myWaits.find((w) => w.desired_date === d.date);
-              const open = d.open.filter((s) => s.id !== hold?.slotId).length;
+              const open = d.open.filter((s) => holdEnded || s.id !== hold?.slotId).length;
               let status: ReactNode;
               let action: ReactNode = null;
               if (d.mineBooked) {
@@ -590,7 +592,10 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
           onConfirm={confirm}
           onRelease={release}
           onHoldAgain={holdAgain}
-          onExpire={refresh}
+          onExpire={() => {
+            setHoldEnded(true);
+            refresh();
+          }}
         >
           {type.is_makeup ? <MakeupPicker options={makeup} value={original} onChange={setOriginal} /> : null}
           {holdError ? <FieldError className="mt-2">{holdError}</FieldError> : null}
