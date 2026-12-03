@@ -47,7 +47,8 @@ psql -X -q -v ON_ERROR_STOP=1 postgres -c "drop database if exists $DB with (for
 psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$HERE/shim.sql" >/dev/null
 
 echo "== no email addresses anywhere under supabase/"
-if grep -rEn '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' "$SUPA" --exclude-dir=node_modules; then
+# (npm: version pins such as "npm:postgres@3.4.5" in supabase/functions are not addresses)
+if grep -rEn '[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+' "$SUPA" --exclude-dir=node_modules | grep -vE 'npm:[A-Za-z0-9@/._-]+@[0-9]'; then
   echo "FAIL: email address found in the files above" >&2; exit 1
 fi
 

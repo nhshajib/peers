@@ -1,15 +1,15 @@
 import type { Config } from "tailwindcss";
 import animate from "tailwindcss-animate";
 
-// Colors are semantic tokens (CSS variables in src/index.css, light and dark).
-// The actual palette is set by the chosen design direction.
+// Semantic tokens from design/final/DESIGN-SYSTEM.md (CSS variables in src/index.css).
 const token = (name: string) => `hsl(var(--${name}) / <alpha-value>)`;
+const pair = (name: string) => ({ DEFAULT: token(name), foreground: token(`${name}-foreground`) });
 
 export default {
-  darkMode: ["class"],
+  darkMode: ["selector", '[data-theme="dark"]'],
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
-    container: { center: true, padding: "1rem", screens: { "2xl": "1280px" } },
+    container: { center: true, padding: "1.25rem", screens: { "2xl": "1280px" } },
     extend: {
       colors: {
         border: token("border"),
@@ -17,23 +17,52 @@ export default {
         ring: token("ring"),
         background: token("background"),
         foreground: token("foreground"),
-        primary: { DEFAULT: token("primary"), foreground: token("primary-foreground") },
-        secondary: { DEFAULT: token("secondary"), foreground: token("secondary-foreground") },
-        muted: { DEFAULT: token("muted"), foreground: token("muted-foreground") },
-        accent: { DEFAULT: token("accent"), foreground: token("accent-foreground") },
-        destructive: { DEFAULT: token("destructive"), foreground: token("destructive-foreground") },
-        success: { DEFAULT: token("success"), foreground: token("success-foreground") },
-        warning: { DEFAULT: token("warning"), foreground: token("warning-foreground") },
-        card: { DEFAULT: token("card"), foreground: token("card-foreground") },
-        popover: { DEFAULT: token("popover"), foreground: token("popover-foreground") },
+        primary: pair("primary"),
+        secondary: pair("secondary"),
+        muted: pair("muted"),
+        accent: pair("accent"),
+        destructive: pair("destructive"),
+        success: pair("success"),
+        warning: pair("warning"),
+        card: pair("card"),
+        popover: pair("popover"),
+        "paper-2": token("paper-2"),
+        "rule-strong": token("rule-strong"),
+        "ink-2": token("ink-2"),
+        "primary-soft": token("primary-soft"),
+        "success-soft": token("success-soft"),
+        "warning-soft": token("warning-soft"),
+        "destructive-soft": token("destructive-soft"),
       },
-      borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
+      fontFamily: {
+        sans: ["var(--font-sans)"],
+        mono: ["var(--font-mono)"],
+      },
+      fontSize: {
+        caption: ["12px", { lineHeight: "16px" }],
+        label: ["13px", { lineHeight: "18px" }],
+        small: ["14px", { lineHeight: "20px" }],
+        body: ["16px", { lineHeight: "24px" }],
+        h3: ["16px", { lineHeight: "22px", fontWeight: "600" }],
+        h2: ["18px", { lineHeight: "24px", fontWeight: "600" }],
+        presenter: ["22px", { lineHeight: "28px", letterSpacing: "-0.01em", fontWeight: "600" }],
+        h1: ["24px", { lineHeight: "32px", letterSpacing: "-0.01em", fontWeight: "600" }],
+        title: ["28px", { lineHeight: "36px", letterSpacing: "-0.015em", fontWeight: "600" }],
+        "stat-desk": ["44px", { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "600" }],
+        stat: ["56px", { lineHeight: "56px", letterSpacing: "-0.03em", fontWeight: "600" }],
+        timer: ["64px", { lineHeight: "64px", letterSpacing: "-0.03em", fontWeight: "600" }],
+      },
+      borderRadius: { sm: "var(--radius-sm)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius-lg)" },
+      boxShadow: { sticky: "var(--elev-sticky)", overlay: "var(--elev-overlay)" },
+      transitionDuration: { 1: "120ms", 2: "200ms", 3: "280ms" },
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+        in: "cubic-bezier(0.4, 0, 1, 1)",
+        "in-out": "cubic-bezier(0.65, 0, 0.35, 1)",
       },
       height: { dvh: "100dvh" },
       minHeight: { dvh: "100dvh" },
+      spacing: { "safe-b": "env(safe-area-inset-bottom)" },
     },
   },
   plugins: [animate],

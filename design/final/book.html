@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311">
 <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +34,10 @@ ul[role="list"],ol[role="list"]{list-style:none;padding:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
+a,button,input,select,textarea,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2{text-wrap:balance}
+.skip{position:absolute;left:12px;top:-100px;z-index:100;padding:10px 14px;border-radius:var(--radius);background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600;text-decoration:none}
+.skip:focus-visible{top:8px;outline-color:hsl(var(--foreground))}
 img,svg{display:block}
 ::selection{background:hsl(var(--foreground));color:hsl(var(--background))}
 :focus{outline:none}
@@ -148,7 +155,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .nav a[aria-current="page"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 0 0 1px hsl(var(--border))}
 .nav .icon{width:18px;height:18px}
 .nav .n{margin-left:auto;font-size:12px;font-weight:600;color:hsl(var(--ink-2))}
-.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:4px}
+.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:20px}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid hsl(var(--border));font-size:14px}
 .me .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));font-size:12px;font-weight:600}
 .me small{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
@@ -166,6 +173,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table .r{text-align:right}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table .cb{width:44px;padding-right:0}
+
+/* Table frame: card, 8px radius */
+.tablewrap{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
+.tablewrap .table th{background:hsl(var(--card))}
+.tablewrap .table tr:last-child td{border-bottom:0}
 
 /* Switch: the one pill shape in the system */
 .switch{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid hsl(var(--input));background:hsl(var(--card));padding:0;flex:none;
@@ -223,7 +235,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .hold .lab{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;color:hsl(var(--stage))}
 .hold .lab .icon{width:16px;height:16px}
 .hold .row{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:2px}
-.clock{font-size:64px;line-height:64px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:hsl(var(--stage));transition:color var(--dur-3) var(--ease-out)}
+.clock{font-size:64px;line-height:64px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums;color:hsl(var(--foreground))}
 .slot{text-align:right;padding-bottom:6px}
 .slot b{display:block;font-size:17px;line-height:22px}
 .slot span{display:block;font-size:14px;line-height:20px;color:hsl(var(--ink-2))}
@@ -236,6 +248,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
@@ -278,7 +291,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
     <span class="section">Section 004</span>
     <a class="avatar" href="#profile" aria-label="Profile and settings for Maya Okafor"><span>MO</span></a>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <div class="top">
       <h1 class="text-h1">Book a slot</h1>
       <div class="type">
@@ -292,11 +305,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
       <div class="sec-head"><h2 class="text-h2" id="d-h">Dates</h2><span class="text-label">6 slots a day</span></div>
       <p class="note"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg>Holding another date releases this one.</p>
       <ul class="days" role="list">
-        <li><span><span class="d">Mon, Dec 7</span><span class="c">2 of 6 open</span></span><button class="btn btn-secondary btn-sm" type="button" aria-label="Hold a slot on Mon, Dec 7">Hold</button></li>
-        <li class="full"><span><span class="d">Tue, Dec 8</span><span class="c">Full, 3 on the waitlist</span></span><button class="btn btn-secondary btn-sm" type="button" aria-label="Join the waitlist for Tue, Dec 8">Join waitlist</button></li>
+        <li><span><span class="d">Mon, Dec 7</span><span class="c">2 of 6 open</span></span><button class="btn btn-secondary" type="button" aria-label="Hold a slot on Mon, Dec 7">Hold</button></li>
+        <li class="full"><span><span class="d">Tue, Dec 8</span><span class="c">Full, 3 on the waitlist</span></span><button class="btn btn-secondary" type="button" aria-label="Join the waitlist for Tue, Dec 8">Join waitlist</button></li>
         <li class="held" aria-current="true"><span><span class="d">Wed, Dec 9</span><span class="c">You are holding slot 3</span></span><span></span></li>
-        <li><span><span class="d">Thu, Dec 10</span><span class="c">4 of 6 open</span></span><button class="btn btn-secondary btn-sm" type="button" aria-label="Hold a slot on Thu, Dec 10">Hold</button></li>
-        <li><span><span class="d">Fri, Dec 11</span><span class="c">1 of 6 open</span></span><button class="btn btn-secondary btn-sm" type="button" aria-label="Hold a slot on Fri, Dec 11">Hold</button></li>
+        <li><span><span class="d">Thu, Dec 10</span><span class="c">4 of 6 open</span></span><button class="btn btn-secondary" type="button" aria-label="Hold a slot on Thu, Dec 10">Hold</button></li>
+        <li><span><span class="d">Fri, Dec 11</span><span class="c">1 of 6 open</span></span><button class="btn btn-secondary" type="button" aria-label="Hold a slot on Fri, Dec 11">Hold</button></li>
       </ul>
     </section>
     <p class="auto">Not booked when booking closes? Dr. Alvarez assigns you one of the open slots.</p>

@@ -2,10 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>PeerFeedback</title>
+    <meta name="description" content="Peer feedback for COMM 1100 public speaking." />
     <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231A1917'/%3E%3Cpath d='M9 23V9h7a5 5 0 0 1 0 10h-3' stroke='%23F6F4EF' stroke-width='3' fill='none'/%3E%3C/svg%3E" />
+    <script>
+      // Set the theme before first paint (no flash). "system" follows the OS.
+      (function () {
+        try {
+          var pref = localStorage.getItem("pf-theme") || "system";
+          var dark = pref === "dark" || (pref === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

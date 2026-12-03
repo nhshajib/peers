@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311">
 <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +34,10 @@ ul[role="list"],ol[role="list"]{list-style:none;padding:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
+a,button,input,select,textarea,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2{text-wrap:balance}
+.skip{position:absolute;left:12px;top:-100px;z-index:100;padding:10px 14px;border-radius:var(--radius);background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600;text-decoration:none}
+.skip:focus-visible{top:8px;outline-color:hsl(var(--foreground))}
 img,svg{display:block}
 ::selection{background:hsl(var(--foreground));color:hsl(var(--background))}
 :focus{outline:none}
@@ -148,7 +155,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .nav a[aria-current="page"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 0 0 1px hsl(var(--border))}
 .nav .icon{width:18px;height:18px}
 .nav .n{margin-left:auto;font-size:12px;font-weight:600;color:hsl(var(--ink-2))}
-.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:4px}
+.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:20px}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid hsl(var(--border));font-size:14px}
 .me .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));font-size:12px;font-weight:600}
 .me small{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
@@ -166,6 +173,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table .r{text-align:right}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table .cb{width:44px;padding-right:0}
+
+/* Table frame: card, 8px radius */
+.tablewrap{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
+.tablewrap .table th{background:hsl(var(--card))}
+.tablewrap .table tr:last-child td{border-bottom:0}
 
 /* Switch: the one pill shape in the system */
 .switch{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid hsl(var(--input));background:hsl(var(--card));padding:0;flex:none;
@@ -206,16 +218,13 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .search{position:relative;width:300px}
 .search .icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:hsl(var(--muted-foreground));pointer-events:none}
 .search .input{height:40px;padding-left:38px;font-size:15px}
-.tablewrap{margin-top:16px;background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
-.table th{background:hsl(var(--card))}
+.tablewrap{margin-top:16px}
 .table td{padding-top:10px;padding-bottom:10px}
-.table tr:last-child td{border-bottom:0}
 .name b{font-weight:600}
 .name span{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
-.inactive td:not(.cb):not(.act){color:hsl(var(--muted-foreground))}
+.inactive td,.inactive td .name b,.inactive .fg-muted{color:hsl(var(--muted-foreground))}
 .acct{display:flex;align-items:center;gap:10px}
-.reset{display:inline-flex;align-items:center;gap:8px}
-.reset .btn{height:30px;padding:0 10px;font-size:13px}
+.reset{display:inline-flex;align-items:center;gap:12px}
 .act{width:56px;text-align:right}
 .act .btn{width:36px;height:36px;padding:0}
 .days{white-space:nowrap}
@@ -241,6 +250,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
@@ -292,7 +302,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
       <a href="#schedule"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Schedule and codes</a>
       <a href="#bookings"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Bookings</a>
       <a href="#feedback"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>Feedback<span class="n">2 held</span></a>
-      <a href="#messages"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>Messages<span class="n">3</span></a>
+      <a href="#messages"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>Messages<span class="n">3 unread</span></a>
       <a href="#insights"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Coaching insights</a>
       <a href="#grades"><svg class="icon" aria-hidden="true"><use href="#i-grade"/></svg>Grades</a>
     </div>
@@ -300,7 +310,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
     <div class="nav"><a href="#settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Sections and settings</a></div></nav>
     <div class="me"><span class="av" aria-hidden="true">DA</span><span>Dr. Dana Alvarez<small>Instructor</small></span></div>
   </aside>
-  <main class="main">
+  <main id="main" class="main" tabindex="-1">
     <header class="page-head">
       <div>
         <h1>Students</h1>
@@ -339,7 +349,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
           <tr><td class="cb"><input type="checkbox" aria-label="Select Amara Adeyemi"></td><td class="name"><b>Amara Adeyemi</b></td><td>PIN set</td><td class="num days">7 <small>of 10</small></td><td>Dec 7, slot 1</td><td class="tnum">Today, 9:12 AM</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Amara Adeyemi"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Amara Adeyemi"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
           <tr><td class="cb"><input type="checkbox" aria-label="Select Lucas Bennett"></td><td class="name"><b>Lucas Bennett</b></td><td>PIN set</td><td class="num days">6 <small>of 10</small></td><td>Dec 8, slot 4</td><td class="tnum">Today, 9:20 AM</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Lucas Bennett"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Lucas Bennett"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
           <tr><td class="cb"><input type="checkbox" aria-label="Select Lena Brandt"></td><td class="name"><b>Lena Brandt</b></td><td>PIN set</td><td class="num days">5 <small>of 10</small></td><td>Dec 11, slot 2</td><td class="tnum">Nov 30</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Lena Brandt"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Lena Brandt"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
-          <tr><td class="cb"><input type="checkbox" aria-label="Select Ethan Cole"></td><td class="name"><b>Ethan Cole</b></td><td><span class="reset"><span class="badge badge-warning"><svg class="icon icon-sm" aria-hidden="true" style="width:14px;height:14px"><use href="#i-key"/></svg>Reset requested today</span><button class="btn btn-secondary" type="button" aria-label="Reset PIN for Ethan Cole">Reset PIN</button></span></td><td class="num days">4 <small>of 10</small></td><td>Dec 10, slot 1</td><td class="tnum">Nov 25</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Ethan Cole"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Ethan Cole"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
+          <tr><td class="cb"><input type="checkbox" aria-label="Select Ethan Cole"></td><td class="name"><b>Ethan Cole</b></td><td><span class="reset"><span class="status status-warning"><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg>Reset requested today</span><button class="btn btn-secondary btn-sm" type="button" aria-label="Reset PIN for Ethan Cole">Reset PIN</button></span></td><td class="num days">4 <small>of 10</small></td><td>Dec 10, slot 1</td><td class="tnum">Nov 25</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Ethan Cole"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Ethan Cole"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
           <tr><td class="cb"><input type="checkbox" aria-label="Select Mateo Diaz"></td><td class="name"><b>Mateo Diaz</b></td><td class="fg-muted">Not claimed yet</td><td class="num days">0 <small>of 10</small></td><td class="fg-muted">Not booked</td><td class="fg-muted">Never</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Mateo Diaz"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Mateo Diaz"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
           <tr class="inactive"><td class="cb"><input type="checkbox" aria-label="Select Hannah Fischer"></td><td class="name"><b>Hannah Fischer</b><span>Inactive since Oct 19</span></td><td>PIN set</td><td class="num days">3 <small>of 10</small></td><td>Not booked</td><td class="tnum">Oct 16</td><td><button class="switch-hit" type="button" role="switch" aria-checked="false" aria-label="Active: Hannah Fischer"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Hannah Fischer"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>
           <tr><td class="cb"><input type="checkbox" aria-label="Select Kevin Huang"></td><td class="name"><b>Kevin Huang</b></td><td>PIN set</td><td class="num days">6 <small>of 10</small></td><td class="fg-muted">Not booked</td><td class="tnum">Today, 9:31 AM</td><td><button class="switch-hit" type="button" role="switch" aria-checked="true" aria-label="Active: Kevin Huang"><span class="switch" aria-hidden="true" style="display:block"></span></button></td><td class="act"><button class="btn btn-ghost" type="button" aria-label="More actions for Kevin Huang"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button></td></tr>

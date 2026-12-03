@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311">
 <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +34,10 @@ ul[role="list"],ol[role="list"]{list-style:none;padding:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
+a,button,input,select,textarea,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2{text-wrap:balance}
+.skip{position:absolute;left:12px;top:-100px;z-index:100;padding:10px 14px;border-radius:var(--radius);background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600;text-decoration:none}
+.skip:focus-visible{top:8px;outline-color:hsl(var(--foreground))}
 img,svg{display:block}
 ::selection{background:hsl(var(--foreground));color:hsl(var(--background))}
 :focus{outline:none}
@@ -148,7 +155,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .nav a[aria-current="page"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 0 0 1px hsl(var(--border))}
 .nav .icon{width:18px;height:18px}
 .nav .n{margin-left:auto;font-size:12px;font-weight:600;color:hsl(var(--ink-2))}
-.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:4px}
+.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:20px}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid hsl(var(--border));font-size:14px}
 .me .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));font-size:12px;font-weight:600}
 .me small{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
@@ -166,6 +173,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table .r{text-align:right}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table .cb{width:44px;padding-right:0}
+
+/* Table frame: card, 8px radius */
+.tablewrap{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
+.tablewrap .table th{background:hsl(var(--card))}
+.tablewrap .table tr:last-child td{border-bottom:0}
 
 /* Switch: the one pill shape in the system */
 .switch{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid hsl(var(--input));background:hsl(var(--card));padding:0;flex:none;
@@ -199,6 +211,8 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 <style>
 .intro{padding:28px 20px 24px}
 .intro p{margin-top:8px;color:hsl(var(--ink-2))}
+.intro .step{margin:0 0 4px;font-size:13px;line-height:18px;font-weight:500}
+.opts{border-top:1px solid hsl(var(--border))}
 fieldset{border:0;margin:0;padding:0 20px;min-width:0}
 legend{display:flex;justify-content:space-between;width:100%;padding:0 0 8px;border-bottom:1px solid hsl(var(--border))}
 .opts{display:flex;flex-direction:column}
@@ -216,6 +230,7 @@ legend{display:flex;justify-content:space-between;width:100%;padding:0 0 8px;bor
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
@@ -255,16 +270,17 @@ legend{display:flex;justify-content:space-between;width:100%;padding:0 0 8px;bor
 <div class="phone">
   <header class="appbar">
     <a class="wordmark" href="landing.html">PeerFeedback</a>
-    <span class="section">COMM 1100, Fall 2026</span>
+    <span class="section">COMM 1100</span>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <div class="intro">
-      <h1 class="text-h1">Sign in to PeerFeedback</h1>
+      <p class="step tnum">Step 1 of 3</p>
+      <h1 class="text-h1">Choose your section</h1>
       <p>Rate classmates’ speeches, book your presentation slot and read the feedback your instructor releases to you.</p>
     </div>
     <form action="signin.html" method="get">
       <fieldset>
-        <legend><span class="text-h3">Choose your section</span><span class="text-label tnum">Step 1 of 3</span></legend>
+        <legend class="sr-only">Section</legend>
         <div class="opts">
           <label class="opt"><input type="radio" name="section" value="001"><span><b>Section 001</b><span>Mon, Wed, Fri at 8:00 AM in Hollins 210</span></span></label>
           <label class="opt"><input type="radio" name="section" value="002"><span><b>Section 002</b><span>Mon, Wed, Fri at 10:10 AM in Hollins 210</span></span></label>

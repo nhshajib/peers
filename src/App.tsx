@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { load } from "@/lib/routes";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
@@ -7,31 +8,32 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { PageLoader } from "@/components/PageLoader";
 
 // Every page is lazy-loaded; route-level splitting is the only code split.
-const Index = lazy(() => import("@/pages/Index"));
-const StudentLayout = lazy(() => import("@/pages/student/StudentLayout"));
-const DashboardHome = lazy(() => import("@/pages/student/DashboardHome"));
-const SubmitFeedback = lazy(() => import("@/pages/SubmitFeedback"));
-const MyFeedbackPage = lazy(() => import("@/pages/student/MyFeedbackPage"));
-const BookSlotPage = lazy(() => import("@/pages/student/BookSlotPage"));
-const ManageBookingsPage = lazy(() => import("@/pages/student/ManageBookingsPage"));
-const StudentProfilePage = lazy(() => import("@/pages/student/StudentProfilePage"));
-const StudentSettingsPage = lazy(() => import("@/pages/student/StudentSettingsPage"));
-const InstructorLogin = lazy(() => import("@/pages/instructor/InstructorLogin"));
-const InstructorLayout = lazy(() => import("@/pages/instructor/InstructorLayout"));
-const InstructorDashboard = lazy(() => import("@/pages/instructor/Dashboard"));
-const SectionsPage = lazy(() => import("@/pages/instructor/SectionsPage"));
-const SectionDetailPage = lazy(() => import("@/pages/instructor/SectionDetailPage"));
-const StudentsPage = lazy(() => import("@/pages/instructor/StudentsPage"));
-const SchedulePage = lazy(() => import("@/pages/instructor/SchedulePage"));
-const FeedbackPage = lazy(() => import("@/pages/instructor/FeedbackPage"));
-const InstructorProfilePage = lazy(() => import("@/pages/InstructorProfilePage"));
-const InstructorLegalPage = lazy(() => import("@/pages/InstructorLegalPage"));
-const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage"));
-const EmailVerifiedPage = lazy(() => import("@/pages/EmailVerifiedPage"));
-const AccountDeletedPage = lazy(() => import("@/pages/AccountDeletedPage"));
-const PrivacyPolicy = lazy(() => import("@/pages/PrivacyPolicy"));
-const AdminVaultPage = lazy(() => import("@/pages/AdminVaultPage"));
-const NotFound = lazy(() => import("@/pages/NotFound"));
+const Index = lazy(() => load("index"));
+const StudentLayout = lazy(() => load("studentLayout"));
+const DashboardHome = lazy(() => load("studentHome"));
+const SubmitFeedback = lazy(() => load("submitFeedback"));
+const MyFeedbackPage = lazy(() => load("myFeedback"));
+const BookSlotPage = lazy(() => load("bookSlot"));
+const ManageBookingsPage = lazy(() => load("manageBookings"));
+const StudentProfilePage = lazy(() => load("studentProfile"));
+const StudentSettingsPage = lazy(() => load("studentSettings"));
+const InstructorLogin = lazy(() => load("instructorLogin"));
+const InstructorLayout = lazy(() => load("instructorLayout"));
+const InstructorDashboard = lazy(() => load("instructorDashboard"));
+const SectionsPage = lazy(() => load("sections"));
+const SectionDetailPage = lazy(() => load("sectionDetail"));
+const StudentsPage = lazy(() => load("students"));
+const SchedulePage = lazy(() => load("schedule"));
+const FeedbackPage = lazy(() => load("feedback"));
+const InstructorProfilePage = lazy(() => load("instructorProfile"));
+const InstructorLegalPage = lazy(() => load("legal"));
+const ResetPasswordPage = lazy(() => load("resetPassword"));
+const EmailVerifiedPage = lazy(() => load("emailVerified"));
+const AccountDeletedPage = lazy(() => load("accountDeleted"));
+const PrivacyPolicy = lazy(() => load("privacy"));
+const AdminVaultPage = lazy(() => load("vault"));
+const MessagesPage = lazy(() => load("studentMessages"));
+const NotFound = lazy(() => load("notFound"));
 
 export default function App() {
   return (
@@ -51,6 +53,7 @@ export default function App() {
                 <Route path="manage-bookings" element={<ManageBookingsPage />} />
                 <Route path="profile" element={<StudentProfilePage />} />
                 <Route path="settings" element={<StudentSettingsPage />} />
+                <Route path="messages" element={<MessagesPage />} />
               </Route>
               <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
 

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311">
 <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +34,10 @@ ul[role="list"],ol[role="list"]{list-style:none;padding:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
+a,button,input,select,textarea,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2{text-wrap:balance}
+.skip{position:absolute;left:12px;top:-100px;z-index:100;padding:10px 14px;border-radius:var(--radius);background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600;text-decoration:none}
+.skip:focus-visible{top:8px;outline-color:hsl(var(--foreground))}
 img,svg{display:block}
 ::selection{background:hsl(var(--foreground));color:hsl(var(--background))}
 :focus{outline:none}
@@ -148,7 +155,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .nav a[aria-current="page"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 0 0 1px hsl(var(--border))}
 .nav .icon{width:18px;height:18px}
 .nav .n{margin-left:auto;font-size:12px;font-weight:600;color:hsl(var(--ink-2))}
-.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:4px}
+.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:20px}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid hsl(var(--border));font-size:14px}
 .me .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));font-size:12px;font-weight:600}
 .me small{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
@@ -166,6 +173,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table .r{text-align:right}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table .cb{width:44px;padding-right:0}
+
+/* Table frame: card, 8px radius */
+.tablewrap{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
+.tablewrap .table th{background:hsl(var(--card))}
+.tablewrap .table tr:last-child td{border-bottom:0}
 
 /* Switch: the one pill shape in the system */
 .switch{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid hsl(var(--input));background:hsl(var(--card));padding:0;flex:none;
@@ -197,7 +209,6 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 </style>
 <title>Class day, Section 004 | PeerFeedback</title>
 <style>
-.date{font-size:14px;color:hsl(var(--ink-2))}
 .status-row{display:grid;grid-template-columns:1.15fr 1fr 1fr;margin-top:24px;background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg)}
 .cell{padding:20px 24px 22px;min-width:0}
 .cell + .cell{border-left:1px solid hsl(var(--border))}
@@ -224,7 +235,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table td.muted{color:hsl(var(--muted-foreground))}
 .flagged{display:inline-flex;align-items:center;gap:6px;color:hsl(var(--warning));font-weight:500}
 .flagged .icon{width:16px;height:16px}
-.relbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0 0}
+.relbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 12px 12px 16px;border-top:1px solid hsl(var(--border))}
 .relbar .text-sm{color:hsl(var(--ink-2))}
 .days li{display:grid;grid-template-columns:96px 1fr auto;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid hsl(var(--border));font-size:14px;line-height:20px}
 .days li:first-child{border-top:1px solid hsl(var(--rule-strong))}
@@ -255,6 +266,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
@@ -306,7 +318,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
       <a href="#schedule"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg>Schedule and codes</a>
       <a href="#bookings"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Bookings</a>
       <a href="#feedback"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>Feedback<span class="n">2 held</span></a>
-      <a href="#messages"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>Messages<span class="n">3</span></a>
+      <a href="#messages"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>Messages<span class="n">3 unread</span></a>
       <a href="#insights"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Coaching insights</a>
       <a href="#grades"><svg class="icon" aria-hidden="true"><use href="#i-grade"/></svg>Grades</a>
     </div>
@@ -314,12 +326,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
     <div class="nav"><a href="#settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Sections and settings</a></div></nav>
     <div class="me"><span class="av" aria-hidden="true">DA</span><span>Dr. Dana Alvarez<small>Instructor</small></span></div>
   </aside>
-  <main class="main">
+  <main id="main" class="main" tabindex="-1">
     <header class="page-head">
       <div>
-        <p class="date">Wednesday, December 2</p>
-        <h1>Section 004 class day</h1>
-        <p>Informative Speech. 4 presenters scheduled.</p>
+        <h1>Class day</h1>
+        <p>Wed, Dec 2. Informative Speech, 4 presenters.</p>
       </div>
       <div class="acts">
         <a class="btn btn-secondary btn-sm" href="#messages"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-mail"/></svg>Message section</a>
@@ -335,12 +346,12 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
         <div class="tools">
           <button class="btn btn-secondary btn-sm" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-max"/></svg>Show full screen</button>
           <button class="btn btn-secondary btn-sm" type="button"><svg class="icon icon-sm" aria-hidden="true"><use href="#i-copy"/></svg>Copy</button>
-          <button class="btn btn-ghost btn-sm" type="button">New code</button>
+          <button class="btn btn-secondary btn-sm" type="button">New code</button>
         </div>
       </section>
       <section class="cell" aria-labelledby="rated-h">
         <h2 id="rated-h">Rated today</h2>
-        <div class="big"><b>17/24</b><span>students</span></div>
+        <div class="big"><b>17</b><span>of 24 rated</span></div>
         <p class="status status-muted"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>Updates as ratings arrive</p>
         <ul class="counts" role="list" aria-label="Ratings received per presenter">
           <li><span>Priya Natarajan</span><span class="c">17</span></li>
@@ -351,7 +362,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
       </section>
       <section class="cell" aria-labelledby="bk-h">
         <h2 id="bk-h">Persuasive Speech booking</h2>
-        <div class="big"><b>21/24</b><span>booked</span></div>
+        <div class="big"><b>21</b><span>of 24 booked</span></div>
         <p class="status status-primary"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Closes Fri, Dec 4 at 11:59 PM</p>
         <p class="sub">1 student is holding a slot now. 2 have not booked.</p>
       </section>
@@ -364,7 +375,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
         </div>
         <div class="callout callout-warning held"><svg class="icon" aria-hidden="true"><use href="#i-flag"/></svg><span>2 comments on Daniel Reyes are held by the filter and stay hidden until you review them.<a class="btn-link" href="#feedback">Review</a></span></div>
         <form id="rel">
-        <div class="table-scroll"><table class="table">
+        <div class="tablewrap"><div class="table-scroll"><table class="table">
           <caption class="sr-only">Presenters with feedback to release</caption>
           <thead><tr><th class="cb" scope="col"><input type="checkbox" aria-label="Select all presenters that can be released"></th><th scope="col">Presenter</th><th scope="col" class="num">Ratings</th><th scope="col">Comments</th><th scope="col">Status</th></tr></thead>
           <tbody>
@@ -378,7 +389,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
         <div class="relbar">
           <span class="text-sm tnum" id="sel">2 presenters selected</span>
           <button class="btn btn-primary" type="submit" id="relbtn">Release to 2 presenters</button>
-        </div>
+        </div></div>
         </form>
       </section>
 

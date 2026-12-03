@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F6F4EF">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141311">
 <script>try{var t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -31,6 +34,10 @@ ul[role="list"],ol[role="list"]{list-style:none;padding:0}
 a{color:inherit;text-underline-offset:3px;text-decoration-thickness:1px}
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
+a,button,input,select,textarea,label,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+h1,h2{text-wrap:balance}
+.skip{position:absolute;left:12px;top:-100px;z-index:100;padding:10px 14px;border-radius:var(--radius);background:hsl(var(--foreground));color:hsl(var(--background));font-weight:600;text-decoration:none}
+.skip:focus-visible{top:8px;outline-color:hsl(var(--foreground))}
 img,svg{display:block}
 ::selection{background:hsl(var(--foreground));color:hsl(var(--background))}
 :focus{outline:none}
@@ -148,7 +155,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .nav a[aria-current="page"]{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;box-shadow:inset 0 0 0 1px hsl(var(--border))}
 .nav .icon{width:18px;height:18px}
 .nav .n{margin-left:auto;font-size:12px;font-weight:600;color:hsl(var(--ink-2))}
-.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:4px}
+.nav-group{font-size:13px;font-weight:500;color:hsl(var(--muted-foreground));padding:0 10px;margin-top:20px}
 .me{margin-top:auto;display:flex;align-items:center;gap:10px;padding:12px 8px 0;border-top:1px solid hsl(var(--border));font-size:14px}
 .me .av{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--card));border:1px solid hsl(var(--border));font-size:12px;font-weight:600}
 .me small{display:block;font-size:13px;color:hsl(var(--muted-foreground))}
@@ -166,6 +173,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .table .r{text-align:right}
 .table .num{text-align:right;font-variant-numeric:tabular-nums}
 .table .cb{width:44px;padding-right:0}
+
+/* Table frame: card, 8px radius */
+.tablewrap{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:var(--radius-lg);overflow:hidden}
+.tablewrap .table th{background:hsl(var(--card))}
+.tablewrap .table tr:last-child td{border-bottom:0}
 
 /* Switch: the one pill shape in the system */
 .switch{position:relative;width:36px;height:20px;border-radius:10px;border:1px solid hsl(var(--input));background:hsl(var(--card));padding:0;flex:none;
@@ -208,9 +220,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .tally li{display:grid;place-items:center;height:44px;border-radius:var(--radius-sm);font-size:13px;line-height:16px;font-weight:500;font-variant-numeric:tabular-nums;
   border:1px solid hsl(var(--border));color:hsl(var(--muted-foreground))}
 .tally li.on{background:hsl(var(--foreground));border-color:hsl(var(--foreground));color:hsl(var(--background))}
-.tally li.today{border:1.5px dashed hsl(var(--primary));color:hsl(var(--primary));font-weight:600}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tally li.on{background:hsl(var(--accent));border-color:hsl(var(--input));color:hsl(var(--foreground))}}
+:root[data-theme="dark"] .tally li.on{background:hsl(var(--accent));border-color:hsl(var(--input));color:hsl(var(--foreground))}
+.tally li.today{border:2px solid hsl(var(--primary));color:hsl(var(--primary));font-weight:600}
 .today-note{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-size:15px;line-height:22px}
-.today-note .icon{color:hsl(var(--primary));margin-top:1px}
+.today-note .icon{color:hsl(var(--ink-2));margin-top:1px}
 .cta{padding:16px 20px 0}
 .cta .hint{margin-top:8px;text-align:center}
 .block{padding:36px 20px 0}
@@ -219,13 +233,15 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .speeches .m{grid-column:1;font-size:14px;line-height:20px;color:hsl(var(--ink-2))}
 .speeches .a{grid-row:1/3;grid-column:2}
 .speeches a.read{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:14px;font-weight:500}
-.deadline{color:hsl(var(--primary));font-weight:500}
+.deadline{color:hsl(var(--ink-2))}
+.speeches .m{text-wrap:balance}
 .feed li{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid hsl(var(--border));font-size:15px;line-height:22px}
 .feed time{font-size:13px;line-height:22px;color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
 .feed span{display:block;font-size:14px;line-height:20px;color:hsl(var(--ink-2))}
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to main content</a>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9v11h13V9"/><path d="M10 20v-6h4v6"/></symbol>
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
@@ -268,11 +284,11 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
     <span class="section">Section 004</span>
     <a class="avatar" href="#profile" aria-label="Profile and settings for Maya Okafor"><span>MO</span></a>
   </header>
-  <main>
+  <main id="main" tabindex="-1">
     <section class="part" aria-labelledby="score-h">
       <p class="date">Wednesday, December 2</p>
       <h1 class="score" id="score-h"><span class="n">6</span><span class="of">of 10 days counted</span></h1>
-      <p class="rule-note">Each day you rate at least one presenter counts once. 11 class days are offered and 10 give full credit.</p>
+      <p class="rule-note">A day counts when you rate at least one presenter. Rate on 10 of the 11 class days for full credit.</p>
       <ol class="tally" role="list" aria-label="Participation days">
         <li class="on"><span class="sr-only">Day 1 counted, </span>Sep 14</li>
         <li class="on"><span class="sr-only">Day 2 counted, </span>Sep 28</li>
@@ -285,7 +301,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
         <li><span class="sr-only">Day </span>9</li>
         <li><span class="sr-only">Day </span>10</li>
       </ol>
-      <p class="today-note"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Today isn’t counted yet. Rate one presenter before the code closes at <b class="fg-primary tnum">11:00 AM</b>.</span></p>
+      <p class="today-note"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg><span>Today isn’t counted yet. Rate one presenter before the code closes at <b class="tnum" style="font-weight:600">11:00 AM</b>.</span></p>
     </section>
     <div class="cta">
       <a class="btn btn-primary btn-lg btn-block" href="rate.html">Rate today’s presenters</a>
@@ -296,7 +312,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
       <div class="sec-head"><h2 class="text-h2" id="sp-h">Your speeches</h2></div>
       <ul class="speeches" role="list">
         <li><span class="t">Persuasive Speech</span><span class="m">Not booked. <span class="deadline">Booking closes Fri, Dec 4 at 11:59 PM.</span></span>
-          <a class="a btn btn-secondary btn-sm" href="book.html">Book a slot</a></li>
+          <a class="a btn btn-secondary" href="book.html">Book a slot</a></li>
         <li><span class="t">Informative Speech <span class="badge badge-neutral">2 new</span></span><span class="m">Given Nov 30. Feedback released Dec 1.</span>
           <a class="a read" href="feedback.html" aria-label="Read Informative Speech feedback">Read</a></li>
         <li><span class="t">Introductory Speech</span><span class="m">Given Sep 21. Feedback released Sep 23.</span>
