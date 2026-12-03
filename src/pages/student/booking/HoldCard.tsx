@@ -83,7 +83,7 @@ export function HoldCard({
         "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 lg:mx-0 lg:-mb-16 lg:rounded-t-lg",
       )}
     >
-      <p id="hold-lab" className={cn("flex items-center gap-1.5 text-small font-semibold transition-colors duration-[320ms] ease-out", s.text)}>
+      <p id="hold-lab" className={cn("flex items-center gap-1.5 text-small font-semibold transition-colors ease-out [transition-duration:320ms]", s.text)}>
         <Icon name={s.icon} size={16} />
         {pending ? "Holding…" : s.label}
       </p>

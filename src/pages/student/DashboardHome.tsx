@@ -39,6 +39,8 @@ export default function DashboardHome() {
   const presenters = usePresenters(code?.code ?? null);
 
   const days = stats.data?.days_submitted ?? 0;
+  // Never show "0 of 10" for a count that failed to load.
+  const statsFailed = stats.isError && !stats.data;
   const score = participationScore(days);
   const ratedToday = completed.data?.presenter_ids.length ?? 0;
   const countedToday = ratedToday > 0;
@@ -53,7 +55,9 @@ export default function DashboardHome() {
       <section aria-labelledby="score-h">
         <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
         <h1 id="score-h" className="mt-1.5 flex items-baseline gap-2.5">
-          {stats.isPending ? (
+          {statsFailed ? (
+            <span className="text-h1">Days counted</span>
+          ) : stats.isPending ? (
             <>
               <Skeleton className="h-14 w-10" />
               <span className="text-h2">of {REQUIRED_DAYS} days counted</span>
@@ -70,14 +74,14 @@ export default function DashboardHome() {
             </>
           )}
         </h1>
-        {stats.isError ? (
+        {statsFailed ? (
           <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
         ) : null}
         <p className="mt-1.5 text-small text-ink-2">
           A day counts when you rate at least one presenter. Rate on {REQUIRED_DAYS} of the 11 class days for full credit.
         </p>
 
-        <Tally score={score} countedToday={countedToday} classToday={classToday} />
+        {statsFailed ? null : <Tally score={score} countedToday={countedToday} classToday={classToday} />}
 
         <TodayNote
           score={score}
