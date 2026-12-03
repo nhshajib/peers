@@ -87,6 +87,51 @@ export type Booking = {
   cancelled_at: string | null;
 };
 
+/** career_stats. The live response also carries `by_speech_type` (ratings given per type). */
+export type CareerStats = {
+  days_submitted: number;
+  participation_score: number;
+  submission_count: number;
+  received_released: number;
+  by_speech_type?: { speech_type_id: string; name: string; count: number }[];
+};
+
+export type SlotsConfig = {
+  opens_at: string | null;
+  closes_at: string | null;
+  hold_seconds: number;
+  allow_multi_slot: boolean;
+  sequential_day_lock: boolean;
+  max_slots_per_student: number;
+};
+
+export type SlotsResult = {
+  speech_type_id: string;
+  speech_type: string;
+  is_makeup: boolean;
+  config: SlotsConfig;
+  slots: Slot[];
+  my_bookings: Booking[];
+  makeup_remaining: MakeupRemaining[];
+};
+
+/** book / book_makeup. `confirmation_code` is also returned at the top level. */
+export type BookResult = { ok: true; booking: Booking; booking_id: string; confirmation_code?: string };
+
+export type Waitlist = {
+  waitlist_id: string;
+  speech_type_id: string;
+  speech_type: string;
+  desired_date: string;
+  current_booking_id: string | null;
+  created_at: string;
+  position: number;
+};
+
+export type Presenter = { presenter_id: string; display_name: string; presentation_order: number };
+
+export type Notification = { id: string; kind: string; payload: Record<string, unknown>; read_at: string | null; created_at: string };
+
 type Tok = { studentToken: string | null; signal?: AbortSignal };
 
 const auth = <T>(action: string, fields?: Record<string, unknown>, signal?: AbortSignal) =>
@@ -121,14 +166,13 @@ export const studentApi = {
       "verify_submit_access", t, { code },
     ),
   todayPresenters: (t: Tok, code: string) =>
-    api<{ ok: true; speech_type_id: string; presenters: { presenter_id: string; display_name: string; presentation_order: number }[] }>(
+    api<{ ok: true; speech_type_id: string; presenters: Presenter[] }>(
       "today_presenters", t, { code },
     ),
   listCompleted: (t: Tok, code: string) => api<{ ok: true; presenter_ids: string[] }>("list_completed", t, { code }),
   submitFeedback: (t: Tok, f: { code: string; presenter_id: string; ratings: Ratings; comments?: string }) =>
     api<{ ok: true; feedback_id: string; days_submitted: number; server_now: string }>("submit_feedback", t, f),
-  careerStats: (t: Tok) =>
-    api<{ days_submitted: number; participation_score: number; submission_count: number; received_released: number }>("career_stats", t),
+  careerStats: (t: Tok) => api<CareerStats>("career_stats", t),
   myFeedback: (t: Tok, speech_type_id?: string) =>
     api<{ locked: boolean; submission_count: number; days_submitted: number; participation_score: number; items: FeedbackItem[] }>(
       "get_student_feedback", t, speech_type_id ? { speech_type_id } : {},
@@ -143,7 +187,7 @@ export const studentApi = {
     ),
   markMessagesRead: (t: Tok, ids?: string[]) => api<{ ok: true }>("messages.mark_read", t, ids ? { ids } : {}),
   notifications: (t: Tok, limit = 30) =>
-    api<{ notifications: { id: string; kind: string; payload: Record<string, unknown>; read_at: string | null; created_at: string }[]; unread_count: number }>(
+    api<{ notifications: Notification[]; unread_count: number }>(
       "get_notifications", t, { limit },
     ),
   markNotificationsRead: (t: Tok, ids?: string[]) => api<{ ok: true; updated: number }>("mark_notifications_read", t, ids ? { ids } : {}),
@@ -155,20 +199,20 @@ const bk = <T>(action: string, t: Tok, fields?: Record<string, unknown>) =>
 export const studentBooking = {
   picker: (t: Tok) => bk<{ types: PickerType[]; server_now: string }>("get_picker", t),
   slots: (t: Tok, speech_type_id: string) =>
-    bk<{ speech_type_id: string; speech_type: string; is_makeup: boolean; config: Record<string, unknown>; slots: Slot[]; my_bookings: Booking[]; makeup_remaining: MakeupRemaining[] }>("get_slots", t, { speech_type_id }),
+    bk<SlotsResult>("get_slots", t, { speech_type_id }),
   lock: (t: Tok, slot_id: string) => bk<{ ok: true; slot_id: string; lock_expires_at: string; server_now: string }>("lock_slot", t, { slot_id }),
   unlock: (t: Tok, slot_id: string) => bk<{ ok: true; released: number }>("unlock_slot", t, { slot_id }),
   unlockAll: (t: Tok) => bk<{ ok: true; released: number }>("unlock_all_session", t),
-  book: (t: Tok, slot_id: string) => bk<{ ok: true; booking: Booking; booking_id: string }>("book", t, { slot_id }),
+  book: (t: Tok, slot_id: string) => bk<BookResult>("book", t, { slot_id }),
   bookMakeup: (t: Tok, slot_id: string, original_speech_type_id: string) =>
-    bk<{ ok: true; booking: Booking; booking_id: string }>("book_makeup", t, { slot_id, original_speech_type_id }),
+    bk<BookResult>("book_makeup", t, { slot_id, original_speech_type_id }),
   cancel: (t: Tok, booking_id: string) => bk<{ ok: true }>("cancel", t, { booking_id }),
   reschedule: (t: Tok, booking_id: string, new_slot_id: string) => bk<{ ok: true; booking: Booking }>("reschedule", t, { booking_id, new_slot_id }),
   myBookings: (t: Tok) => bk<{ active: Booking[]; cancelled: Booking[] }>("get_my_bookings", t),
   lookup: (t: Tok, confirmation_code: string) => bk<{ booking: Booking }>("lookup", t, { confirmation_code }),
   joinWaitlist: (t: Tok, speech_type_id: string, desired_date: string) =>
-    bk<{ ok: true; waitlist_id: string }>("join_waitlist", t, { speech_type_id, desired_date }),
+    bk<{ ok: true; waitlist_id: string; position?: number }>("join_waitlist", t, { speech_type_id, desired_date }),
   leaveWaitlist: (t: Tok, waitlist_id: string) => bk<{ ok: true }>("leave_waitlist", t, { waitlist_id }),
   myWaitlists: (t: Tok) =>
-    bk<{ waitlists: { waitlist_id: string; speech_type_id: string; speech_type: string; desired_date: string; current_booking_id: string | null; created_at: string; position: number }[] }>("my_waitlists", t),
+    bk<{ waitlists: Waitlist[] }>("my_waitlists", t),
 };

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { isApiError, onUnauthorized } from "@/lib/api/http";
 import { studentApi, studentAuth, studentBooking } from "@/lib/api/student";
 import { queryClient as defaultClient } from "@/lib/queryClient";
+import { participationScore } from "@/lib/dayBasedGrade";
 import {
   clearStudentSession,
   getStudentSession,
@@ -30,6 +31,9 @@ export const sk = {
   messages: (sid: string) => ["student", sid, "messages"] as const,
   notifications: (sid: string) => ["student", sid, "notifications"] as const,
   roster: (sid: string) => ["student", sid, "roster"] as const,
+  /** Rating day, keyed by the submit code (one code per class day). */
+  presenters: (sid: string, code: string) => ["student", sid, "presenters", code.toUpperCase()] as const,
+  completed: (sid: string, code: string) => ["student", sid, "completed", code.toUpperCase()] as const,
   // public (no session)
   sections: ["public", "sections"] as const,
   rosterNames: (section: string) => ["public", "roster-names", section] as const,
@@ -62,6 +66,21 @@ export const studentQueries = {
     queryKey: sk.notifications(sid),
     queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.notifications(tok(signal)),
   }),
+  presenters: (sid: string, code: string) => ({
+    queryKey: sk.presenters(sid, code),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.todayPresenters(tok(signal), code),
+    staleTime: 60_000,
+  }),
+  completed: (sid: string, code: string) => ({
+    queryKey: sk.completed(sid, code),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.listCompleted(tok(signal), code),
+    staleTime: 30_000,
+  }),
+  roster: (sid: string) => ({
+    queryKey: sk.roster(sid),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.sectionRoster(tok(signal)),
+    staleTime: 10 * 60_000,
+  }),
   sections: () => ({ queryKey: sk.sections, queryFn: ({ signal }: { signal: AbortSignal }) => studentAuth.listSections(signal), staleTime: 5 * 60_000 }),
   rosterNames: (section: string) => ({
     queryKey: sk.rosterNames(section),
@@ -84,6 +103,25 @@ export function prefetchStudent(name: StudentQueryName, qc: QueryClient = defaul
   // the factories differ in result type; prefetch does not care about it
   const opts = studentQueries[name](s.student.id) as unknown as FetchQueryOptions;
   void qc.prefetchQuery({ ...opts, staleTime: 15_000 });
+}
+
+/** Warm the rating day (presenters and who is already rated) for a remembered code. */
+export function prefetchRatingDay(code: string | null | undefined, qc: QueryClient = defaultClient) {
+  const s = getStudentSession();
+  if (!s || !code) return;
+  void qc.prefetchQuery({ ...(studentQueries.presenters(s.student.id, code) as unknown as FetchQueryOptions), staleTime: 15_000 });
+  void qc.prefetchQuery({ ...(studentQueries.completed(s.student.id, code) as unknown as FetchQueryOptions), staleTime: 15_000 });
+}
+
+/**
+ * The day count lives in two caches (career_stats and session_check). After a
+ * submission the server returns the new count; write it to both, no refetch.
+ */
+export function setDaysSubmitted(sid: string, days: number, qc: QueryClient = defaultClient) {
+  const patch = (old: Record<string, unknown> | undefined) =>
+    old ? { ...old, days_submitted: days, participation_score: participationScore(days) } : old;
+  qc.setQueryData(sk.stats(sid), patch);
+  qc.setQueryData(sk.session(sid), patch);
 }
 
 /** Clears the session and every student-scoped cache entry. */
@@ -182,6 +220,18 @@ export function useMyMessages() {
 export function useNotifications() {
   const s = useStudentSession();
   return useQuery({ ...studentQueries.notifications(s?.student.id ?? "none"), enabled: !!s, refetchInterval: 60_000 });
+}
+export function usePresenters(code: string | null) {
+  const s = useStudentSession();
+  return useQuery({ ...studentQueries.presenters(s?.student.id ?? "none", code ?? ""), enabled: !!s && !!code });
+}
+export function useCompleted(code: string | null) {
+  const s = useStudentSession();
+  return useQuery({ ...studentQueries.completed(s?.student.id ?? "none", code ?? ""), enabled: !!s && !!code });
+}
+export function useSectionRoster(enabled = true) {
+  const s = useStudentSession();
+  return useQuery({ ...studentQueries.roster(s?.student.id ?? "none"), enabled: !!s && enabled });
 }
 export function usePublicSections() {
   return useQuery(studentQueries.sections());

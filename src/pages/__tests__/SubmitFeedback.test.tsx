@@ -1,0 +1,150 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ApiError } from "@/lib/api/http";
+import { sk } from "@/lib/queries/student";
+import { _resetSubmitCodesForTests, rememberSubmitCode } from "@/lib/session/submitCode";
+import { _resetStudentSessionForTests } from "@/lib/session/studentSession";
+import { clearToasts } from "@/components/ui/Toast";
+import { courseDateOnly } from "@/lib/dateOnly";
+import { SID, renderPage, signInForTest, stubMatchMedia } from "./harness";
+
+const api = vi.hoisted(() => ({
+  verifySubmitAccess: vi.fn(),
+  todayPresenters: vi.fn(),
+  listCompleted: vi.fn(),
+  submitFeedback: vi.fn(),
+  careerStats: vi.fn(),
+  sectionRoster: vi.fn(),
+}));
+vi.mock("@/lib/api/student", () => ({ studentApi: api, studentAuth: {}, studentBooking: {} }));
+
+import SubmitFeedback from "../SubmitFeedback";
+
+const PRESENTERS = [
+  { presenter_id: "priya", display_name: "Priya Natarajan", presentation_order: 1 },
+  { presenter_id: "daniel", display_name: "Daniel Reyes", presentation_order: 2 },
+];
+
+function deferred<T>() {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+beforeEach(() => {
+  stubMatchMedia();
+  sessionStorage.clear();
+  _resetStudentSessionForTests();
+  _resetSubmitCodesForTests();
+  signInForTest();
+  rememberSubmitCode(SID, {
+    code: "YHY7G7",
+    speechTypeId: "inf",
+    speechTypeName: "Informative",
+    validOn: courseDateOnly(Date.now()),
+    expiresAt: new Date(Date.now() + 3_600_000).toISOString(),
+  });
+  api.todayPresenters.mockResolvedValue({ ok: true, speech_type_id: "inf", presenters: PRESENTERS });
+  api.listCompleted.mockResolvedValue({ ok: true, presenter_ids: [] });
+  api.careerStats.mockResolvedValue({ days_submitted: 6, participation_score: 6, submission_count: 6, received_released: 0 });
+  api.sectionRoster.mockResolvedValue({ students: [] });
+});
+afterEach(() => {
+  cleanup();
+  act(() => clearToasts());
+  vi.clearAllMocks();
+});
+
+const RATING = ["Preparation", "Nonverbals", "Clarity", "Interest", "Dynamism"];
+function rateAll(value = "4, Strong") {
+  for (const c of RATING) fireEvent.click(within(screen.getByRole("group", { name: new RegExp(c) })).getByRole("radio", { name: value }));
+}
+const queueButton = (n: RegExp) => screen.getByRole("button", { name: n });
+
+describe("rating", () => {
+  it("submitting with gaps moves focus to the first unrated criterion and sends nothing", async () => {
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    fireEvent.click(within(screen.getByRole("group", { name: /Preparation/ })).getByRole("radio", { name: "3, Solid" }));
+    expect(screen.getByText(/1 of 5 rated/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    expect(api.submitFeedback).not.toHaveBeenCalled();
+    const focused = document.activeElement as HTMLInputElement;
+    expect(focused.closest("fieldset")?.textContent).toMatch("Nonverbals");
+  });
+
+  it("is optimistic: marks the presenter rated and moves on before the server answers, then keeps it on success", async () => {
+    const d = deferred<{ ok: true; feedback_id: string; days_submitted: number; server_now: string }>();
+    api.submitFeedback.mockReturnValue(d.promise);
+    const { qc } = renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    rateAll();
+    fireEvent.change(screen.getByLabelText(/Comment for Priya/), { target: { value: "  Great opening story.  " } });
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+
+    // Synchronously after the click: next presenter, Priya rated.
+    expect(screen.getByRole("heading", { name: "Daniel Reyes" })).toBeTruthy();
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+    expect(api.submitFeedback).toHaveBeenCalledWith(expect.anything(), {
+      code: "YHY7G7",
+      presenter_id: "priya",
+      ratings: { preparation: 4, nonverbals: 4, clarity: 4, interest: 4, dynamism: 4 },
+      comments: "Great opening story.",
+    });
+
+    await act(async () => d.resolve({ ok: true, feedback_id: "f1", days_submitted: 7, server_now: new Date().toISOString() }));
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+    // Day count written from the response, no refetch needed.
+    await waitFor(() => expect((qc.getQueryData(sk.stats(SID)) as { days_submitted: number }).days_submitted).toBe(7));
+  });
+
+  it("rolls back on failure: un-marks the presenter, keeps the ratings, and offers Review in a toast", async () => {
+    const d = deferred<never>();
+    api.submitFeedback.mockReturnValue(d.promise);
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    rateAll("5, Excellent");
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+
+    await act(async () => d.reject(new ApiError(0, "network_error", "offline")));
+    expect(screen.queryByRole("button", { name: /Priya Natarajan, rated/ })).toBeNull();
+    expect(await screen.findByText(/Couldn’t submit your rating for Priya Natarajan/)).toBeTruthy();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Review" }));
+    expect(await screen.findByRole("heading", { name: "Priya Natarajan" })).toBeTruthy();
+    // The draft survived the rollback.
+    expect(screen.getByText(/5 of 5 rated/)).toBeTruthy();
+  });
+
+  it("treats already_submitted as done and shows the all-done state", async () => {
+    api.submitFeedback.mockRejectedValue(new ApiError(409, "already_submitted", ""));
+    api.todayPresenters.mockResolvedValue({ ok: true, speech_type_id: "inf", presenters: [PRESENTERS[0]] });
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    rateAll();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    expect(await screen.findByRole("heading", { name: "You rated everyone today" })).toBeTruthy();
+    await act(async () => undefined);
+    expect(screen.getByRole("heading", { name: "You rated everyone today" })).toBeTruthy();
+    expect(screen.queryByText(/Couldn’t submit/)).toBeNull();
+  });
+
+  it("asks for the code when none is remembered and explains a wrong one", async () => {
+    _resetSubmitCodesForTests();
+    sessionStorage.clear();
+    api.verifySubmitAccess.mockRejectedValue(new ApiError(403, "invalid_code", ""));
+    const user = userEvent.setup();
+    renderPage(<SubmitFeedback />);
+    await user.type(screen.getByLabelText("Submit code"), "nope12");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/That code didn’t work/)).toBeTruthy();
+    expect(api.verifySubmitAccess).toHaveBeenCalledWith(expect.anything(), "NOPE12");
+  });
+});
