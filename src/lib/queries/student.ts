@@ -105,6 +105,20 @@ export function prefetchStudent(name: StudentQueryName, qc: QueryClient = defaul
   void qc.prefetchQuery({ ...opts, staleTime: 15_000 });
 }
 
+/** For Book links: warm the picker and, when the speech type is known, its dates too. */
+export function prefetchBook(typeId?: string | null, qc: QueryClient = defaultClient) {
+  prefetchStudent("picker", qc);
+  const s = getStudentSession();
+  if (!s) return;
+  if (!typeId) {
+    // One speech type open: the Book page goes straight to its dates, so warm them as well.
+    const types = qc.getQueryData<{ types: { speech_type_id: string }[] }>(sk.picker(s.student.id))?.types;
+    if (types?.length === 1) typeId = types[0].speech_type_id;
+  }
+  if (!typeId) return;
+  void qc.prefetchQuery({ ...(studentQueries.slots(s.student.id, typeId) as unknown as FetchQueryOptions), staleTime: 15_000 });
+}
+
 /** Warm the rating day (presenters and who is already rated) for a remembered code. */
 export function prefetchRatingDay(code: string | null | undefined, qc: QueryClient = defaultClient) {
   const s = getStudentSession();

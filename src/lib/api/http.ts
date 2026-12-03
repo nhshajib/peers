@@ -60,7 +60,7 @@ export async function callEdge<T>(
   fn: EdgeFunction,
   action: string,
   fields: Record<string, unknown> = {},
-  opts: AuthHeaders & { signal?: AbortSignal; timeoutMs?: number } = {},
+  opts: AuthHeaders & { signal?: AbortSignal; timeoutMs?: number; keepalive?: boolean } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { "content-type": "application/json", apikey: ANON };
   if (opts.studentToken) headers["x-student-session"] = opts.studentToken;
@@ -79,6 +79,8 @@ export async function callEdge<T>(
       headers,
       body: JSON.stringify({ action, ...fields }),
       signal: ctrl.signal,
+      // Lets a last request (release my holds) finish while the page unloads.
+      keepalive: opts.keepalive || undefined,
     });
   } catch (e) {
     if (opts.signal?.aborted) throw e; // caller cancelled: let React Query see an AbortError

@@ -201,8 +201,15 @@ export const studentBooking = {
   slots: (t: Tok, speech_type_id: string) =>
     bk<SlotsResult>("get_slots", t, { speech_type_id }),
   lock: (t: Tok, slot_id: string) => bk<{ ok: true; slot_id: string; lock_expires_at: string; server_now: string }>("lock_slot", t, { slot_id }),
-  unlock: (t: Tok, slot_id: string) => bk<{ ok: true; released: number }>("unlock_slot", t, { slot_id }),
-  unlockAll: (t: Tok) => bk<{ ok: true; released: number }>("unlock_all_session", t),
+  /** `released` is a boolean here; unlock_all_session answers a count. */
+  unlock: (t: Tok, slot_id: string) => bk<{ ok: true; released: boolean }>("unlock_slot", t, { slot_id }),
+  /** `keepalive` lets the request outlive the page (sent on leave and pagehide). */
+  unlockAll: (t: Tok & { keepalive?: boolean }) =>
+    callEdge<{ ok: true; released: number }>("student-booking", "unlock_all_session", {}, {
+      studentToken: t.studentToken,
+      signal: t.signal,
+      keepalive: t.keepalive,
+    }),
   book: (t: Tok, slot_id: string) => bk<BookResult>("book", t, { slot_id }),
   bookMakeup: (t: Tok, slot_id: string, original_speech_type_id: string) =>
     bk<BookResult>("book_makeup", t, { slot_id, original_speech_type_id }),

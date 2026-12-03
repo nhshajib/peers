@@ -9,7 +9,16 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { ToastProvider } from "@/components/ui/Toast";
 import { initials } from "@/lib/format";
-import { useMyMessages, useNotifications, useStudentSessionKeeper } from "@/lib/queries/student";
+import {
+  prefetchBook,
+  prefetchRatingDay,
+  prefetchStudent,
+  useMyMessages,
+  useNotifications,
+  useStudentSessionKeeper,
+} from "@/lib/queries/student";
+import { getStudentSession } from "@/lib/session/studentSession";
+import { getSubmitCode } from "@/lib/session/submitCode";
 
 type Tab = {
   label: string;
@@ -18,19 +27,24 @@ type Tab = {
   route: RouteKey;
   match: (path: string) => boolean;
   unread?: number;
+  /** Warms the tab's data on hover, focus or touch (TLink.prefetchData). */
+  prefetch?: () => void;
 };
 
+const prefetchRate = () => prefetchRatingDay(getSubmitCode(getStudentSession()?.student.id)?.code);
+
 const tabs = (unreadMessages: number, unreadActivity: number): Tab[] => [
-  { label: "Home", to: "/dashboard", icon: "home", route: "studentHome", match: (p) => p === "/dashboard", unread: unreadActivity },
-  { label: "Rate", to: "/dashboard/submit-feedback", icon: "rate", route: "submitFeedback", match: (p) => p.startsWith("/dashboard/submit-feedback") },
+  { label: "Home", to: "/dashboard", icon: "home", route: "studentHome", match: (p) => p === "/dashboard", unread: unreadActivity, prefetch: () => prefetchStudent("stats") },
+  { label: "Rate", to: "/dashboard/submit-feedback", icon: "rate", route: "submitFeedback", match: (p) => p.startsWith("/dashboard/submit-feedback"), prefetch: prefetchRate },
   {
     label: "Book",
     to: "/dashboard/book-slot",
     icon: "calendar",
     route: "bookSlot",
     match: (p) => p.startsWith("/dashboard/book-slot") || p.startsWith("/dashboard/manage-bookings"),
+    prefetch: () => prefetchBook(),
   },
-  { label: "Feedback", to: "/dashboard/feedback", icon: "inbox", route: "myFeedback", match: (p) => p.startsWith("/dashboard/feedback") },
+  { label: "Feedback", to: "/dashboard/feedback", icon: "inbox", route: "myFeedback", match: (p) => p.startsWith("/dashboard/feedback"), prefetch: () => prefetchStudent("feedback") },
   {
     label: "Messages",
     to: "/dashboard/messages",
@@ -38,6 +52,7 @@ const tabs = (unreadMessages: number, unreadActivity: number): Tab[] => [
     route: "studentMessages",
     match: (p) => p.startsWith("/dashboard/messages"),
     unread: unreadMessages,
+    prefetch: () => prefetchStudent("messages"),
   },
 ];
 
@@ -107,6 +122,7 @@ export default function StudentLayout() {
                   <li key={t.to}>
                     <TLink
                       to={t.to}
+                      prefetchData={t.prefetch}
                       aria-current={i === current ? "page" : undefined}
                       className={cn(
                         "flex h-9 items-center gap-3 rounded px-2.5 text-small font-medium no-underline",
@@ -160,6 +176,7 @@ export default function StudentLayout() {
               <li key={t.to}>
                 <TLink
                   to={t.to}
+                  prefetchData={t.prefetch}
                   aria-current={i === current ? "page" : undefined}
                   className={cn(
                     "relative flex h-14 flex-col items-center justify-center gap-1 text-caption no-underline",
