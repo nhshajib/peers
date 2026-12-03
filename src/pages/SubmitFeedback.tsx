@@ -20,6 +20,7 @@ import { RatingScale } from "@/components/ui/RatingScale";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import { toast } from "@/components/ui/Toast";
+import { useStickyScrollPadding } from "@/lib/useStickyScrollPadding";
 
 /**
  * `/dashboard/submit-feedback` (rate.html). Code, then today's presenters in speaking
@@ -478,6 +479,8 @@ function CommentField({ name, value, onChange }: { name: string; value: string; 
 }
 
 function SubmitBar({ ratings }: { ratings: Partial<Ratings> }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useStickyScrollPadding(ref);
   const missing = CRITERIA.filter((c) => !ratings[c.key]);
   const n = CRITERIA.length - missing.length;
   const text =
@@ -488,6 +491,7 @@ function SubmitBar({ ratings }: { ratings: Partial<Ratings> }) {
         : `${missing.length} criteria still need a rating.`;
   return (
     <div
+      ref={ref}
       className={cn(
         "sticky z-20 -mx-5 mt-8 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 bg-card px-5 py-3 shadow-sticky",
         "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 lg:mx-0 lg:-mb-16 lg:rounded-t-lg",

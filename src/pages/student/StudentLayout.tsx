@@ -78,8 +78,10 @@ export default function StudentLayout() {
   const student = session.student;
 
   return (
+    // The toast viewport sits outside the page div, so the tab-bar height is set on a wrapper both share.
+    <div className="[--pf-bottom-bar:56px] lg:[--pf-bottom-bar:0px]">
     <ToastProvider>
-      <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] [--pf-bottom-bar:56px] lg:[--pf-bottom-bar:0px]">
+      <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <SkipLink />
         <div className="mx-auto max-w-[430px] lg:max-w-5xl lg:px-8">
           <header className="box-content flex h-14 items-center gap-3 border-b border-border pl-5 pr-3 pt-[env(safe-area-inset-top)] lg:px-0">
@@ -182,5 +184,6 @@ export default function StudentLayout() {
         </nav>
       </div>
     </ToastProvider>
+    </div>
   );
 }

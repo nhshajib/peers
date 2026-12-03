@@ -500,6 +500,11 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
         </div>
         {moving ? (
           <p className="mt-2.5 text-small text-ink-2">Pick a date with an open slot. Your booking moves there right away.</p>
+        ) : booking && !closed && days.some((d) => d.open.length === 0 && !d.mineBooked) ? (
+          <p className="mt-2.5 flex items-start gap-2 text-small text-ink-2">
+            <Icon name="info" size={16} className="mt-0.5" />
+            On a full date, join the waitlist and your booking moves there if a slot opens.
+          </p>
         ) : canHoldMore && !closed && !multi ? (
           <p className="mt-2.5 flex items-center gap-2 text-small text-ink-2">
             <Icon name="info" size={16} />

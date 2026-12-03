@@ -298,12 +298,15 @@ function SectionStep({
           )}
         </div>
         {missing ? <FieldError>Choose your section to continue.</FieldError> : null}
-        <div className="pt-6">
-          <Button type="submit" variant="primary" size="lg" block disabled={sections.isPending || list.length === 0}>
-            Continue
-          </Button>
-          <p className="mt-2.5 text-center text-small text-muted-foreground">Next you pick your name from the class list.</p>
-        </div>
+        {/* Appears with the list (not pushed down by it), so nothing shifts when sections load. */}
+        {sections.isSuccess && list.length > 0 ? (
+          <div className="pt-6 fade-in">
+            <Button type="submit" variant="primary" size="lg" block>
+              Continue
+            </Button>
+            <p className="mt-2.5 text-center text-small text-muted-foreground">Next you pick your name from the class list.</p>
+          </div>
+        ) : null}
       </form>
     </>
   );
@@ -394,7 +397,8 @@ function NameStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wantsServer, query, section.id]);
 
-  const shown = matches.length > 0 ? matches : (suggestions ?? []);
+  // The list answers typing (so it never pushes the page around on load).
+  const shown = !q ? [] : matches.length > 0 ? matches : (suggestions ?? []);
 
   return (
     <>
@@ -413,6 +417,7 @@ function NameStep({
             autoCorrect="off"
             spellCheck={false}
             enterKeyHint="search"
+            className="[&::-webkit-search-cancel-button]:hidden"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -422,16 +427,9 @@ function NameStep({
       <div className="mt-4" aria-busy={roster.isPending || undefined}>
         {roster.isPending ? (
           <>
-            <span role="status" className="sr-only">
+            <span role="status" className={q ? "text-small text-ink-2" : "sr-only"}>
               Loading the class list…
             </span>
-            <div aria-hidden="true" className="border-t border-border">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="flex h-14 items-center border-b border-border">
-                  <Skeleton className="h-4 w-40" />
-                </div>
-              ))}
-            </div>
           </>
         ) : roster.isError ? (
           <ErrorState onRetry={() => roster.refetch()}>Couldn’t load the class list. Check your connection and try again.</ErrorState>
@@ -799,7 +797,7 @@ function PinStep({
               mode === "login"
                 ? "The PIN you chose the first time you signed in."
                 : mode === "choose"
-                  ? "First time here. Pick 4 digits you will remember; avoid repeats and sequences like 1111 or 1234."
+                  ? "First time here. Pick 4 digits you will remember, not a repeat or a sequence like 1111 or 1234."
                   : "Type the same 4 digits to make sure they are right."
             }
             error={pinError}

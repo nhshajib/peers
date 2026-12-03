@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { formatSlotDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useStickyScrollPadding } from "@/lib/useStickyScrollPadding";
 import { Button } from "@/components/ui/Button";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { formatClock, holdAnnouncement, holdStage, useHoldCountdown, type HoldStage } from "./hold";
@@ -69,8 +70,12 @@ export function HoldCard({
     if (expired && !pending) onExpireRef.current?.();
   }, [expired, pending]);
 
+  const cardRef = useRef<HTMLElement>(null);
+  useStickyScrollPadding(cardRef);
+
   return (
     <section
+      ref={cardRef}
       aria-labelledby="hold-lab"
       data-stage={stage}
       className={cn(
