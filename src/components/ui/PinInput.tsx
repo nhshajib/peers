@@ -125,14 +125,14 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
                 key={i}
                 data-filled={ch ? "" : undefined}
                 className={cn(
-                  "grid h-[60px] place-items-center rounded border border-input bg-card mono text-[26px] font-semibold leading-none",
-                  "transition-[border-color,box-shadow] duration-1 ease-out",
+                  "grid h-[60px] place-items-center rounded border border-input bg-card mono text-[28px] font-semibold leading-none",
+                  "transition-[border-color] duration-1 ease-out",
                   isInvalid && "border-destructive",
-                  isActive && "border-2 border-ring shadow-[0_0_0_3px_hsl(var(--ring)/0.12)]",
+                  isActive && "border-2 border-ring",
                   disabled && "bg-muted",
                 )}
               >
-                {ch ? (reveal ? ch : "•") : isActive ? <span className="pf-caret block h-[26px] w-0.5 bg-foreground" /> : null}
+                {ch ? (reveal ? ch : "•") : isActive ? <span className="pf-caret block h-7 w-0.5 bg-foreground" /> : null}
               </span>
             );
           })}

@@ -93,7 +93,7 @@ export const RatingScale = forwardRef<HTMLFieldSetElement, RatingScaleProps>(fun
               <span
                 aria-hidden="true"
                 className={cn(
-                  "tnum grid h-12 place-items-center rounded border border-input bg-card text-[17px] font-semibold",
+                  "tnum grid h-12 place-items-center rounded border border-input bg-card text-[18px] font-semibold leading-none",
                   "transition-[background-color,color,border-color] duration-1 ease-out",
                   "group-hover:border-foreground",
                   "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background",

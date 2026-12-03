@@ -65,7 +65,7 @@ export function SwitcherFace({ section }: { section: MockSection }) {
   return (
     <>
       <span className="col-span-2 text-label font-medium text-ink-2">Section</span>
-      <span className="tnum text-[20px] font-semibold leading-7">{section.name}</span>
+      <span className="tnum text-h2 font-semibold">{section.name}</span>
       <Icon name="up-down" size={20} className="text-ink-2" />
       <span className="col-span-2 text-label text-ink-2">
         {section.meeting}

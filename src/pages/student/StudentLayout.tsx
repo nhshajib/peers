@@ -144,7 +144,7 @@ export default function StudentLayout() {
                   to={t.to}
                   aria-current={i === current ? "page" : undefined}
                   className={cn(
-                    "relative flex h-14 flex-col items-center justify-center gap-[3px] text-caption no-underline",
+                    "relative flex h-14 flex-col items-center justify-center gap-1 text-caption no-underline",
                     "transition-[color] duration-1 ease-out",
                     i === current ? "font-semibold text-foreground" : "font-medium text-muted-foreground",
                   )}
@@ -152,7 +152,7 @@ export default function StudentLayout() {
                   <Icon name={t.icon} size={22} />
                   {t.label}
                   {t.unread ? (
-                    <span className="tnum absolute left-[calc(50%+6px)] top-1.5 h-[18px] min-w-[18px] rounded-full bg-foreground px-[5px] text-center text-caption font-semibold leading-[18px] text-background">
+                    <span className="tnum absolute left-[calc(50%+6px)] top-1.5 h-[18px] min-w-[18px] rounded-full bg-foreground px-1 text-center text-caption font-semibold leading-[18px] text-background">
                       <span className="sr-only">, </span>
                       {t.unread}
                       <span className="sr-only"> unread</span>

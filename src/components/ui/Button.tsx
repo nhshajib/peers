@@ -25,10 +25,10 @@ const buttonCva = cva(
         link: "h-11 border-0 bg-transparent px-0.5 font-medium underline decoration-1 underline-offset-[3px] active:scale-100 disabled:bg-transparent",
       },
       size: {
-        lg: "h-12 px-5 text-[16px]",
-        md: "h-11 px-4 text-[15px]",
+        lg: "h-12 px-5 text-body",
+        md: "h-11 px-4 text-body",
         /** Desktop only: toolbars and table rows. Never on a phone screen. */
-        sm: "h-9 px-3 text-[14px]",
+        sm: "h-9 px-3 text-small",
       },
       block: { true: "w-full", false: "" },
     },
