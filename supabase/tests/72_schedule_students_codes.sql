@@ -65,7 +65,7 @@ begin
   r := app.today_presenters(tok[4], v_submit);
   perform tt.ok(not exists (select 1 from jsonb_array_elements(r -> 'presenters') x where x ->> 'presenter_id' = st[2]::text), 'today_presenters hides a deactivated presenter');
   perform tt.eq(jsonb_array_length(r -> 'presenters'), 2, 'the active presenters are still listed');
-  perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L, null)', tok[4], code, st[2], rat), 'PF422', 'presenter_not_scheduled');
+  perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L, null)', tok[4], v_submit, st[2], rat), 'PF422', 'presenter_not_scheduled');
   perform app.student_toggle_active(u, st[2], true);
   perform tt.eq(app.submit_feedback(tok[4], v_submit, st[2], rat, null) ->> 'ok', 'true', 'reactivated, the presenter can be rated again');
 
