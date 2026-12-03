@@ -204,6 +204,8 @@
 .page-enter { animation: pf-enter var(--dur-2) var(--ease-out) both; }
 .page-enter-back { animation: pf-enter-back var(--dur-2) var(--ease-out) both; }
 .fade-in { animation: pf-fade-in 160ms var(--ease-out) both; }
+/* Hold card: rises from below the tab bar (280 ms). */
+.pf-rise { animation: pf-sheet-in var(--dur-3) var(--ease-out) both; }
 
 /* View Transitions: only the page content moves; bars stay still. */
 ::view-transition-old(root),
