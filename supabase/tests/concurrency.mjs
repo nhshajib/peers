@@ -157,7 +157,8 @@ try {
     // either the correct guess won before the 5th miss (then the counter was reset and it is not locked), or the account is locked
     const wonEarly = tokens === 1
     check(res.every((r) => r.status === 'fulfilled'), 'no guess raised (failure paths return jsonb)')
-    check(wonEarly ? row.n <= 4 : (row.n === 5 && row.locked_until !== null), `failed_count never exceeds 5 (got ${row.n}, locked=${row.locked_until !== null}, early win=${wonEarly})`)
+    // after an early win the counter resets, so later misses may legitimately reach 5 and lock again
+    check(row.n <= 5 && (row.n < 5 || row.locked_until !== null) && (wonEarly || (row.n === 5 && row.locked_until !== null)), `failed_count never exceeds 5 (got ${row.n}, locked=${row.locked_until !== null}, early win=${wonEarly})`)
     check(!wonEarly || counted <= 19, 'counter is consistent when the correct PIN raced the wrong ones')
     // a pure-wrong burst: exactly 5 counted, rest see locked
     await admin`update public.student_credentials set failed_count = 0, locked_until = null where student_id = ${sid}`
