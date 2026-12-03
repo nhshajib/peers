@@ -11,7 +11,7 @@ Overlap groups:
 
 | Area | Skills / agents to use together |
 |---|---|
-| Visual design direction | `frontend-design`, `premium-web-design`, `scroll-experience` (when motion or scroll fits), `ui-ux-designer` agent |
+| Visual design direction | `frontend-design`, `premium-web-design`, `unslop` (plugin), `scroll-experience` (when motion or scroll fits), `ui-ux-designer` agent |
 | UX and user flows | `ux-researcher-designer`, `ui-ux-designer` agent |
 | Frontend build | `senior-frontend`, `frontend-developer` agent, `fullstack-developer` agent |
 | Backend design and build | `senior-backend`, `backend-architect` agent, `backend-developer` agent |
