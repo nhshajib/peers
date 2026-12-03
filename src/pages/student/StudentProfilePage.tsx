@@ -1,3 +1,3 @@
 export default function StudentProfilePage() {
-  return <main className="p-6"><h1 className="text-xl font-semibold">StudentProfilePage</h1></main>;
+  return <div className="px-5 py-6 lg:px-0"><h1 className="text-xl font-semibold">StudentProfilePage</h1></div>;
 }

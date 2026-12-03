@@ -7,7 +7,9 @@
  * Motion tokens from docs/frontend-performance-motion.md.
  */
 @layer base {
-  :root {
+  /* `[data-theme]` on any element scopes a theme to that subtree (used by the dev gallery). */
+  :root,
+  [data-theme="light"] {
     color-scheme: light;
     --background: 42.9 28% 95.1%;
     --foreground: 40 6.1% 9.6%;
@@ -57,7 +59,8 @@
     --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   }
 
-  :root[data-theme="dark"] {
+  :root[data-theme="dark"],
+  [data-theme="dark"] {
     color-scheme: dark;
     --background: 40 8.1% 7.3%;
     --foreground: 40 24% 90.2%;
@@ -151,6 +154,26 @@
 @keyframes pf-sheet-in { from { transform: translate3d(0, 100%, 0); } }
 @keyframes pf-pop-in { from { opacity: 0; transform: scale(0.98); } }
 @keyframes pf-toast-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+@keyframes pf-sheet-out { to { transform: translate3d(0, 100%, 0); } }
+@keyframes pf-pop-out { to { opacity: 0; transform: scale(0.98); } }
+@keyframes pf-blink { 50% { opacity: 0; } }
+
+/* Overlays. Exits run at 0.7x the entrance duration with the ease-in curve. */
+.pf-scrim[data-state="open"] { animation: pf-fade-in var(--dur-3) var(--ease-out) both; }
+.pf-scrim[data-state="closed"] { animation: pf-fade-out 196ms var(--ease-in) both; }
+.pf-sheet[data-state="open"] { animation: pf-sheet-in var(--dur-3) var(--ease-out) both; }
+.pf-sheet[data-state="closed"] { animation: pf-sheet-out 196ms var(--ease-in) both; }
+@media (min-width: 640px) {
+  .pf-dialog[data-state="open"] { animation: pf-pop-in var(--dur-2) var(--ease-in-out) both; }
+  .pf-dialog[data-state="closed"] { animation: pf-pop-out 140ms var(--ease-in) both; }
+  .pf-dialog-scrim[data-state="open"] { animation-duration: var(--dur-2); }
+  .pf-dialog-scrim[data-state="closed"] { animation-duration: 140ms; }
+}
+.pf-menu[data-state="open"] { animation: pf-fade-in var(--dur-1) var(--ease-out) both; }
+.pf-menu[data-state="closed"] { animation: pf-fade-out 84ms var(--ease-in) both; }
+.pf-toast-in { animation: pf-toast-in var(--dur-2) var(--ease-out) both; }
+.pf-toast-out { animation: pf-fade-out 140ms var(--ease-in) both; }
+.pf-caret { animation: pf-blink 1.1s steps(1) infinite; }
 
 .page-enter { animation: pf-enter var(--dur-2) var(--ease-out) both; }
 .page-enter-back { animation: pf-enter-back var(--dur-2) var(--ease-out) both; }

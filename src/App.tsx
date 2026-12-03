@@ -34,6 +34,8 @@ const PrivacyPolicy = lazy(() => load("privacy"));
 const AdminVaultPage = lazy(() => load("vault"));
 const MessagesPage = lazy(() => load("studentMessages"));
 const NotFound = lazy(() => load("notFound"));
+// Dev-only component gallery; the branch is dropped from production builds.
+const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
 
 export default function App() {
   return (
@@ -74,6 +76,7 @@ export default function App() {
               </Route>
 
               <Route path="/privacy" element={<PrivacyPolicy />} />
+              {UiGallery ? <Route path="/__ui" element={<UiGallery />} /> : null}
 
               {/* Legacy paths: redirects only */}
               <Route path="/submit-feedback" element={<Navigate to="/dashboard/submit-feedback" replace />} />
