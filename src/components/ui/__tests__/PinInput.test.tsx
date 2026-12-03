@@ -46,9 +46,9 @@ describe("PinInput", () => {
     render(<SignIn />);
     const user = userEvent.setup();
     await user.type(pin(), "4821");
-    const show = screen.getByRole("button", { name: "Show" });
+    const show = screen.getByRole("button", { name: "Show PIN" });
     await user.click(show);
-    expect(screen.getByRole("button", { name: "Hide" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Hide PIN" }).getAttribute("aria-pressed")).toBe("true");
     expect(pin().type).toBe("text");
     expect(cells().map((c) => c.textContent).join("")).toBe("4821");
   });
@@ -83,7 +83,7 @@ describe("PinInput", () => {
         <PinInput mode="new" id="b" />
       </>,
     );
-    expect(document.getElementById("a").getAttribute("autocomplete")).toBe("current-password");
-    expect(document.getElementById("b").getAttribute("autocomplete")).toBe("one-time-code");
+    expect(document.getElementById("a")?.getAttribute("autocomplete")).toBe("current-password");
+    expect(document.getElementById("b")?.getAttribute("autocomplete")).toBe("one-time-code");
   });
 });

@@ -386,10 +386,10 @@ function Showcase({ container, theme }: { container: HTMLElement | null; theme: 
                           onChange={() => selection.toggle(s.id)}
                         />
                       </Td>
-                      <Td className="max-w-[220px] font-semibold [overflow-wrap:anywhere]">{s.name}</Td>
+                      <Td className="min-w-[180px] max-w-[240px] break-words font-semibold">{s.name}</Td>
                       <Td>
                         {s.account === "reset" ? (
-                          <span className="inline-flex items-center gap-3">
+                          <span className="inline-flex items-center gap-3 whitespace-nowrap">
                             <StatusLabel tone="warning" icon="key">
                               Reset requested today
                             </StatusLabel>

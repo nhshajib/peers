@@ -149,19 +149,21 @@ begin
 
   codes := app.backup_codes_generate(u);
   perform tt.eq(jsonb_array_length(codes -> 'codes'), 10, 'ten backup codes');
-  perform tt.eq(app.backup_code_redeem(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'ok', 'true', 'a backup code redeems once');
-  perform tt.eq(app.backup_code_redeem(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'code', 'invalid_code', 'a used code is refused');
-  for n in 1..5 loop perform app.backup_code_redeem(tt.email('ia'), 'WRONG' || n, '10.3.3.3'); end loop;
-  perform tt.eq(app.backup_code_redeem(tt.email('ia'), (codes -> 'codes') ->> 1, '10.3.3.3') ->> 'code', 'rate_limited', 'backup code attempts are rate limited');
+  perform tt.eq(app.backup_code_verify(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'ok', 'true', 'a backup code verifies');
+  perform tt.eq(app.backup_code_verify(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'ok', 'true', 'verifying alone does not burn the code');
+  perform tt.eq(app.backup_code_consume(u, (app.backup_code_verify(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'code_id')::uuid, '10.3.3.3') ->> 'ok', 'true', 'consume burns it');
+  perform tt.eq(app.backup_code_verify(tt.email('ia'), (codes -> 'codes') ->> 0, '10.3.3.3') ->> 'code', 'invalid_code', 'a used code is refused');
+  for n in 1..5 loop perform app.backup_code_verify(tt.email('ia'), 'WRONG' || n, '10.3.3.3'); end loop;
+  perform tt.eq(app.backup_code_verify(tt.email('ia'), (codes -> 'codes') ->> 1, '10.3.3.3') ->> 'code', 'rate_limited', 'backup code attempts are rate limited');
 
-  ------------------------------------------------------------------ instructor login throttling
-  perform tt.eq(app.instructor_login_precheck(tt.email('ia'), '10.4.4.4') ->> 'allowed', 'true', 'login precheck allows a clean caller');
-  for n in 1..6 loop perform app.instructor_login_record(tt.email('ia'), '10.4.4.4', false); end loop;
-  perform tt.eq(app.instructor_login_precheck(tt.email('ia'), '10.4.4.4') ->> 'code', 'locked', '5+ misses lock the email');
-  perform app.instructor_login_record(tt.email('ib'), '10.4.4.5', true);
-  perform tt.eq(app.instructor_login_precheck(tt.email('ib'), '10.4.4.5') ->> 'allowed', 'true', 'a success clears the email counter');
-  for n in 1..31 loop perform app.instructor_login_record(tt.email('x' || n), '10.4.4.6', false); end loop;
-  perform tt.eq(app.instructor_login_precheck(tt.email('fresh'), '10.4.4.6') ->> 'code', 'ip_blocked', '30+ failures block the IP');
+  ------------------------------------------------------------------ instructor login throttling (reserve before the password check)
+  perform tt.eq(app.instructor_login_reserve(tt.email('ia'), '10.4.4.4') ->> 'allowed', 'true', 'login reserve allows a clean caller');
+  for n in 1..5 loop perform app.instructor_login_reserve(tt.email('ia'), '10.4.4.4'); end loop;
+  perform tt.eq(app.instructor_login_reserve(tt.email('ia'), '10.4.4.4') ->> 'code', 'locked', '5 attempts without a success lock the email');
+  perform app.instructor_login_finish(tt.email('ib'), '10.4.4.5', 'success');
+  perform tt.eq(app.instructor_login_reserve(tt.email('ib'), '10.4.4.5') ->> 'allowed', 'true', 'a success clears the email counter');
+  for n in 1..31 loop perform app.instructor_login_reserve(tt.email('x' || n), '10.4.4.6'); end loop;
+  perform tt.eq(app.instructor_login_reserve(tt.email('fresh'), '10.4.4.6') ->> 'code', 'ip_blocked', '30+ failures block the IP');
   perform tt.ok((select blocked_until > now() + interval '6 days' from public.rate_limits where scope = 'instr_login_ip' and key = '10.4.4.6'), 'the IP block lasts 7 days');
   -- password verification hook (optional): 5 misses reject, a valid password clears
   uid := (select id from auth.users where email = tt.email('ib'));

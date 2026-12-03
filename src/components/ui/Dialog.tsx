@@ -20,9 +20,10 @@ type ContentProps = Omit<ComponentPropsWithoutRef<typeof D.Content>, "title"> & 
   showClose?: boolean;
 };
 
-function Scrim({ className }: { className?: string }) {
-  return <D.Overlay className={cn("pf-scrim fixed inset-0 z-50 bg-foreground/40", className)} />;
-}
+// Radix Portal hands a ref to its children, so the scrim forwards it.
+const Scrim = forwardRef<HTMLDivElement, { className?: string }>(function Scrim({ className }, ref) {
+  return <D.Overlay ref={ref} className={cn("pf-scrim fixed inset-0 z-50 bg-foreground/40", className)} />;
+});
 
 function focusTitle(root: HTMLElement | null, e: Event) {
   const title = root?.querySelector<HTMLElement>("[data-dialog-title]");

@@ -151,6 +151,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
       >
         <Icon name={reveal ? "eye-off" : "eye"} size={16} />
         {reveal ? "Hide" : "Show"}
+        <span className="sr-only"> PIN</span>
       </button>
     </div>
   );

@@ -154,7 +154,7 @@ begin
   perform app.book_slot(tok[6], tt.slot(sec, spec, 1, 1));
   perform app.book_slot(tok[6], tt.slot(sec, spec, 1, 2));
   perform tt.expect_err(format('select app.book_slot(%L, %L)', tok[6], tt.slot(sec, spec, 2, 1)), 'PF409', 'max_slots_reached');
-  perform tt.expect_err(format('select app.lock_slot(%L, %L)', tok[6], tt.slot(sec, spec, 2, 1)), 'PF409', 'too_many_holds');
+  perform tt.expect_err(format('select app.lock_slot(%L, %L)', tok[6], tt.slot(sec, spec, 2, 1)), 'PF409', 'max_slots_reached');   -- 2 booked = the cap: no hold either
 
   ------------------------------------------------------------------ sequential day lock
   perform tt.cfg(u, sec, pers, jsonb_build_object('sequential_day_lock', true));

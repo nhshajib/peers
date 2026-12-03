@@ -21,10 +21,14 @@ const sql = [...Deno.readDirSync(dir)].filter((f) => f.name.endsWith(".sql")).so
   .map((f) => Deno.readTextFileSync(new URL(f.name, dir))).join("\n");
 
 const allFns = new Set([...sql.matchAll(/create (?:or replace )?function app\.([a-z0-9_]+)\s*\(/g)].map((m) => m[1]));
+// later migrations may drop an entry point (it is replaced by another one)
+for (const m of sql.matchAll(/^drop function (?:if exists )?app\.([a-z0-9_]+)\s*\(/gm)) allFns.delete(m[1]);
 
 // the same exclusion rules as 20261203002000_grants_app_edge.sql
 const grants = Deno.readTextFileSync(new URL("20261203002000_grants_app_edge.sql", dir));
 const internal = new Set([...grants.match(/v_internal text\[\] := array\[([\s\S]*?)\];/)![1].matchAll(/'([a-z0-9_]+)'/g)].map((m) => m[1]));
+// migrations after 2000 declare their internal building blocks with a line `-- @internal: name, name`
+for (const m of sql.matchAll(/^-- @internal:\s*(.+)$/gm)) for (const n of m[1].split(",")) internal.add(n.trim());
 const isInternal = (n: string) => internal.has(n) || n.startsWith("trg_") || n.startsWith("hook_") || n.startsWith("job_") || n.startsWith("on_auth");
 const edgeCallable = [...allFns].filter((n) => !isInternal(n));
 

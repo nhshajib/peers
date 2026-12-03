@@ -156,28 +156,7 @@ begin
   commit;
 end $$;
 
--- IP spray guard: failures across different students from one IP throttle that IP only
-do $$
-declare
-  u uuid := tt.instructor('pinip'); sec uuid := tt.section(u, 'Ip Sec'); ids uuid[] := tt.students(u, sec, 22);
-  i int; r jsonb; ip inet := '10.9.9.9';
-begin
-  for i in 1..22 loop perform tt.claim_fast(ids[i]); end loop;
-  commit;
-  -- a successful login from that IP does not count
-  perform tt.eq(app.student_login(ids[1], tt.proof(ids[1], '4827'), ip, 'ua') ->> 'ok', 'true', 'success from the IP before the threshold');
-  for i in 2..22 loop
-    r := app.student_login(ids[i], tt.proof(ids[i], '0001'), ip, 'ua');
-  end loop;
-  commit;
-  r := app.student_login(ids[1], tt.proof(ids[1], '0001'), ip, 'ua');
-  perform tt.eq(r ->> 'code', 'ip_throttled', 'more than 20 failures from one IP throttle that IP');
-  r := app.student_login(ids[1], tt.proof(ids[1], '4827'), ip, 'ua');
-  perform tt.eq(r ->> 'code', 'ip_throttled', 'even a correct PIN is refused from a throttled IP');
-  r := app.student_login(ids[1], tt.proof(ids[1], '4827'), '10.9.9.10', 'ua');
-  perform tt.eq(r ->> 'ok', 'true', 'a different IP is unaffected');
-  commit;
-end $$;
+-- The per-IP limiter (failed attempts only, classroom scale) is tested in 70_ip_throttle_classroom.sql.
 
 select tt.cleanup('pin');
 delete from public.rate_limits;

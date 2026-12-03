@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
  * look like buttons (TLink) share the exact same classes.
  * Motion: color changes 120 ms, press scales to 0.98 (transform only).
  */
-export const buttonVariants = cva(
+const buttonCva = cva(
   [
     "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded border border-transparent",
     "font-semibold leading-none no-underline select-none",
@@ -37,7 +37,10 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonVariantProps = VariantProps<typeof buttonVariants>;
+export type ButtonVariantProps = VariantProps<typeof buttonCva>;
+
+/** Merged with tailwind-merge so variant classes win over the base (`border-input` over `border-transparent`). */
+export const buttonVariants = (props?: Parameters<typeof buttonCva>[0]) => cn(buttonCva(props));
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> &
   ButtonVariantProps & {
