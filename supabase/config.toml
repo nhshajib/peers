@@ -1,0 +1,26 @@
+# Supabase CLI project config (functions section). Nothing here is deployed automatically.
+project_id = "peerfeedback"
+
+# Student functions and the instructor login authenticate themselves (session header / password check), so the gateway
+# must not demand a Supabase JWT. Instructor functions require a valid Supabase Auth JWT at the gateway AND re-verify it
+# in the handler with auth.getUser().
+[functions.student-auth]
+verify_jwt = false
+
+[functions.student-api]
+verify_jwt = false
+
+[functions.student-booking]
+verify_jwt = false
+
+[functions.instructor-auth]
+verify_jwt = false
+
+[functions.instructor-api]
+verify_jwt = true
+
+[functions.ai-insights]
+verify_jwt = true
+
+[functions.super-admin]
+verify_jwt = true
