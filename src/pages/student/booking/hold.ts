@@ -21,18 +21,21 @@ export const formatClock = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${
  * and stops at 0. Local tick, server truth: it never waits on the network.
  */
 export function useHoldCountdown(expiresAt: string | null): number {
-  const [left, setLeft] = useState(() => holdSecondsLeft(expiresAt, serverNow()));
+  const [state, setState] = useState(() => ({ at: expiresAt, left: holdSecondsLeft(expiresAt, serverNow()) }));
+  // A new expiry is read during render, so the first frame never shows a stale 0:00.
+  let left = state.left;
+  if (state.at !== expiresAt) {
+    left = holdSecondsLeft(expiresAt, serverNow());
+    setState({ at: expiresAt, left });
+  }
   useEffect(() => {
-    if (!expiresAt) {
-      setLeft(0);
-      return;
-    }
+    if (!expiresAt) return;
     const end = Date.parse(expiresAt);
     let t: ReturnType<typeof setTimeout>;
     const tick = () => {
       const now = serverNow();
       const s = holdSecondsLeft(end, now);
-      setLeft(s);
+      setState({ at: expiresAt, left: s });
       if (s <= 0) return;
       // Next whole-second boundary before the expiry.
       const ms = (end - now) % 1000 || 1000;

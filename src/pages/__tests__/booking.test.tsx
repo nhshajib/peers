@@ -134,6 +134,27 @@ describe("hold countdown", () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
 
+  it("going from pending to held never flashes Hold ended or fires expiry", () => {
+    const onExpire = vi.fn();
+    const props = {
+      totalSeconds: 120,
+      confirming: false,
+      onConfirm: () => undefined,
+      onRelease: () => undefined,
+      onHoldAgain: () => undefined,
+      onExpire,
+    };
+    const hold = { slotId: "s", date: day(2), slotNumber: 3, slotsInDay: 6 };
+    const { rerender } = render(<HoldCard {...props} hold={{ ...hold, expiresAt: null }} />);
+    expect(screen.getByText("Holding…")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Confirm booking" }) as HTMLButtonElement).disabled).toBe(true);
+    rerender(<HoldCard {...props} hold={{ ...hold, expiresAt: new Date(serverNow() + 120_000).toISOString() }} />);
+    expect(screen.getByRole("timer").textContent).toBe("2:00");
+    expect(screen.queryByText("Hold ended")).toBeNull();
+    expect(onExpire).not.toHaveBeenCalled();
+    expect(document.querySelector('[aria-live="polite"]')?.textContent).toMatch("Slot held for you on");
+  });
+
   it("drains with scaleX and speaks only at minutes and stage changes", () => {
     expect(holdStage(121)).toBe("ok");
     expect(holdStage(120)).toBe("warn");
