@@ -1,6 +1,8 @@
 // Screenshot every design mockup: phone pages at 390px, instructor/desktop at 1440px.
 // Usage: node scripts/shoot-designs.mjs <outDir> [scale]
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PW_PATH ?? "playwright");
 import { readdirSync, statSync, mkdirSync } from "node:fs";
 import path from "node:path";
 
