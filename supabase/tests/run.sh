@@ -11,7 +11,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SUPA="$(dirname "$HERE")"
 ROOT="$(dirname "$SUPA")"
-PGDIR="${PGDIR:-/tmp/claude-0/-home-user-peers/81a51452-f7fd-5128-88c1-fe3dff7211c0/scratchpad/pg}"
+PGDIR="${PGDIR:-/var/tmp/pf-pg}"
 export PGHOST="${PGHOST:-127.0.0.1}"
 export PGPORT="${PGPORT:-54329}"
 export PGUSER="${PGUSER:-postgres}"
@@ -49,7 +49,7 @@ psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$HERE/shim.sql" >/dev/null
 echo "== migrations"
 for f in "$SUPA"/migrations/*.sql; do
   printf '   %s\n' "$(basename "$f")"
-  psql -X -q -v ON_ERROR_STOP=1 --single-transaction "$DB" -f "$f" >/dev/null
+  PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 --single-transaction "$DB" -f "$f" >/dev/null
 done
 
 echo "== sql tests"
