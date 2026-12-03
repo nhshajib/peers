@@ -13,7 +13,7 @@ export type AuthKind = "none" | "student" | "instructor";
 export interface Ctx {
   req: Request;
   requestId: string;
-  /** client IP (first hop of x-forwarded-for) or null */
+  /** client IP as seen by the platform (see clientIp) or null */
   ip: string | null;
   ua: string;
   /** set when the action's auth is "student" (format checked; validity is checked in SQL) */
@@ -29,6 +29,8 @@ export interface Action {
   rpcs: readonly string[];
   /** overrides the function default */
   auth?: AuthKind;
+  /** cross-field rules the strict object schema cannot express. Returns a message (paths and rule names only) or null. */
+  refine?: (input: never) => string | null;
 }
 export type Actions = Record<string, Action>;
 
@@ -38,18 +40,31 @@ export function action<S extends z.ZodRawShape>(
   rpcs: readonly string[],
   run: (ctx: Ctx, input: z.infer<z.ZodObject<S>>) => Promise<unknown>,
   auth?: AuthKind,
+  refine?: (input: z.infer<z.ZodObject<S>>) => string | null,
 ): Action {
-  return { schema: z.object(shape).strict(), run: run as Action["run"], rpcs, auth };
+  return { schema: z.object(shape).strict(), run: run as Action["run"], rpcs, auth, refine: refine as Action["refine"] };
 }
 
 export const requireToken = (ctx: Ctx): string => ctx.token!;
 export const requireUser = (ctx: Ctx): InstructorUser => ctx.user!;
 
+/**
+ * The caller's IP for rate limits. Never the FIRST x-forwarded-for hop: a client controls everything it sends, and the
+ * first hop is the part it can write, so trusting it lets anybody pick a fresh "IP" per request and walk around every
+ * per-IP limit (or frame somebody else's address). Order of trust:
+ *  1. cf-connecting-ip  (Supabase's edge sits behind Cloudflare, which overwrites this header with the connecting address)
+ *  2. x-real-ip         (set by the platform proxy)
+ *  3. the LAST x-forwarded-for hop (each proxy APPENDS the address it received the request from; the client can only
+ *     influence the hops before it)
+ * Behind a classroom NAT all of them are the same shared address, which is why the per-IP limits count failures only.
+ */
 export function clientIp(req: Request): string | null {
-  const xff = req.headers.get("x-forwarded-for");
-  const first = xff?.split(",")[0]?.trim();
-  const candidate = first || req.headers.get("x-real-ip")?.trim() || req.headers.get("cf-connecting-ip")?.trim() || "";
-  return candidate && isIP(candidate) ? candidate : null;
+  const pick = (v: string | null | undefined): string | null => {
+    const c = v?.trim();
+    return c && isIP(c) ? c : null;
+  };
+  const hops = (req.headers.get("x-forwarded-for") ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+  return pick(req.headers.get("cf-connecting-ip")) ?? pick(req.headers.get("x-real-ip")) ?? pick(hops.at(-1));
 }
 
 async function readBody(req: Request): Promise<string> {
@@ -125,6 +140,8 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
       const act = opts.actions[name];
       const parsed = act.schema.safeParse(rest);
       if (!parsed.success) throw new HttpError(422, "invalid_input", zodMessage(parsed.error));
+      const refused = act.refine?.(parsed.data as never);
+      if (refused) throw new HttpError(422, "invalid_input", refused);
 
       const ctx: Ctx = { req, requestId, ip: clientIp(req), ua: (req.headers.get("user-agent") ?? "").slice(0, 200) };
       const auth = act.auth ?? opts.auth;

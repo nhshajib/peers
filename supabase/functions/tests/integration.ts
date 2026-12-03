@@ -211,7 +211,10 @@ await step("a second booking of the same type is refused; the other student cann
   assert.ok([403, 404].includes(c.status), JSON.stringify(c.body));
 });
 await step("reschedule moves the booking, cancel frees the slot", async () => {
-  ok(await call(BK, "lock_slot", { slot_id: seed.slot_3 }, { token: tok1 }));
+  // a student who is at the per-type maximum cannot hold another slot (the move itself is atomic and needs no hold)
+  const held = await call(BK, "lock_slot", { slot_id: seed.slot_3 }, { token: tok1 });
+  assert.equal(held.status, 409, JSON.stringify(held.body));
+  assert.equal((held.body as { error: { code: string } }).error.code, "max_slots_reached");
   ok(await call(BK, "reschedule", { booking_id: booking, new_slot_id: seed.slot_3 }, { token: tok1 }));
   ok(await call(BK, "cancel", { booking_id: booking }, { token: tok1 }));
   const s = await sql`select status from public.booking_slots where id in (${seed.slot_1}, ${seed.slot_3}) and status <> 'available'`;

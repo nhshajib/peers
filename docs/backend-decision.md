@@ -34,6 +34,24 @@ takes the stronger choice wherever they differ.
 4. Waitlist promotion only while the booking window is open.
 5. After a PIN reset, the student needs a one-time code from the instructor to set a new PIN.
 
+## Review fixes (migrations 2500 to 2800)
+
+A review of the first build found the issues below. Each fix has a regression test (`supabase/tests/70` to `76`,
+`concurrency.mjs`, `functions/tests/review_fixes_test.ts`) that fails without the migration.
+
+| Topic | Decision | Why |
+|---|---|---|
+| Per-IP student throttles | Only FAILED attempts count against an IP (100 per 15 minutes for login and claim); the limiter is consulted only after a failure and only changes the answer (`ip_throttled`). A correct PIN is never refused by the IP. The per-student 5-miss / 24 h lock is unchanged and still counts every wrong PIN, even from a throttled IP. | A class shares one NAT address: 20 typos used to lock everybody out. Per-account guessing stays bounded by the per-student lock; the IP limiter only slows roster spraying. Public wizard limits are 240 to 300 per minute with a one minute block. |
+| Deleting a student | `student_delete` refuses with 409 `student_has_feedback` while any feedback row references the student as rater or presenter; the instructor deactivates instead. The alternative (nullable `presenter_id` with `on delete set null`) was rejected: the composite FK `(presenter_id, section_id)` would have to become a partial or trigger-based check, and it would keep ratings of nobody. Deleting a whole section (or an instructor account) still deletes its feedback: the grades belong to the section, and this is tested. | Participation (`days_submitted`) must never depend on the presenter row surviving. |
+| Super admins | Revocation and account deletion take one advisory lock before counting. | Two concurrent revocations both counted two super admins. |
+| Published lineups | `presenters_save` carries `published_at` over for a (type, date) pair that was already published. | Reordering must not hide today's list or invalidate the code. |
+| Make-ups | A make-up needs no active regular booking of its original type, for every writer (trigger). Moves and swaps of an existing make-up skip the capacity check. | Blueprint 7.4; a lowered limit must not freeze existing bookings. |
+| Waitlist locking | The mover takes the waiter's booking with `skip locked` (slot first, booking second was the reverse of every other writer). A swap promotion fulfils the student's other entries for the same booking. | Deadlock with the waiter's own reschedule or an admin force swap. |
+| Holds | `lock_slot` applies the per-type cap, the sequential day lock and a 2 x `hold_seconds` ceiling on refreshing a hold; moving a single hold promotes the waitlist for the released slot. | A student could hold slots they could not book, or hold one forever. |
+| Instructor login | The attempt is reserved atomically before the password check and settled afterwards. | Parallel requests could all pass a check that only later learned about failures. |
+| Backup codes | Verify, remove the MFA factors, then burn the code. | A failed factor removal used to burn the code. |
+| Re-invite | A revoked instructor who is invited again gets the Auth ban lifted and a recovery link. | `inviteUserByEmail` fails for an existing user. |
+
 ## Test bed
 
 Migrations are tested on a local Postgres 16 with a small Supabase shim

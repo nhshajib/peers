@@ -1,7 +1,7 @@
 -- Review fixes 5 to 10, auto-assign on future slots only, copy without past dates.
-begin;
 
 -- 5. make-up needs no active regular booking of its original type, 9. lowered limits do not freeze existing make-ups
+begin;
 do $$
 declare
   f jsonb := tt.makeup_fixture(3, 6, 'rb'); u uuid := (f ->> 'user')::uuid; sec uuid := (f ->> 'section')::uuid;
@@ -22,8 +22,19 @@ begin
   perform app.admin_book_student(u, st[1], tt.slot(sec, mk, 1, 2), intro);
   perform tt.ok(true, 'after cancelling the regular booking the make-up for that type is allowed');
 
-  -- 9. three make-ups for Introductory (st1 above plus st2, st3), then the limit is lowered to 1
-  v_a := (select id from public.slot_bookings where student_id = st[1] and original_speech_type_id = intro and status = 'active');
+end $$;
+rollback;
+
+begin;
+do $$
+declare
+  f jsonb := tt.makeup_fixture(3, 6, 'rm'); u uuid := (f ->> 'user')::uuid; sec uuid := (f ->> 'section')::uuid;
+  mk uuid := (f ->> 'makeup')::uuid; intro uuid := (f ->> 'intro')::uuid; info uuid := (f ->> 'info')::uuid;
+  st uuid[] := array(select jsonb_array_elements_text(f -> 'students')::uuid); tok text[]; i int; v_a uuid; v_b uuid; v_c uuid;
+begin
+  for i in 1..6 loop tok[i] := tt.session(st[i]); end loop;
+  -- 9. three make-ups for Introductory, then the limit is lowered to 1
+  v_a := (app.book_makeup(tok[1], tt.slot(sec, mk, 1, 1), intro) ->> 'booking_id')::uuid;
   v_b := (app.book_makeup(tok[2], tt.slot(sec, mk, 2, 1), intro) ->> 'booking_id')::uuid;
   v_c := (app.book_makeup(tok[3], tt.slot(sec, mk, 2, 2), intro) ->> 'booking_id')::uuid;
   perform app.booking_config_set(u, sec, mk, jsonb_build_object('makeup_limits', jsonb_build_object(intro::text, 1, info::text, 5)));
@@ -35,8 +46,10 @@ begin
   perform tt.ok(true, 'a student can reschedule an existing make-up after the limit was lowered');
   perform tt.expect_err(format('select app.book_makeup(%L, %L, %L)', tok[4], tt.slot(sec, mk, 4, 1), intro), 'PF409', 'makeup_capacity_full');
 end $$;
+rollback;
 
 -- 10. admin booking respects max_slots_per_student for regular types
+begin;
 do $$
 declare
   f jsonb := tt.makeup_fixture(3, 3, 'ra'); u uuid := (f ->> 'user')::uuid; sec uuid := (f ->> 'section')::uuid;
@@ -51,8 +64,10 @@ begin
   perform tt.expect_err(format('select app.admin_book_student(%L, %L, %L)', u, st[1], tt.slot(sec, info, 3, 1)), 'PF409', 'max_slots_reached');
   perform tt.ok(true, 'multi-slot mode allows up to max_slots_per_student, then refuses');
 end $$;
+rollback;
 
 -- 8. lock_slot rules
+begin;
 do $$
 declare
   f jsonb := tt.makeup_fixture(3, 4, 'rl'); u uuid := (f ->> 'user')::uuid; sec uuid := (f ->> 'section')::uuid;
@@ -98,8 +113,10 @@ begin
   perform app.lock_slot(tok[4], v_slot);
   perform tt.ok(true, 'an expired hold can be taken by a classmate');
 end $$;
+rollback;
 
 -- 8 (last item). single-slot hold move promotes the waitlist for the slot it releases; 6. sibling waiting entries
+begin;
 do $$
 declare
   u uuid := tt.instructor('rw'); sec uuid := tt.section(u, 'Wait'); st uuid[] := tt.students(u, sec, 4);
@@ -116,7 +133,9 @@ begin
   perform tt.eq((select slot_id from public.slot_bookings where id = v_wb), tt.slot(sec, info, 1, 1), 'moving a single hold promotes the waiter into the released slot');
   perform tt.eq((select status from public.swap_waitlist where id = (w1 ->> 'waitlist_id')::uuid), 'promoted', 'the waitlist entry is promoted');
 end $$;
+rollback;
 
+begin;
 do $$
 declare
   u uuid := tt.instructor('rs'); sec uuid := tt.section(u, 'Sibling'); st uuid[] := tt.students(u, sec, 3);
@@ -139,11 +158,13 @@ begin
   perform app.admin_cancel_booking(u, (select id from public.slot_bookings where student_id = st[3] and status = 'active'));
   perform tt.eq((select slot_id from public.slot_bookings where id = v_wb), tt.slot(sec, info, 1, 1), 'the fulfilled sibling never moves the student a second time');
 end $$;
+rollback;
 
 -- auto-assign and eligibility use future slots only, copy skips past dates
+begin;
 do $$
 declare
-  u uuid := tt.instructor('rf'); sec uuid := tt.section(u, 'Future'); tgt uuid := tt.section(u, 'Future copy'); st uuid[] := tt.students(u, sec, 3);
+  u uuid := tt.instructor('rf'); sec uuid := tt.section(u, 'Future'); st uuid[] := tt.students(u, sec, 3);
   info uuid := tt.stype('Informative'); today date := app.course_today(); r jsonb; v_slot_today uuid;
 begin
   perform tt.cfg(u, sec, info, jsonb_build_object('opens_at', now() - interval '3 days', 'closes_at', now() - interval '1 hour'));
@@ -154,11 +175,21 @@ begin
   r := app.auto_assign_remaining_slots(u, sec, info);
   perform tt.eq((r ->> 'assigned')::int, 1, 'auto-assign assigns one student');
   perform tt.eq((select count(*)::int from public.slot_bookings b join public.booking_slots s on s.id = b.slot_id where b.section_id = sec and s.slot_date <= today), 0, 'nobody is assigned to a slot today or in the past');
+end $$;
+rollback;
 
-  perform tt.cfg(u, sec, info);                              -- open window again, then copy the dates and slots
+-- copy_booking_settings skips past dates
+begin;
+do $$
+declare
+  u uuid := tt.instructor('rc'); sec uuid := tt.section(u, 'Copy src'); tgt uuid := tt.section(u, 'Copy dst');
+  info uuid := tt.stype('Informative'); today date := app.course_today();
+begin
+  perform tt.cfg(u, sec, info);
+  perform app.slots_generate(u, sec, info, array[today - 2, today, today + 1], 1);
   perform app.copy_booking_settings(u, sec, array[tgt], array[info], array['dates_slots']);
   perform tt.eq((select array_agg(slot_date order by slot_date) from public.booking_slots where section_id = tgt), array[today, today + 1], 'copy skips past dates (today and later are copied)');
 end $$;
-
 rollback;
+
 select tt.cleanup('r');

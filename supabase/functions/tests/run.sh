@@ -19,7 +19,7 @@ echo "== deno check"
 "$DENO" check student-auth/index.ts student-api/index.ts student-booking/index.ts instructor-auth/index.ts \
   instructor-api/index.ts ai-insights/index.ts super-admin/index.ts tests/integration.ts 2>&1 | grep -v "^.\[0m.\[32mCheck" || true
 echo "== unit tests"
-"$DENO" test -A --quiet _shared ai-insights tests/registry_test.ts 2>&1 | grep -vE "punycode|post-test output|^$" | tail -15
+"$DENO" test -A --quiet _shared ai-insights tests/registry_test.ts tests/review_fixes_test.ts 2>&1 | grep -vE "punycode|post-test output|^$" | tail -15
 
 PGBIN="$(ls -d /usr/lib/postgresql/*/bin 2>/dev/null | sort -V | tail -1 || true)"
 [ -n "$PGBIN" ] && export PATH="$PGBIN:$PATH"

@@ -3,6 +3,9 @@
 //   - 12 parallel make-up bookings with limit 3: exactly 3 succeed (also limit 0, and an unoffered original type)
 //   - 20 parallel wrong PINs: exactly 5 are counted, the account locks, nothing is lost
 //   - same-student double booking on different slots: exactly one booking
+//   - super admins: two concurrent revocations / account deletions can never leave zero active super admins
+//   - cancel -> waitlist promotion racing the waiter's own reschedule: no deadlock (lock-order fix)
+//   - instructor login limiter: N parallel attempts reserve at most 5 password checks per email
 import postgres from 'postgres'
 
 const host = process.env.PGHOST ?? '127.0.0.1'
@@ -175,12 +178,103 @@ try {
     check(ok[0].r.code === 'locked', 'the correct PIN is refused while locked')
     await Promise.all(clients.map((c) => c.end()))
   }
+
+  // ---------------------------------------------------------------- 4. super admin race
+  console.log('== concurrent super admin removal')
+  {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+    const [{ a }] = await admin`select tt.instructor('conc4a', true) as a`
+    const [{ b }] = await admin`select tt.instructor('conc4b', true) as b`
+    const mail = async (l) => (await admin`select tt.email(${l}) as e`)[0].e
+    const ma = await mail('conc4a'), mb = await mail('conc4b')
+    // only these two may be super admins in this database (local test database)
+    await admin`update public.allowed_instructors set is_super_admin = false where email not in (${ma}, ${mb})`
+    const reset = () => admin`update public.allowed_instructors set revoked_at = null, is_super_admin = true where email in (${ma}, ${mb})`
+    const active = async () => (await admin`select count(*)::int as n from public.allowed_instructors where is_super_admin and revoked_at is null`)[0].n
+    const [c1, c2] = edge(2)
+    await warm([c1, c2])
+    // tx1 does its removal and keeps the transaction open; the second removal starts while tx1 is uncommitted
+    const race = async (first, second) => {
+      let p2
+      const p1 = c1.begin(async (tx) => {
+        await first(tx)
+        p2 = Promise.allSettled([second(c2)])
+        await sleep(600)
+      }).then(() => ({ ok: true }), (e) => ({ ok: false, code: e.code, message: e.message }))
+      const r1 = await p1
+      const [r2] = await p2
+      return [r1, r2.status === 'fulfilled' ? { ok: true } : { ok: false, code: r2.reason?.code, message: r2.reason?.message }]
+    }
+    await reset()
+    let res = await race((tx) => tx`select app.sa_invite_revoke(${a}, ${mb})`, (c) => c`select app.sa_invite_revoke(${b}, ${ma})`)
+    check((await active()) === 1 && res.filter((r) => r.ok).length === 1, `two super admins revoking each other at once: exactly one succeeds, one super admin remains (${JSON.stringify(res.map((r) => r.ok ? 'ok' : r.message))})`)
+    await reset()
+    res = await race((tx) => tx`select app.delete_instructor_account(${a})`, (c) => c`select app.delete_instructor_account(${b})`)
+    check((await active()) === 1 && res.filter((r) => r.ok).length === 1 && res.some((r) => r.message === 'last_super_admin'),
+      `two super admins deleting their accounts at once: the second gets last_super_admin (${JSON.stringify(res.map((r) => r.ok ? 'ok' : r.message))})`)
+    await reset()
+    res = await race((tx) => tx`select app.delete_instructor_account(${a})`, (c) => c`select app.sa_invite_revoke(${b}, ${mb})`)
+    check((await active()) === 1, `an account deletion racing a self-revocation also leaves one super admin (${JSON.stringify(res.map((r) => r.ok ? 'ok' : r.message))})`)
+    await Promise.all([c1.end(), c2.end()])
+  }
+
+  // ---------------------------------------------------------------- 5. cancel -> promote vs the waiter's reschedule
+  console.log('== cancel/promote against the waiter\'s own reschedule')
+  {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+    const { u, sec, students, tokens } = await mk('conc5', 2)
+    const info = await typeId('Informative')
+    await admin`select tt.cfg(${u}, ${sec}, ${info})`
+    await admin`select tt.slots(${u}, ${sec}, ${info}, 3, 1)`
+    const [{ s1 }] = await admin`select tt.slot(${sec}, ${info}, 1, 1) as s1`
+    const [{ s2 }] = await admin`select tt.slot(${sec}, ${info}, 2, 1) as s2`
+    const [a] = edge(1)
+    await warm([a])
+    let deadlocks = 0, bad = 0
+    for (let round = 1; round <= 5; round++) {
+      await admin`delete from public.swap_waitlist where section_id = ${sec}`
+      await admin`delete from public.slot_bookings where section_id = ${sec}`
+      const [{ r: ba }] = await admin`select app.book_slot(${tokens[0]}, ${s1}) as r`
+      const [{ r: bw }] = await admin`select app.book_slot(${tokens[1]}, ${s2}) as r`
+      await admin`select app.join_waitlist(${tokens[1]}, ${info}, app.course_today() + 1)`
+      let p1, r2
+      try {
+        await admin.begin(async (tx) => {
+          await tx`select 1 from public.slot_bookings where id = ${bw.booking_id} for update`    // the reschedule has the booking
+          p1 = a`select app.cancel_booking(${tokens[0]}, ${ba.booking_id})`.then((v) => ({ ok: true, v }), (e) => ({ ok: false, code: e.code }))
+          await sleep(500)                                                                        // the promotion reaches the waiter's booking
+          r2 = await tx`select app.reschedule_booking(${tokens[1]}, ${bw.booking_id}, ${s1}) as r`.then(() => ({ ok: true }), (e) => ({ ok: false, code: e.code }))
+        })
+      } catch (e) { r2 = { ok: false, code: e.code } }
+      const r1 = await p1
+      if (r1.code === '40P01' || r2.code === '40P01') deadlocks++
+      const [row] = await admin`select slot_id from public.slot_bookings where id = ${bw.booking_id}`
+      if (!(r1.ok && r2.ok && row.slot_id === s1)) bad++
+    }
+    check(deadlocks === 0, 'no deadlock in 5 rounds of cancel (promotion) racing the waiter\'s reschedule into the freed slot')
+    check(bad === 0, 'both operations succeed and the waiter ends up in the freed slot')
+    await a.end()
+  }
+
+  // ---------------------------------------------------------------- 6. instructor login reservations
+  console.log('== 30 parallel instructor login attempts for one email')
+  {
+    const clients = edge(15)
+    await warm(clients)
+    const em = (await admin`select tt.email('conc6') as e`)[0].e
+    const res = await Promise.all(Array.from({ length: 30 }, (_, i) =>
+      clients[i % 15]`select app.instructor_login_reserve(${em}, ${'10.66.0.' + (i + 1)}::inet) as r`.then((x) => x[0].r)))
+    check(res.filter((r) => r.allowed).length === 5, `exactly 5 of 30 parallel attempts get to check the password (got ${res.filter((r) => r.allowed).length})`)
+    check(res.filter((r) => !r.allowed).every((r) => r.code === 'locked'), 'the other 25 are refused with locked before any password check')
+    await Promise.all(clients.map((c) => c.end()))
+    await admin`delete from public.rate_limits where key = ${em} or key like '10.66.%'`
+  }
 } catch (e) {
   failures++
   console.log('   FAIL: script error', e)
 } finally {
   try {
-    for (const l of ['conc1', 'conc2', 'conc3']) await admin`select tt.cleanup(${l})`
+    for (const l of ['conc1', 'conc2', 'conc3', 'conc4a', 'conc4b', 'conc5']) await admin`select tt.cleanup(${l})`
     await admin.unsafe(`alter role app_edge nologin`)
   } catch (e) { console.log('cleanup error', e.message) }
   await admin.end()

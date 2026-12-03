@@ -53,7 +53,7 @@ cluster is started as the `postgres` OS user.
 - Authentication > Providers > Email: **confirm email** on. Disable anonymous sign-ins and every other provider.
 - Authentication > Policies: **minimum password length 12** (and leaked-password protection if the plan has it). Enable TOTP MFA.
 - Optional (paid plan): Hooks > **Password Verification** -> `app.hook_password_verification`. Otherwise the login proxy
-  (`app.instructor_login_precheck` / `app.instructor_login_record` in `instructor-auth`) is the only sign-in path.
+  (`app.instructor_login_reserve` / `app.instructor_login_finish` in `instructor-auth`) is the only sign-in path.
 - Settings > API > Exposed schemas: **`app` and `authz` must NOT be listed** (keep `public` only). Nothing in `app` is reachable
   from the browser; instructors read their own rows through PostgREST under RLS and write only through the edge functions.
 - Realtime: students use broadcast (`realtime.send` from triggers, topics `section:<section>:<type>` and `student:<id>`);

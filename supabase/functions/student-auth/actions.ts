@@ -6,17 +6,28 @@ import { pinProof } from "../_shared/crypto.ts";
 import { assertStrongPin } from "../_shared/pin.ts";
 import { claimCode, docType, optText, pin, shortText, uuid } from "../_shared/validate.ts";
 
+/**
+ * Per-IP limits of the public sign-in wizard. A whole class sits behind one NAT address and opens the page at the same
+ * moment, so these are sized for a classroom (every student does a few lookups) and the block is only one minute: they
+ * exist to stop scripts, not to punish a lecture hall. PIN guessing is bounded per student in SQL, not here.
+ */
+export const LIMITS = {
+  list_sections: { limit: 300, window: "1 minute", block: "1 minute" },
+  get_roster_names: { limit: 300, window: "1 minute", block: "1 minute" },
+  validate_name: { limit: 240, window: "1 minute", block: "1 minute" },
+} as const;
+
 export const actions: Actions = {
   list_sections: action({}, ["list_public_sections", "rl_hit"], async (ctx) => {
-    await rateLimit("sections_ip", ctx.ip, 120, "1 minute", "1 minute");
+    await rateLimit("sections_ip", ctx.ip, LIMITS.list_sections.limit, LIMITS.list_sections.window, LIMITS.list_sections.block);
     return rpc("list_public_sections");
   }),
   get_roster_names: action({ section_id: uuid }, ["get_roster_names", "rl_hit"], async (ctx, i) => {
-    await rateLimit("roster_names_ip", ctx.ip, 120, "1 minute", "1 minute");
+    await rateLimit("roster_names_ip", ctx.ip, LIMITS.get_roster_names.limit, LIMITS.get_roster_names.window, LIMITS.get_roster_names.block);
     return rpc("get_roster_names", { p_section: A.uuid(i.section_id) });
   }),
   validate_name: action({ section_id: uuid, first: shortText(80), last: shortText(80) }, ["validate_name", "rl_hit"], async (ctx, i) => {
-    await rateLimit("validate_name_ip", ctx.ip, 30, "1 minute", "5 minutes");
+    await rateLimit("validate_name_ip", ctx.ip, LIMITS.validate_name.limit, LIMITS.validate_name.window, LIMITS.validate_name.block);
     return rpc("validate_name", { p_section: A.uuid(i.section_id), p_first: A.text(i.first), p_last: A.text(i.last) });
   }),
   claim: action({ student_id: uuid, pin, claim_code: claimCode.optional() }, ["student_claim"], async (ctx, i) => {

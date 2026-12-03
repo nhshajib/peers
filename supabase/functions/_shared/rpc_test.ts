@@ -74,9 +74,15 @@ Deno.test("CORS: allow-list only, empty list denies browsers, no Origin passes",
   assert.deepEqual(allowedOrigins((k) => k === "ALLOWED_ORIGINS" ? " https://a.test/ , * ,https://b.test" : undefined), ["https://a.test", "https://b.test"]);
 });
 
-Deno.test("client IP is the first x-forwarded-for hop and must be a valid address", () => {
+Deno.test("client IP: platform headers first, then the LAST x-forwarded-for hop; never the client-writable first hop", () => {
   const r = (h: Record<string, string>) => new Request("https://x.test", { headers: h });
-  assert.equal(clientIp(r({ "x-forwarded-for": "203.0.113.9, 10.0.0.1" })), "203.0.113.9");
+  // a client that sends its own x-forwarded-for gets the address the proxy APPENDED (last hop), not the one it wrote
+  assert.equal(clientIp(r({ "x-forwarded-for": "6.6.6.6, 203.0.113.9" })), "203.0.113.9");
+  assert.equal(clientIp(r({ "x-forwarded-for": "203.0.113.9" })), "203.0.113.9");
+  // headers set by the platform win over anything in x-forwarded-for
+  assert.equal(clientIp(r({ "x-real-ip": "198.51.100.7", "x-forwarded-for": "6.6.6.6, 203.0.113.9" })), "198.51.100.7");
+  assert.equal(clientIp(r({ "cf-connecting-ip": "198.51.100.8", "x-real-ip": "198.51.100.7", "x-forwarded-for": "6.6.6.6" })), "198.51.100.8");
+  assert.equal(clientIp(r({ "cf-connecting-ip": "not an ip", "x-forwarded-for": "203.0.113.9" })), "203.0.113.9");
   assert.equal(clientIp(r({ "x-forwarded-for": "2001:db8::1" })), "2001:db8::1");
   assert.equal(clientIp(r({ "x-forwarded-for": "garbage'; drop" })), null);
   assert.equal(clientIp(r({})), null);

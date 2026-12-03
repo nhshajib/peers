@@ -19,7 +19,7 @@ const bookingCfg = z.object({
   enabled: z.boolean(),
   opens_at: isoTimestamp.nullable(),
   closes_at: isoTimestamp.nullable(),
-  max_slots_per_student: z.number().int().min(1).max(20),
+  max_slots_per_student: z.number().int().min(1).max(10),            // the SQL check constraint allows 1..10
   hold_seconds: z.number().int().min(30).max(900),
   allow_multi_slot: z.boolean(),
   sequential_day_lock: z.boolean(),
@@ -30,6 +30,13 @@ const bookingCfg = z.object({
 const presenterRow = z.object({
   student_id: uuid, speech_type_id: uuid, scheduled_date: isoDate, presentation_order: z.number().int().min(1).max(500),
 }).strict();
+
+/** feedback_release: scope presenter/section needs a section (and presenter needs a presenter): 422 invalid_input, not a SQL surprise. */
+export function releaseScopeProblem(i: { scope: string; section_id?: string; presenter_id?: string }): string | null {
+  if (i.scope !== "all" && !i.section_id) return "section_id: required";
+  if (i.scope === "presenter" && !i.presenter_id) return "presenter_id: required";
+  return null;
+}
 
 export const actions: Actions = {
   // ---- init and profile --------------------------------------------------------------------------------------------
@@ -148,13 +155,13 @@ export const actions: Actions = {
     p_user: usr(c), p_section: A.uuid(i.section_id), p_speech_type: A.uuid(i.speech_type_id), p_presenter: A.uuid(i.presenter_id),
     p_status: A.text(i.status), p_page: A.int(i.page), p_page_size: A.int(i.page_size),
   })),
-  feedback_release: rpcAction("feedback_release", {
+  feedback_release: action({
     scope: z.enum(["presenter", "section", "all"]), section_id: uuid.optional(), presenter_id: uuid.optional(),
     speech_type_id: uuid.optional(), release: z.boolean().optional(),
-  }, (c, i) => ({
-    p_user: usr(c), p_scope: A.text(i.scope), p_section: A.uuid(i.section_id), p_presenter: A.uuid(i.presenter_id),
+  }, ["feedback_release"], (ctx, i) => rpc("feedback_release", {
+    p_user: A.uuid(ctx.user!.id), p_scope: A.text(i.scope), p_section: A.uuid(i.section_id), p_presenter: A.uuid(i.presenter_id),
     p_speech_type: A.uuid(i.speech_type_id), p_release: A.bool(i.release),
-  })),
+  }), undefined, (i) => releaseScopeProblem(i)),
   feedback_moderate: rpcAction("feedback_moderate", { feedback_id: uuid, hidden: z.boolean().optional(), comments: z.string().max(2000).optional() },
     (c, i) => ({ p_user: usr(c), p_feedback: A.uuid(i.feedback_id), p_hidden: A.bool(i.hidden), p_comments: A.text(i.comments) })),
   feedback_flag: rpcAction("feedback_flag", { feedback_id: uuid, flagged: z.boolean(), reason: optText(300).optional() },
@@ -169,7 +176,7 @@ export const actions: Actions = {
   booking_config_set: rpcAction("booking_config_set", { section_id: uuid, speech_type_id: uuid, config: bookingCfg },
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id), p_cfg: A.jsonb(i.config) })),
   slots_generate: rpcAction("slots_generate", {
-    section_id: uuid, speech_type_id: uuid, dates: z.array(isoDate).min(1).max(120), slots_per_day: z.number().int().min(1).max(100),
+    section_id: uuid, speech_type_id: uuid, dates: z.array(isoDate).min(1).max(120), slots_per_day: z.number().int().min(1).max(50),
   }, (c, i) => ({
     p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id), p_dates: A.dates(i.dates), p_slots_per_day: A.int(i.slots_per_day),
   })),
