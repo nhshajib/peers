@@ -28,7 +28,10 @@ Google Fonts:
 1. **Ink does the work.** Text, selections, filled tally days and booked slots are ink.
 2. **One red pencil.** `primary` (vermilion) marks only the next action (one filled
    button per screen), the current item (today's tally cell, the presenter you are
-   rating, the slot you hold) and deadlines. If it is red, it needs you.
+   rating, the slot you hold) and the deadline that belongs to the screen (code
+   close on Rate, booking close on Book, the instructor status row). If it is red, it
+   needs you. Keep it to two red things above the fold: on Home that is the Today
+   cell and the Rate button; other deadlines there are `ink-2` text.
 3. **Rules, not cards.** Structure comes from hairlines and spacing. Panels appear only
    when something floats (sticky bars, toast) or groups a dense status row.
 4. **State is said in words.** Every color signal has a text label and, for errors and
@@ -105,7 +108,7 @@ Tailwind (`tailwind.config.ts`, `theme.extend.colors`): map each name as
 Measured with the WCAG 2.x relative-luminance formula on the **rounded HSL triplets
 above** (the values that ship), not on the source hex. Script:
 `final-work/contrast.mjs` in the scratchpad. In addition, every visible text node on
-all 8 screens (10 states, both themes, 1,014 nodes) was checked in Chromium against its
+all 8 screens (10 states, both themes, 1,030 nodes) was checked in Chromium against its
 real rendered background: all pass AA, every computed `font-style` is `normal`, and
 none is under 12 px.
 
@@ -228,10 +231,13 @@ blinking caret).
 | Destructive | `destructive` fill | Delete student, Remove booking. Always behind a dialog or with an undo toast |
 | Link | Underlined text, 44 px hit area | Release hold, Change, Review |
 
-Sizes: `lg` 48 px (phone primary), `md` 44 px (phone default), `sm` 36 px (desktop
-default, phone inline row actions). Label is a verb plus object, 15 to 16 px, weight
+Sizes: `lg` 48 px (every phone primary), `md` 44 px (every other phone button,
+including inline row actions such as Hold, Join waitlist, Book a slot and Report),
+`sm` 36 px (**desktop only**: toolbars, table rows, Reset PIN). Never use `sm` on a
+phone screen. Label is a verb plus object, 15 to 16 px, weight
 600. Disabled uses `muted` fill and `muted-foreground` text. While a request runs, the
 button keeps its width, shows "Submitting…" and is disabled until it settles.
+Loading and progress copy always ends with the ellipsis character "…", never three dots.
 
 ### Inputs
 
@@ -254,7 +260,8 @@ Each criterion is a `fieldset` with a `legend` and five real radio inputs (label
 criterion name ("4 Strong"). An unrated criterion shows "Needs a rating" in `warning`
 with an alert icon beside the name: text, not an outline, so it is never mistaken for
 focus. The sticky submit bar shows five 4 px segments (one per criterion), "4 of 5
-rated. Dynamism left." and the Submit button; submitting with gaps moves focus to the
+rated. Dynamism still needs a rating." (or "X and Y still need a rating.") and the
+Submit button (`lg`, 48 px); submitting with gaps moves focus to the
 first unrated criterion.
 
 Words: 1 Needs work, 2 Developing, 3 Solid, 4 Strong, 5 Excellent.
@@ -268,18 +275,22 @@ row is selected ("2 selected", Set inactive, Export). Row actions are a 36 px gh
 icon button named for the row ("More actions for Ethan Cole"). Inactive rows use
 `muted-foreground` text. Pagination below: "Showing 1 to 10 of 25 students", previous,
 page numbers (current outlined in ink), next; the page lives in the URL (`?page=2`).
-Below 1024 px the table scrolls inside its frame, never the page.
+Every table sits in the same frame: `card` fill, 1 px `border`, 8 px radius, with its
+footer (pagination, or the release bar) inside the frame above a hairline. Below 1024
+px the table scrolls inside its frame, never the page.
 
 ### Tab bar, tabs, segmented control
 
 - **Student tab bar:** five tabs (Home, Rate, Book, Feedback, Messages), 56 px, icon
   plus 12 px label. Current tab: ink label, weight 600, 2 px ink bar on top. Unread
   count: 18 px ink circle with a 12 px number and a hidden ", 1 unread" for screen
-  readers. Sticky bars sit directly above the tab bar.
+  readers. Sticky bars sit directly above the tab bar. Sidebar counts carry their noun
+  ("3 unread", "2 held"), never a bare number.
 - **Filter tabs (desktop):** 36 px text buttons; current one gets a `card` fill and a
   hairline ring; counts in `muted-foreground`.
-- **Segmented control (phone):** radio group in a `paper-2` track; checked option on
-  `card`. Used for "Filter by speech".
+- **Segmented control (phone):** radio group in a `paper-2` track, 44 px options;
+  checked option on `card` with a hairline ring (dark theme: `accent` fill with a 1 px
+  `input` ring, so it reads lighter than the track). Used for "Filter by speech".
 - **Presenter queue:** order number above first name; the presenter being rated gets a
   2 px vermilion underline (current item); rated ones get a check and "rated" for
   screen readers.
@@ -288,8 +299,11 @@ Below 1024 px the table scrolls inside its frame, never the page.
 
 Default to a **status label**: 14 px, weight 500, icon plus words in the semantic color
 ("Released Dec 1", "Code accepted for Informative Speech", "Closes at 11:00 AM").
-Use a **badge** (22 px, 4 px radius, soft background) only when a row needs a tag that
-must stand apart from its text, at most one per row: "2 new", "Reset requested today".
+A request that needs action is a status label too: "Reset requested today" in
+`warning` with a key icon, next to its Reset PIN button.
+Use a **badge** (22 px, 4 px radius, `badge-neutral`) only for the "new" marker, at most
+one per row: "2 new" beside a speech on Home, "New" at the top of a new comment on
+Feedback.
 No pill badges, no dots.
 
 ### Callout
@@ -319,11 +333,12 @@ title on open, is trapped, Escape closes, and focus returns to the trigger.
 ### Hold card (booking)
 
 Sticky above the tab bar, in the thumb zone. Top to bottom: stage label with icon,
-countdown (64 px tabular) with date and slot to its right, 4 px drain bar, "No one else
+countdown (64 px tabular, always `foreground`) with date and slot to its right, 4 px drain bar, "No one else
 can take this slot until the timer ends.", Confirm booking (primary, 48 px), Release
-hold (link). Stages, each with color **and** words:
+hold (link). The digits never change color; the stage color goes only on the stage
+label, its icon and the drain bar. Stages, each with color **and** words:
 
-| Time left | Color | Label and icon |
+| Time left | Label, icon and bar color | Label and icon |
 |---|---|---|
 | Over 2:00 | `foreground` | Held for you, clock |
 | 2:00 to 0:31 | `warning` | Under 2 minutes left, warning triangle |
@@ -356,6 +371,27 @@ Dec 9.") and at each stage change, never every second. Server time decides expir
 row ("Active: Ethan Cole"); the change is announced ("Hannah Fischer is inactive. They
 can no longer sign in.") and can be undone from a toast.
 
+## Page chrome
+
+- `<meta name="color-scheme" content="light dark">`, plus two
+  `<meta name="theme-color">` tags with `media="(prefers-color-scheme: light|dark)"`
+  set to `background` (#F6F4EF and #141311). `color-scheme` is also set on `:root` per
+  theme.
+- A skip link ("Skip to main content") is the first focusable element, hidden until
+  focused, and targets `<main id="main" tabindex="-1">`.
+- `touch-action: manipulation` and `-webkit-tap-highlight-color: transparent` on links,
+  buttons, inputs, labels and summaries; the `:focus-visible` and `:active` states
+  carry the feedback instead.
+- `text-wrap: balance` on `h1` and `h2`, and on short meta lines that wrap (speech rows
+  on Home, the collapsed speech on Feedback).
+
+### Home tally
+
+Counted days: ink fill, background-colored date (dark theme: `accent` fill,
+`foreground` text, 1 px `input` border, so they do not outshine the page). Today: 2 px
+solid `primary` border with "Today" in `primary`. Future days: hairline border with
+the day number in `muted-foreground`.
+
 ## Copy rules
 
 - Sentence case for everything, including buttons, headings and table headers.
@@ -369,20 +405,25 @@ can no longer sign in.") and can be undone from a toast.
 - No greetings, no exclamation marks, no filler ("Let's get started", "Oops"). Errors do
   not apologize; they say what happened and what to do.
 - Name things the way students do: "code", "slot", "PIN", "days counted".
-- Numbers as digits, with tabular figures.
+- Numbers as digits, with tabular figures. Counts are written "17 of 24 rated", "4 of 6
+  booked", never with a slash.
+- Use the ellipsis character "…" for loading and truncation, never three periods.
+- The app bar subtitle is "COMM 1100" before sign-in and "Section 004" (the student's
+  section) after it.
+- Steps in a sequence are named directly above the H1 ("Step 1 of 3", 13/18, `ink-2`).
 
 ## Screens
 
 | File | Width | Shows |
 |---|---|---|
-| `landing.html` | 390 | `/`: what the site is for, step 1 of 3 section picker (number, days, time, room), Continue, small instructor sign-in link |
-| `signin.html` | 390 | Step 3 of 3: section and name done with Change links, one PIN input over 4 cells, wrong-PIN state with icon and "4 tries left", Show toggle, session note, PIN reset request |
+| `landing.html` | 390 | `/`: "Step 1 of 3" above the H1 "Choose your section", one line on what the site is for, section picker (number, days, time, room), Continue, small instructor sign-in link |
+| `signin.html` | 390 | "Step 3 of 3" above the H1: section and name done with Change links, one PIN input over 4 cells, wrong-PIN state with icon and "4 tries left", Show toggle, session note, PIN reset request |
 | `home.html` | 390 | "6 of 10 days counted", ten tally cells (counted show their date, today says "Today"), deadline note, Rate today's presenters, your speeches (booking state per type), recent activity, five-tab bar with Messages |
 | `rate.html` | 390 | Code accepted and code deadline, presenter queue, five criteria with word labels and a "Needs a rating" marker, comment, sticky bar with 5-segment progress |
 | `book.html` | 390 | Speech type, booking deadline, per-date availability (open, full with waitlist, held), hold card with timer stages. Try `?t=95` (under 2:00) and `?t=24` (under 0:30) |
 | `feedback.html` | 390 | Released feedback filtered by speech type: criteria averages with words, comments with Report, an older speech collapsed, an empty state for an unreleased type |
-| `instructor.html` | 1440 | Sidebar with section switcher (meeting time, room, roster size), status row (submit code, rated 17/24 with per-presenter counts, booking 21/24), checkbox release with held-comments callout, booking by day with capacity, undo toast |
-| `roster.html` | 1440 | Students table: filters with counts, search, Add student, Import from CSV, reset-request badge with Reset PIN, active switches, inactive row, bulk bar, pagination |
+| `instructor.html` | 1440 | H1 "Class day". Sidebar with section switcher (meeting time, room, roster size), status row (submit code, "17 of 24 rated" with per-presenter counts, "21 of 24 booked"), framed checkbox release table with held-comments callout, booking by day with capacity, undo toast |
+| `roster.html` | 1440 | Students table: filters with counts, search, Add student, Import from CSV, "Reset requested today" status label with Reset PIN, active switches, inactive row, bulk bar, pagination |
 
 ## What changed from Marginalia
 
@@ -394,7 +435,7 @@ can no longer sign in.") and can be undone from a toast.
 - Vermilion moved from the wordmark and chips to next action, current item and
   deadlines only. Errors moved to their own `destructive` token.
 - Instant release toggles replaced by checkboxes and a counted Release button.
-- Chips with dots replaced by icon status labels; two badge uses remain.
+- Chips with dots replaced by icon status labels; the badge is kept only for "new".
 
 ## Borrowed
 

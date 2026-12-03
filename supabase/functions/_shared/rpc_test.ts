@@ -50,7 +50,7 @@ Deno.test("buildCall uses named notation, casts, and omits undefined (SQL defaul
   const c = buildCall("feedback_list", {
     p_user: A.uuid("u"), p_section: A.uuid("s"), p_status: A.text(undefined), p_page: A.int(2), p_speech_type: A.uuid(null),
   });
-  assert.equal(c.text, "select app.feedback_list(p_user => $1::uuid, p_section => $2::uuid, p_page => $3::int, p_speech_type => $4::uuid) as r");
+  assert.equal(c.text, "select app.feedback_list(p_user => $1::text::uuid, p_section => $2::text::uuid, p_page => $3::text::int, p_speech_type => $4::text::uuid) as r");
   assert.deepEqual(c.params, ["u", "s", "2", null]);
   assert.throws(() => buildCall("x; drop table y", {}));
   assert.throws(() => buildCall("ok", { "p_a; --": A.text("x") }));

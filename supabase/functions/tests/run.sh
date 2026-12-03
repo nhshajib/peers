@@ -40,7 +40,8 @@ for f in "$SUPA"/migrations/*.sql; do
 done
 PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$SUPA/tests/_lib.sql" >/dev/null
 psql -X -q -v ON_ERROR_STOP=1 "$DB" -f "$HERE/seed.sql" >/dev/null
-SEED="$(mktemp)"
+WORK="$(mktemp -d)"   # logs and the seed ids; small, left in place for inspection
+SEED="$WORK/seed.json"
 psql -X -At "$DB" -c "select j from public.it_seed" > "$SEED"
 
 export SUPABASE_DB_URL="postgres://$PGUSER@$PGHOST:$PGPORT/$DB"
@@ -50,10 +51,10 @@ export AI_KEY_SECRET="$(head -c 32 /dev/urandom | base64)" VAULT_KEY="$(head -c 
 export ALLOWED_ORIGINS="https://app.example.test" SITE_URL="https://app.example.test"
 
 PIDS=()
-cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; rm -f "$SEED"; }
+cleanup() { for p in "${PIDS[@]:-}"; do [ -n "$p" ] && kill "$p" 2>/dev/null || true; done; }
 trap cleanup EXIT
 serve() {  # name port
-  DENO_SERVE_ADDRESS="tcp:127.0.0.1:$2" "$DENO" run -A --quiet "$FUNCS/$1/index.ts" >"$HERE/.$1.log" 2>&1 &
+  DENO_SERVE_ADDRESS="tcp:127.0.0.1:$2" "$DENO" run -A --quiet "$FUNCS/$1/index.ts" >"$WORK/$1.log" 2>&1 &
   PIDS+=($!)
 }
 P=${EDGE_PORT_BASE:-18700}
@@ -66,4 +67,4 @@ done
 echo "== integration"
 EDGE_SEED="$SEED" EDGE_AUTH="http://127.0.0.1:$P" EDGE_API="http://127.0.0.1:$((P+1))" EDGE_BOOKING="http://127.0.0.1:$((P+2))" \
   "$DENO" run -A --quiet "$HERE/integration.ts"
-rm -f "$HERE"/.*.log
+echo "== server logs: $WORK"

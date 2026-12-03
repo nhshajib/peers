@@ -179,7 +179,7 @@ let tok4 = "";
 await step("get_picker and get_slots", async () => {
   tok4 = ok(await call(A, "claim", { student_id: E4, pin: "6203" }, { ip: "198.51.100.9" })).token;
   const p = ok(await call(BK, "get_picker", {}, { token: tok1 }));
-  assert.equal(p.types.find((t: { id: string }) => t.id === seed.info_type).state, "open");
+  assert.equal(p.types.find((t: { speech_type_id: string }) => t.speech_type_id === seed.info_type).state, "open");
   assert.equal(ok(await call(BK, "get_slots", { speech_type_id: seed.info_type }, { token: tok1 })).slots.length, 6);
 });
 await step("lock_slot holds a slot; another student cannot lock or book it", async () => {

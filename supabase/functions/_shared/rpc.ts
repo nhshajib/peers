@@ -62,7 +62,8 @@ export function buildCall(fn: string, args: RpcArgs): { text: string; params: (s
     if (a === undefined || a.v === undefined) continue;
     if (!PARAM.test(name)) throw new Error(`bad rpc param ${name}`);
     params.push(toPgParam(a));
-    parts.push(`${name} => $${params.length}::${a.t}`);
+    // via text: postgres-js would otherwise re-encode strings for jsonb/bytea/array typed parameters
+    parts.push(`${name} => $${params.length}::text::${a.t}`);
   }
   return { text: `select app.${fn}(${parts.join(", ")}) as r`, params };
 }
