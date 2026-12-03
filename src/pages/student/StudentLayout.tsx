@@ -1,5 +1,5 @@
-import { Suspense, useEffect } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Suspense, useEffect, useRef } from "react";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { prefetchWhenIdle, type RouteKey } from "@/lib/routes";
 import { TLink } from "@/components/nav/TLink";
@@ -8,7 +8,8 @@ import { PageFallback, RouteErrorBoundary } from "@/components/RouteErrorBoundar
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { ToastProvider } from "@/components/ui/Toast";
-import { mockStudent } from "@/dev/mock";
+import { initials } from "@/lib/format";
+import { useMyMessages, useNotifications, useStudentSessionKeeper } from "@/lib/queries/student";
 
 type Tab = {
   label: string;
@@ -19,8 +20,8 @@ type Tab = {
   unread?: number;
 };
 
-const tabs = (unread: number): Tab[] => [
-  { label: "Home", to: "/dashboard", icon: "home", route: "studentHome", match: (p) => p === "/dashboard" },
+const tabs = (unreadMessages: number, unreadActivity: number): Tab[] => [
+  { label: "Home", to: "/dashboard", icon: "home", route: "studentHome", match: (p) => p === "/dashboard", unread: unreadActivity },
   { label: "Rate", to: "/dashboard/submit-feedback", icon: "rate", route: "submitFeedback", match: (p) => p.startsWith("/dashboard/submit-feedback") },
   {
     label: "Book",
@@ -36,7 +37,7 @@ const tabs = (unread: number): Tab[] => [
     icon: "message",
     route: "studentMessages",
     match: (p) => p.startsWith("/dashboard/messages"),
-    unread,
+    unread: unreadMessages,
   },
 ];
 
@@ -45,14 +46,17 @@ const tabs = (unread: number): Tab[] => [
  * centered column with a left nav instead of the tab bar.
  */
 export default function StudentLayout() {
-  // TODO(StudentContext): read the session here and send the student back to the PIN step
-  // when it is missing or expired:
-  //   const session = useStudentSession();
-  //   if (session.status === "signed-out") return <Navigate to="/" replace state={{ reason: "session-ended" }} />;
-  // Until then the shell renders with mock data.
-  const student = mockStudent;
-  const { pathname } = useLocation();
-  const items = tabs(student.unreadMessages);
+  // Session upkeep: expiry tick, 5-minute session_check, any 401 back to the PIN step.
+  const session = useStudentSessionKeeper();
+  const location = useLocation();
+  const { pathname } = location;
+  const messages = useMyMessages();
+  const notifications = useNotifications();
+  // Remember that this mount had a session, so losing it reads as "session ended", not "please sign in".
+  const hadSession = useRef(false);
+  if (session) hadSession.current = true;
+
+  const items = tabs(messages.data?.unread_count ?? 0, notifications.data?.unread_count ?? 0);
   const current = items.findIndex((t) => t.match(pathname.replace(/\/+$/, "") || "/"));
 
   useEffect(() => {
@@ -60,6 +64,18 @@ export default function StudentLayout() {
     // Tabs are static; warm them once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  if (!session) {
+    return (
+      <Navigate
+        to="/"
+        replace
+        state={{ from: pathname + location.search, reason: hadSession.current ? "session_expired" : undefined }}
+      />
+    );
+  }
+
+  const student = session.student;
 
   return (
     <ToastProvider>
@@ -70,14 +86,14 @@ export default function StudentLayout() {
             <TLink to="/dashboard" className="text-body font-semibold tracking-[-0.005em] no-underline" translate="no">
               PeerFeedback
             </TLink>
-            <span className="mr-auto truncate text-small text-muted-foreground">{student.sectionLabel}</span>
+            <span className="mr-auto truncate text-small text-muted-foreground">{student.section_name}</span>
             <TLink
               to="/dashboard/profile"
-              aria-label={`Profile and settings for ${student.name}`}
+              aria-label={`Profile and settings for ${student.display_name}`}
               className="grid h-11 w-11 flex-none place-items-center rounded-full no-underline"
             >
               <span className="grid h-8 w-8 place-items-center rounded-full border border-border bg-paper-2 text-label font-semibold text-foreground">
-                {student.initials}
+                {initials(student.display_name)}
               </span>
             </TLink>
           </header>
