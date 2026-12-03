@@ -178,12 +178,30 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
 
   // today_presenters leaves out who you already rated, so remember everyone seen today
   // and fill in names for rated ones from the section roster.
-  const known = useRef(new Map<string, Presenter>());
+  // The lineup is kept for the tab, so the speaking order survives a reload.
+  const lineupKey = `pf-lineup:${sid}:${code.code}`;
+  const known = useRef<Map<string, Presenter> | null>(null);
+  if (!known.current) {
+    known.current = new Map();
+    try {
+      for (const p of JSON.parse(sessionStorage.getItem(lineupKey) ?? "[]") as Presenter[]) known.current.set(p.presenter_id, p);
+    } catch {
+      /* ignore */
+    }
+  }
+  const fresh = (presentersQ.data?.presenters ?? []).filter((p) => !known.current?.has(p.presenter_id));
   for (const p of presentersQ.data?.presenters ?? []) known.current.set(p.presenter_id, p);
-  const missingNames = [...done].some((id) => !known.current.has(id));
+  useEffect(() => {
+    try {
+      if (known.current?.size) sessionStorage.setItem(lineupKey, JSON.stringify([...known.current.values()]));
+    } catch {
+      /* private mode */
+    }
+  }, [fresh.length, lineupKey]);
+  const missingNames = [...done].some((id) => !known.current?.has(id));
   const roster = useSectionRoster(missingNames);
   const queue = useMemo(() => {
-    const map = new Map(known.current);
+    const map = new Map(known.current ?? []);
     for (const id of done) {
       if (!map.has(id)) {
         const r = roster.data?.students.find((s) => s.id === id);
