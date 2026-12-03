@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "dev:local": "vite --mode localdev",
+    "backend:dev": "bash scripts/dev-backend.sh"
   },
   "dependencies": {
     "@fontsource/source-sans-3": "^5.3.1",

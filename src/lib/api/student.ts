@@ -53,7 +53,7 @@ export type PickerType = {
   opens_at: string | null;
   closes_at: string | null;
   open_slots: number;
-  my_bookings: number;
+  my_bookings: Booking[];
   max_slots_per_student: number;
   allow_multi_slot: boolean;
   hold_seconds: number;
@@ -65,7 +65,7 @@ export type Slot = {
   id: string;
   slot_date: string;
   slot_number: number;
-  status: "open" | "locked" | "booked";
+  status: "available" | "locked" | "booked";
   held_by_me: boolean;
   lock_expires_at: string | null;
   booked_by_me: boolean;
@@ -82,6 +82,9 @@ export type Booking = {
   slot_number: number;
   original_speech_type_id: string | null;
   missed_speech_types: string[];
+  booked_by: "student" | "instructor" | "auto" | string;
+  created_at: string;
+  cancelled_at: string | null;
 };
 
 type Tok = { studentToken: string | null; signal?: AbortSignal };
@@ -152,7 +155,7 @@ const bk = <T>(action: string, t: Tok, fields?: Record<string, unknown>) =>
 export const studentBooking = {
   picker: (t: Tok) => bk<{ types: PickerType[]; server_now: string }>("get_picker", t),
   slots: (t: Tok, speech_type_id: string) =>
-    bk<{ speech_type_id: string; speech_type: string; is_makeup: boolean; config: Record<string, unknown>; slots: Slot[] }>("get_slots", t, { speech_type_id }),
+    bk<{ speech_type_id: string; speech_type: string; is_makeup: boolean; config: Record<string, unknown>; slots: Slot[]; my_bookings: Booking[]; makeup_remaining: MakeupRemaining[] }>("get_slots", t, { speech_type_id }),
   lock: (t: Tok, slot_id: string) => bk<{ ok: true; slot_id: string; lock_expires_at: string; server_now: string }>("lock_slot", t, { slot_id }),
   unlock: (t: Tok, slot_id: string) => bk<{ ok: true; released: number }>("unlock_slot", t, { slot_id }),
   unlockAll: (t: Tok) => bk<{ ok: true; released: number }>("unlock_all_session", t),
