@@ -130,10 +130,70 @@ describe("rating", () => {
     await screen.findByRole("heading", { name: "Priya Natarajan" });
     rateAll();
     fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
-    expect(await screen.findByRole("heading", { name: "You rated everyone today" })).toBeTruthy();
+    const doneHeading = await screen.findByRole("heading", { name: "You rated everyone on today’s list" });
+    // Focus goes to the all-done heading, not back to the top of the page.
+    expect(document.activeElement).toBe(doneHeading);
     await act(async () => undefined);
-    expect(screen.getByRole("heading", { name: "You rated everyone today" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "You rated everyone on today’s list" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Back to home" })).toBeTruthy();
     expect(screen.queryByText(/Couldn’t submit/)).toBeNull();
+  });
+
+  it("keeps the optimistic mark when a list_completed refetch lands while the rating is in flight", async () => {
+    const d = deferred<{ ok: true; feedback_id: string; days_submitted: number; server_now: string }>();
+    api.submitFeedback.mockReturnValue(d.promise);
+    const { qc } = renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    rateAll();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+
+    // A window-focus refetch answers before the server has stored the rating.
+    api.listCompleted.mockResolvedValueOnce({ ok: true, presenter_ids: [] });
+    await act(async () => {
+      await qc.refetchQueries({ queryKey: sk.completed(SID, "YHY7G7") });
+    });
+    expect(api.listCompleted).toHaveBeenCalledTimes(2);
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Daniel Reyes" })).toBeTruthy();
+
+    // A refetch still in flight when the server confirms is cancelled, and the cache keeps Priya.
+    const late = deferred<{ ok: true; presenter_ids: string[] }>();
+    api.listCompleted.mockReturnValueOnce(late.promise);
+    void act(() => {
+      void qc.refetchQueries({ queryKey: sk.completed(SID, "YHY7G7") });
+    });
+    await act(async () => d.resolve({ ok: true, feedback_id: "f1", days_submitted: 7, server_now: new Date().toISOString() }));
+    await act(async () => late.resolve({ ok: true, presenter_ids: [] }));
+    await waitFor(() =>
+      expect((qc.getQueryData(sk.completed(SID, "YHY7G7")) as { presenter_ids: string[] }).presenter_ids).toEqual(["priya"]),
+    );
+    expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+  });
+
+  it("sends the student back to the code step when submit answers invalid_code", async () => {
+    api.submitFeedback.mockRejectedValue(new ApiError(403, "invalid_code", ""));
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    rateAll();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/Your rating for Priya Natarajan was not saved because that code no longer works/);
+    const input = screen.getByLabelText("Submit code");
+    expect(document.activeElement).toBe(input);
+    expect(screen.queryByRole("heading", { name: "Daniel Reyes" })).toBeNull();
+    expect(screen.queryByText(/Couldn’t submit/)).toBeNull();
+  });
+
+  it("names every missing criterion in the submit bar once Submit is pressed", async () => {
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    for (const c of ["Preparation", "Nonverbals"])
+      fireEvent.click(within(screen.getByRole("group", { name: new RegExp(c) })).getByRole("radio", { name: "3, Solid" }));
+    expect(screen.getByText(/3 criteria still need a rating/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    // Once in the bar, once in the status line that screen readers hear.
+    expect(screen.getAllByText("Clarity, Interest and Dynamism still need a rating.")).toHaveLength(2);
   });
 
   it("asks for the code when none is remembered and explains a wrong one", async () => {
@@ -146,5 +206,9 @@ describe("rating", () => {
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/That code didn’t work/)).toBeTruthy();
     expect(api.verifySubmitAccess).toHaveBeenCalledWith(expect.anything(), "NOPE12");
+    // The typed code is selected, so typing replaces it.
+    const input = screen.getByLabelText("Submit code") as HTMLInputElement;
+    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6]);
   });
 });

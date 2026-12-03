@@ -5,7 +5,16 @@ import { studentApi, type Presenter, type Ratings } from "@/lib/api/student";
 import { armBookingCloseTimer } from "@/lib/bookingWindowTimer";
 import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
 import { firstName, formatTime, listJoin, plural, speechName } from "@/lib/format";
-import { setDaysSubmitted, sk, useCompleted, usePresenters, useSectionRoster, useStudentStats } from "@/lib/queries/student";
+import {
+  prefetchStudent,
+  setDaysSubmitted,
+  sk,
+  useCompleted,
+  usePresenters,
+  useSectionRoster,
+  useStudentStats,
+} from "@/lib/queries/student";
+import { serverNow } from "@/lib/serverClock";
 import { forgetSubmitCode, rememberSubmitCode, useSubmitCode, type SubmitCode } from "@/lib/session/submitCode";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
@@ -45,19 +54,12 @@ type Completed = { ok: true; presenter_ids: string[] };
 export default function SubmitFeedback() {
   const session = useStudentSession();
   const sid = session?.student.id ?? "";
-  const code = useSubmitCode(sid);
-  const [, rerender] = useState(0);
-  const [codeNote, setCodeNote] = useState<string | null>(null);
-
-  // When the code closes (server time), drop it and go back to the code step.
-  useEffect(() => {
-    if (!code) return;
-    return armBookingCloseTimer(Date.parse(code.expiresAt), () => {
-      forgetSubmitCode(sid);
-      setCodeNote("Today’s code has closed. Ratings for today are finished.");
-      rerender((n) => n + 1);
-    });
-  }, [code, sid]);
+  const live = useSubmitCode(sid);
+  // Keep the day on screen after its code closes (server time), so the student sees what
+  // they rated and why the form is gone. A rejected code clears it and asks again.
+  const [code, setCode] = useState<SubmitCode | null>(live);
+  if (live && live !== code) setCode(live);
+  const [codeNote, setCodeNote] = useState<CodeNote | null>(null);
 
   return (
     <div className="px-5 pt-5 lg:max-w-2xl lg:px-0 lg:pt-8">
@@ -66,9 +68,10 @@ export default function SubmitFeedback() {
           key={code.code}
           sid={sid}
           code={code}
-          onCodeRejected={(msg) => {
+          onCodeRejected={(note) => {
             forgetSubmitCode(sid);
-            setCodeNote(msg);
+            setCode(null);
+            setCodeNote(note);
           }}
         />
       ) : (
@@ -78,9 +81,11 @@ export default function SubmitFeedback() {
   );
 }
 
+type CodeNote = { text: string; tone: "neutral" | "destructive" };
+
 /* ---------- Code ---------- */
 
-function CodeStep({ sid, note, onAccepted }: { sid: string; note: string | null; onAccepted: () => void }) {
+function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | null; onAccepted: () => void }) {
   const qc = useQueryClient();
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -121,21 +126,32 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: string | null;
               : "Couldn’t check the code. Try again in a moment.",
       );
       setPending(false);
-      requestAnimationFrame(() => inputRef.current?.focus());
+      // Select what was typed, so the student can retype it in one go.
+      requestAnimationFrame(() => {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      });
     }
   };
+
+  // Sent back from the rating day (the code stopped working): start at the field.
+  useEffect(() => {
+    if (note) inputRef.current?.focus();
+  }, [note]);
 
   return (
     <>
       <h1 className="text-h1">Rate presenters</h1>
       <p className="mt-2 text-ink-2">Enter the code your instructor shows in class to rate today’s speeches.</p>
       {note ? (
-        <Callout className="mt-4" icon="clock">
-          {note}
-        </Callout>
+        <div role={note.tone === "destructive" ? "alert" : "status"} className="mt-4">
+          <Callout tone={note.tone} icon={note.tone === "neutral" ? "clock" : undefined}>
+            {note.text}
+          </Callout>
+        </div>
       ) : null}
       <form onSubmit={submit} noValidate className="mt-6">
-        <Field label="Submit code" hint="Letters and numbers, as shown on the screen." error={error}>
+        <Field label="Submit code" hint="Letters and numbers, as shown on the screen" error={error}>
           <Input
             ref={inputRef}
             name="code"
@@ -157,24 +173,43 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: string | null;
           Continue
         </Button>
       </form>
-      <p className="mt-4 text-small text-ink-2">Rating at least one presenter counts the day toward your participation.</p>
+      <p className="mt-4 text-small text-ink-2">Rating at least one presenter counts the day toward your participation</p>
     </>
   );
 }
 
 /* ---------- Rating day ---------- */
 
-function closesLabel(iso: string) {
+function closesLabel(iso: string, done: boolean) {
   const t = formatTime(iso);
-  return t.startsWith("12:00") && t.endsWith("AM") ? "Rate before midnight tonight" : `Rate before the code closes at ${t}`;
+  const midnight = t.startsWith("12:00") && t.endsWith("AM");
+  if (done) return midnight ? "The code works until midnight tonight" : `The code works until ${t}`;
+  return midnight ? "Rate before midnight tonight" : `Rate before the code closes at ${t}`;
 }
 
-function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCode; onCodeRejected: (msg: string) => void }) {
+const without = (s: Set<string>, id: string) => {
+  if (!s.has(id)) return s;
+  const n = new Set(s);
+  n.delete(id);
+  return n;
+};
+
+function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCode; onCodeRejected: (note: CodeNote | null) => void }) {
   const qc = useQueryClient();
   const presentersQ = usePresenters(code.code);
   const completedQ = useCompleted(code.code);
   const stats = useStudentStats();
-  const done = useMemo(() => new Set(completedQ.data?.presenter_ids ?? []), [completedQ.data]);
+
+  // Who is rated: what this page sent (optimistic) plus what the server says, minus what
+  // failed. A refetch of list_completed (window focus, another tab) can arrive before the
+  // server has a rating in flight, so it never removes a local mark.
+  const [localDone, setLocalDone] = useState<Set<string>>(() => new Set());
+  const [rolledBack, setRolledBack] = useState<Set<string>>(() => new Set());
+  const done = useMemo(() => {
+    const s = new Set(localDone);
+    for (const id of completedQ.data?.presenter_ids ?? []) if (!rolledBack.has(id)) s.add(id);
+    return s;
+  }, [localDone, rolledBack, completedQ.data]);
 
   // today_presenters leaves out who you already rated, so remember everyone seen today
   // and fill in names for rated ones from the section roster.
@@ -215,31 +250,43 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [currentId, setCurrentId] = useState<string | null>(null);
+  const [showMissing, setShowMissing] = useState(false);
   const [announce, setAnnounce] = useState("");
+  const [closed, setClosed] = useState(() => Date.parse(code.expiresAt) <= serverNow());
   const nameRef = useRef<HTMLHeadingElement>(null);
+  const doneRef = useRef<HTMLHeadingElement>(null);
   const fieldsets = useRef<Record<string, HTMLFieldSetElement | null>>({});
-  const focusName = useRef(false);
+  const focusNext = useRef<"name" | "done" | null>(null);
 
-  // Invalid or expired code while loading the day: back to the code step.
+  // The code closes in server time: stop taking ratings, keep the day on screen.
+  useEffect(() => armBookingCloseTimer(Date.parse(code.expiresAt), () => setClosed(true)), [code.expiresAt]);
+
+  // A changed code while loading goes back to the code step; a closed one closes the day.
   const loadError = presentersQ.error ?? completedQ.error;
+  const closedError = isApiError(loadError, "code_expired") || isApiError(loadError, "code_not_valid_today");
   useEffect(() => {
-    if (isApiError(loadError, "invalid_code")) onCodeRejected("That code no longer works. Enter today’s code.");
-  }, [loadError, onCodeRejected]);
+    if (isApiError(loadError, "invalid_code")) onCodeRejected({ tone: "neutral", text: "That code no longer works. Enter today’s code." });
+    else if (closedError) setClosed(true);
+  }, [loadError, closedError, onCodeRejected]);
 
   const firstOpen = queue.find((p) => !done.has(p.presenter_id));
-  const current = queue.find((p) => p.presenter_id === currentId && !done.has(p.presenter_id)) ?? firstOpen ?? null;
+  const current = closed ? null : (queue.find((p) => p.presenter_id === currentId && !done.has(p.presenter_id)) ?? firstOpen ?? null);
+  const total = queue.length;
+  const allDone = total > 0 && !firstOpen;
 
   useEffect(() => {
-    if (focusName.current) {
-      focusName.current = false;
-      nameRef.current?.focus();
-    }
+    const target = focusNext.current;
+    if (!target) return;
+    focusNext.current = null;
+    const el = target === "done" ? doneRef.current : nameRef.current;
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "nearest" });
   });
 
   const loading = presentersQ.isPending || completedQ.isPending;
   const days = stats.data?.days_submitted;
 
-  if (loading) {
+  if (loading && !closedError) {
     return (
       <div aria-busy="true">
         <span role="status" className="sr-only">
@@ -260,7 +307,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     );
   }
 
-  if (loadError && !isApiError(loadError, "invalid_code")) {
+  if (loadError && !isApiError(loadError, "invalid_code") && !closedError) {
     return (
       <>
         <h1 className="text-h1">Rate presenters</h1>
@@ -272,29 +319,35 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   }
 
   const completedKey = sk.completed(sid, code.code);
-  const setDone = (id: string, on: boolean) =>
-    qc.setQueryData<Completed>(completedKey, (old) => {
-      const ids = new Set(old?.presenter_ids ?? []);
-      if (on) ids.add(id);
-      else ids.delete(id);
-      return { ok: true, presenter_ids: [...ids] };
-    });
+  // Confirmed by the server: record it in the shared cache (Home reads it). Any refetch
+  // still in flight is cancelled first, so it cannot land afterwards with the old list.
+  const confirmDone = (id: string) =>
+    void qc.cancelQueries({ queryKey: completedKey }).then(() =>
+      qc.setQueryData<Completed>(completedKey, (old) => ({ ok: true, presenter_ids: [...new Set([...(old?.presenter_ids ?? []), id])] })),
+    );
 
   const draftOf = (id: string) => drafts[id] ?? emptyDraft;
   const patchDraft = (id: string, patch: Partial<Draft>) =>
     setDrafts((d) => ({ ...d, [id]: { ...(d[id] ?? emptyDraft), ...patch } }));
 
+  const select = (id: string) => {
+    setCurrentId(id);
+    setShowMissing(false);
+    focusNext.current = "name";
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!current) return;
+    if (!current || closed) return;
     const id = current.presenter_id;
     const draft = draftOf(id);
     const missing = CRITERIA.filter((c) => !draft.ratings[c.key]);
     if (missing.length) {
+      setShowMissing(true);
       const fs = fieldsets.current[missing[0].key];
       fs?.scrollIntoView({ block: "center" });
       fs?.querySelector<HTMLInputElement>('input[tabindex="0"]')?.focus({ preventScroll: true });
-      setAnnounce(`${listJoin(missing.map((m) => m.label))} ${missing.length === 1 ? "still needs" : "still need"} a rating.`);
+      setAnnounce(`${missingText(missing, true)}.`);
       return;
     }
 
@@ -302,10 +355,12 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     const name = current.display_name;
     const order = queue.findIndex((p) => p.presenter_id === id);
     const next = [...queue.slice(order + 1), ...queue.slice(0, order)].find((p) => !done.has(p.presenter_id) && p.presenter_id !== id);
-    setDone(id, true);
+    setLocalDone((s) => new Set(s).add(id));
+    setRolledBack((s) => without(s, id));
     setCurrentId(next?.presenter_id ?? null);
-    setAnnounce(next ? `Rating for ${name} submitted. Now rating ${next.display_name}.` : `Rating for ${name} submitted. You rated everyone today.`);
-    focusName.current = !!next;
+    setShowMissing(false);
+    setAnnounce(next ? `Rating for ${name} submitted. Now rating ${next.display_name}.` : `Rating for ${name} submitted. You rated everyone on today’s list.`);
+    focusNext.current = next ? "name" : "done";
 
     const comment = draft.comment.trim();
     studentApi
@@ -315,6 +370,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
       )
       .then((r) => {
         setDaysSubmitted(sid, r.days_submitted, qc);
+        confirmDone(id);
         setDrafts((d) => {
           const rest = { ...d };
           delete rest[id];
@@ -323,50 +379,66 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         void qc.invalidateQueries({ queryKey: sk.feedback(sid) });
       })
       .catch((err: unknown) => {
-        if (isApiError(err, "already_submitted")) return; // it is rated: keep it done
-        setDone(id, false);
-        if (isApiError(err, "invalid_code")) {
-          onCodeRejected("Today’s code has closed, so that rating was not saved.");
+        if (isApiError(err, "already_submitted")) {
+          confirmDone(id); // it is rated: keep it done
           return;
         }
-        const why = isApiError(err, "cannot_rate_self")
-          ? "You can’t rate your own speech."
-          : isApiError(err, "presenter_not_scheduled")
-            ? `${firstName(name)} isn’t on today’s list any more.`
-            : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
-              ? "You appear to be offline. Your ratings are kept; submit again."
-              : "Your ratings are kept; submit again.";
+        setLocalDone((s) => without(s, id));
+        setRolledBack((s) => new Set(s).add(id));
+        if (isApiError(err, "invalid_code")) {
+          // The code was changed or withdrawn: nothing more can be sent with it.
+          onCodeRejected({
+            tone: "destructive",
+            text: `Your rating for ${name} was not saved because that code no longer works. Enter the code shown in class to rate again.`,
+          });
+          return;
+        }
+        const codeClosed = isApiError(err, "code_expired") || isApiError(err, "code_not_valid_today");
+        if (codeClosed) setClosed(true);
+        const why = codeClosed
+          ? "The code has closed for today."
+          : isApiError(err, "cannot_rate_self")
+            ? "You can’t rate your own speech."
+            : isApiError(err, "presenter_not_scheduled")
+              ? `${firstName(name)} isn’t on today’s list any more.`
+              : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
+                ? "You appear to be offline. Your ratings are kept; submit again."
+                : "Your ratings are kept; submit again.";
         setAnnounce(`Rating for ${name} was not saved. ${why}`);
         toast({
           message: `Couldn’t submit your rating for ${name}. ${why}`,
-          undoLabel: "Review",
-          undo: () => {
-            setCurrentId(id);
-            focusName.current = true;
-          },
+          ...(codeClosed ? {} : { undoLabel: "Review", undo: () => select(id) }),
         });
         if (isApiError(err, "presenter_not_scheduled")) void presentersQ.refetch();
       });
   };
 
-  const total = queue.length;
   const ratedCount = queue.filter((p) => done.has(p.presenter_id)).length;
+  const closeTime = formatTime(code.expiresAt);
 
   return (
     <>
       <h1 className="text-h1">Rate presenters</h1>
-      <div className="mt-2 flex flex-col gap-1">
+      <div className="mt-2 flex flex-col items-start gap-1">
         <span className="text-small text-ink-2">
           {code.speechTypeName ? `${speechName(code.speechTypeName)} code accepted.` : "Code accepted."}{" "}
           <button
             type="button"
-            onClick={() => onCodeRejected("Enter the other code.")}
+            onClick={() => onCodeRejected(null)}
             className="inline-flex min-h-6 items-center font-medium text-foreground underline underline-offset-[3px]"
           >
             Use a different code
           </button>
         </span>
-        <StatusLabel tone="primary">{closesLabel(code.expiresAt)}</StatusLabel>
+        {closed && !allDone ? (
+          <StatusLabel tone="destructive">The code closed at {closeTime}</StatusLabel>
+        ) : allDone ? (
+          <StatusLabel tone="quiet" icon="clock">
+            {closesLabel(code.expiresAt, true)}
+          </StatusLabel>
+        ) : (
+          <StatusLabel tone="primary">{closesLabel(code.expiresAt, false)}</StatusLabel>
+        )}
       </div>
 
       <p role="status" aria-live="polite" className="sr-only">
@@ -389,11 +461,8 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
                   type="button"
                   aria-current={isCurrent ? "true" : undefined}
                   aria-label={`${i + 1}, ${p.display_name}${isDone ? ", rated" : ""}`}
-                  disabled={isDone}
-                  onClick={() => {
-                    setCurrentId(p.presenter_id);
-                    focusName.current = true;
-                  }}
+                  disabled={isDone || closed}
+                  onClick={() => select(p.presenter_id)}
                   className={cn(
                     "relative flex min-h-14 min-w-[76px] flex-1 flex-col items-start gap-0.5 px-1 pb-2.5 pt-2 text-left text-[15px] leading-5",
                     "transition-[color] duration-1 ease-out disabled:cursor-default",
@@ -413,19 +482,42 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         </nav>
       )}
 
-      {total > 0 && !current ? (
-        <section aria-labelledby="done-h" className="mt-8 border-t border-foreground pt-4 fade-in">
-          <h2 id="done-h" tabIndex={-1} className="font-display text-h2 outline-none">
-            You rated everyone today
+      {allDone ? (
+        <section aria-labelledby="done-h" className="pt-7 fade-in">
+          <StatusLabel tone="success">Rated {plural(ratedCount, "presenter")} today</StatusLabel>
+          <h2 id="done-h" ref={doneRef} tabIndex={-1} className="mt-2 font-display text-h2 outline-none">
+            You rated everyone on today’s list
           </h2>
-          <p className="mt-1 text-ink-2">
-            {`You rated ${ratedCount} of ${plural(total, "presenter")}. Today counts toward your participation`}
-            {days !== undefined ? `: ${participationScore(days)} of ${REQUIRED_DAYS} days counted.` : "."}
+          <p className="mt-1.5 text-ink-2">
+            Today is counted.
+            {days !== undefined ? (
+              <>
+                {" "}
+                You have{" "}
+                <b className="tnum font-semibold text-foreground">
+                  {participationScore(days)} of {REQUIRED_DAYS}
+                </b>{" "}
+                days counted.
+              </>
+            ) : null}
           </p>
-          <TLink to="/dashboard" back className={cn(buttonVariants({ variant: "secondary", size: "md" }), "mt-4")}>
+          <TLink
+            to="/dashboard"
+            back
+            prefetchData={() => prefetchStudent("stats")}
+            className={cn(buttonVariants({ variant: "primary", size: "lg", block: true }), "mt-5 lg:w-auto lg:min-w-[240px]")}
+          >
             Back to home
           </TLink>
         </section>
+      ) : closed && total > 0 ? (
+        <div className="mt-6">
+          <Callout tone="warning">
+            {ratedCount > 0
+              ? `The code closed at ${closeTime}, so ratings are no longer accepted. You rated ${ratedCount} of ${total} presenters, and today is counted.`
+              : `The code closed at ${closeTime}, so ratings are no longer accepted for today.`}
+          </Callout>
+        </div>
       ) : null}
 
       {current ? (
@@ -463,13 +555,21 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             onChange={(v) => patchDraft(current.presenter_id, { comment: v })}
           />
 
-          <SubmitBar ratings={draftOf(current.presenter_id).ratings} />
+          <SubmitBar ratings={draftOf(current.presenter_id).ratings} showMissing={showMissing} />
         </form>
       ) : (
         <div className="pb-6" />
       )}
     </>
   );
+}
+
+/** "Clarity and Dynamism still need a rating" (every name once the student pressed Submit). */
+function missingText(missing: typeof CRITERIA, nameAll: boolean): string {
+  if (missing.length === 0) return "Ready to submit";
+  if (missing.length === CRITERIA.length && !nameAll) return "Rate each of the 5 criteria";
+  if (missing.length > 2 && !nameAll) return `${missing.length} criteria still need a rating`;
+  return `${listJoin(missing.map((m) => m.label))} ${missing.length === 1 ? "still needs" : "still need"} a rating`;
 }
 
 function CommentField({ name, value, onChange }: { name: string; value: string; onChange: (v: string) => void }) {
@@ -497,17 +597,11 @@ function CommentField({ name, value, onChange }: { name: string; value: string; 
   );
 }
 
-function SubmitBar({ ratings }: { ratings: Partial<Ratings> }) {
+function SubmitBar({ ratings, showMissing }: { ratings: Partial<Ratings>; showMissing: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   useStickyScrollPadding(ref);
   const missing = CRITERIA.filter((c) => !ratings[c.key]);
   const n = CRITERIA.length - missing.length;
-  const text =
-    missing.length === 0
-      ? "Ready to submit."
-      : missing.length <= 2
-        ? `${listJoin(missing.map((m) => m.label))} ${missing.length === 1 ? "still needs" : "still need"} a rating.`
-        : `${missing.length} criteria still need a rating.`;
   return (
     <div
       ref={ref}
@@ -527,8 +621,10 @@ function SubmitBar({ ratings }: { ratings: Partial<Ratings> }) {
             </span>
           ))}
         </div>
-        <p className="mt-1.5 text-small" aria-live="polite">
-          <b className="tnum font-semibold">{n} of 5 rated.</b> {text}
+        {/* Not a live region: the page's single status line speaks on submit. */}
+        <p className="mt-1.5 text-small">
+          <b className="tnum font-semibold">{n} of 5 rated.</b>{" "}
+          <span className={cn(showMissing && missing.length ? "text-foreground" : "text-ink-2")}>{missingText(missing, showMissing)}.</span>
         </p>
       </div>
       <Button type="submit" variant="primary" size="lg">

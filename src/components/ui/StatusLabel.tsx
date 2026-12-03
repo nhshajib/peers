@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Icon, type IconName } from "./Icon";
 
-export type StatusTone = "neutral" | "success" | "warning" | "primary" | "destructive" | "muted";
+export type StatusTone = "neutral" | "success" | "warning" | "primary" | "destructive" | "muted" | "quiet";
 
 const toneClass: Record<StatusTone, string> = {
   neutral: "text-foreground",
@@ -11,6 +11,8 @@ const toneClass: Record<StatusTone, string> = {
   primary: "text-primary",
   destructive: "text-destructive",
   muted: "text-muted-foreground",
+  /** ink-2: a deadline that no longer needs the student (everything is done). */
+  quiet: "text-ink-2",
 };
 
 const defaultIcon: Record<StatusTone, IconName> = {
@@ -20,6 +22,7 @@ const defaultIcon: Record<StatusTone, IconName> = {
   primary: "clock",
   destructive: "alert",
   muted: "info",
+  quiet: "clock",
 };
 
 /** State said in words: 14 px, weight 500, icon plus words in the semantic color. */
