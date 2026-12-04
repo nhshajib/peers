@@ -6,11 +6,11 @@ import { _resetStudentSessionForTests, getStudentSession } from "@/lib/session/s
 import { getFeedbackSeen } from "@/lib/feedbackSeen";
 import { clearToasts } from "@/components/ui/Toast";
 import { isWeakPin } from "@/lib/weakPin";
-import { formatFullDate } from "@/lib/format";
+import { formatDate, formatFullDate } from "@/lib/format";
 import { renderPage, signInForTest, SID, stubMatchMedia } from "./harness";
 
 const api = vi.hoisted(() => ({ myFeedback: vi.fn(), reportFeedback: vi.fn(), changePin: vi.fn() }));
-const bk = vi.hoisted(() => ({ picker: vi.fn(), myBookings: vi.fn(), cancel: vi.fn(), lookup: vi.fn() }));
+const bk = vi.hoisted(() => ({ picker: vi.fn(), myBookings: vi.fn(), myWaitlists: vi.fn(), cancel: vi.fn() }));
 const auth = vi.hoisted(() => ({ logout: vi.fn() }));
 vi.mock("@/lib/api/student", () => ({ studentApi: api, studentBooking: bk, studentAuth: auth }));
 
@@ -38,7 +38,6 @@ const feedback = (over: Record<string, unknown> = {}) => ({
 });
 const booking = (over: Record<string, unknown> = {}) => ({
   booking_id: "b1",
-  confirmation_code: "RREPFRJR",
   status: "active",
   speech_type_id: "pers",
   speech_type: "Persuasive",
@@ -78,6 +77,7 @@ beforeEach(() => {
   Object.values(bk).forEach((f) => f.mockReset());
   auth.logout.mockReset().mockResolvedValue({ ok: true });
   bk.picker.mockResolvedValue({ types: [pickerType()], server_now: new Date().toISOString() });
+  bk.myWaitlists.mockResolvedValue({ waitlists: [] });
 });
 afterEach(() => {
   cleanup();
@@ -96,7 +96,7 @@ describe("my feedback", () => {
     api.myFeedback.mockResolvedValue(feedback());
     renderPage(<MyFeedbackPage />);
     expect(await screen.findByRole("heading", { level: 2, name: "Informative speech" })).toBeTruthy();
-    expect(screen.getByText("6 of 10 days counted.")).toBeTruthy();
+    expect(screen.getByText(/^6 of 10 days counted\./)).toBeTruthy();
     // The older speech is collapsed; the unreleased one says why it is empty.
     expect(screen.getByText("Introductory speech").closest("details")?.open).toBe(false);
     expect(screen.getByRole("heading", { name: "Persuasive speech" })).toBeTruthy();
@@ -135,13 +135,31 @@ describe("my feedback", () => {
 });
 
 describe("manage bookings", () => {
-  it("shows each booking as a ticket with the full date and a change link", async () => {
-    bk.myBookings.mockResolvedValue({ active: [booking()], cancelled: [booking({ booking_id: "b0", status: "cancelled", confirmation_code: "SBPB2BHN", cancelled_at: "2026-12-02T00:00:00Z" })] });
+  it("shows each booked speech as the shared ticket with Change slot, and folds cancelled ones away", async () => {
+    bk.myBookings.mockResolvedValue({ active: [booking()], cancelled: [booking({ booking_id: "b0", status: "cancelled", slot_date: "2099-12-03", cancelled_at: "2026-12-02T00:00:00Z" })] });
     renderPage(<ManageBookingsPage />);
-    expect(await screen.findByText(formatFullDate("2099-12-10"))).toBeTruthy();
-    expect(formatFullDate("2026-12-10")).toBe("Thursday, 10 December 2026");
-    expect(screen.getByRole("link", { name: "Change slot for your Persuasive speech" }).getAttribute("href")).toBe("/dashboard/book-slot?type=pers");
-    expect(screen.getByText("SBPB2BHN")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: formatDate("2099-12-10") })).toBeTruthy();
+    expect(formatFullDate("2026-12-10")).toBe("Thursday, December 10, 2026");
+    expect(formatDate("2026-12-10")).toBe("Thu, Dec 10");
+    // Change slot opens the seat map on Book, straight into choosing a new slot.
+    expect(screen.getByRole("link", { name: "Change slot for your Persuasive speech" }).getAttribute("href")).toBe("/dashboard/book-slot?type=pers&move=1");
+    expect((screen.getByText(`Persuasive speech, ${formatDate("2099-12-03")}, slot 2`).closest("details") as HTMLDetailsElement).open).toBe(false);
+    // No codes anywhere.
+    expect(document.body.textContent).not.toMatch(/code/i);
+  });
+
+  it("asks before cancelling, then says what happened in a toast", async () => {
+    bk.myBookings.mockResolvedValue({ active: [booking()], cancelled: [] });
+    bk.cancel.mockResolvedValue({ ok: true });
+    renderPage(<ManageBookingsPage />);
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel your Persuasive speech booking" }));
+    expect(bk.cancel).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog.textContent).toMatch(`Cancel your Persuasive speech on ${formatDate("2099-12-10")}, slot 2?`);
+    expect(dialog.textContent).toMatch(/next student/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel booking" }));
+    await waitFor(() => expect(bk.cancel).toHaveBeenCalledWith(expect.anything(), "b1"));
+    expect(await screen.findByText(/^Cancelled your Persuasive speech on .*The slot goes to the next student\.$/)).toBeTruthy();
   });
 
   it("says what to do when the server refuses a cancel", async () => {
@@ -161,14 +179,11 @@ describe("manage bookings", () => {
     expect(screen.queryByRole("button", { name: /^Cancel your/ })).toBeNull();
   });
 
-  it("looks up a code", async () => {
+  it("lists a speech still to book with Book a slot, and has no code lookup", async () => {
     bk.myBookings.mockResolvedValue({ active: [], cancelled: [] });
-    bk.lookup.mockRejectedValue(new ApiError(404, "booking_not_found", ""));
     renderPage(<ManageBookingsPage />);
-    fireEvent.change(await screen.findByRole("textbox", { name: "Confirmation code" }), { target: { value: "zzzz 9999" } });
-    fireEvent.click(screen.getByRole("button", { name: "Find" }));
-    await waitFor(() => expect(bk.lookup).toHaveBeenCalledWith(expect.anything(), "ZZZZ9999"));
-    expect(await screen.findByText(/None of your bookings has that code/)).toBeTruthy();
+    expect((await screen.findByRole("link", { name: "Book a slot for your Persuasive speech" })).getAttribute("href")).toBe("/dashboard/book-slot?type=pers");
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 });
 
@@ -183,6 +198,20 @@ describe("profile and settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Change PIN" }));
     expect(await screen.findByText(/too easy to guess/)).toBeTruthy();
     expect(api.changePin).not.toHaveBeenCalled();
+  });
+
+  it("confirms a changed PIN in the success sheet, then returns focus to the section", async () => {
+    api.changePin.mockResolvedValue({ ok: true });
+    renderPage(<StudentProfilePage />);
+    typePin("Current PIN", "4827");
+    typePin("New PIN", "5831");
+    typePin("New PIN again", "5831");
+    fireEvent.click(screen.getByRole("button", { name: "Change PIN" }));
+    const sheet = await screen.findByRole("dialog", { name: "PIN changed" });
+    expect(sheet.textContent).toMatch(/this one stays signed in/);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Change PIN" })));
   });
 
   it("states tries left for a wrong current PIN and keeps the session", async () => {

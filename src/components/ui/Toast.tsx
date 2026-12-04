@@ -5,7 +5,7 @@ import { Icon } from "./Icon";
 /**
  * Toast with undo (DESIGN-SYSTEM.md "Toast with undo"). A tiny external store, so
  * `toast()` can be called from anywhere (event handlers, mutation callbacks).
- * Ink fill, 8 s, pauses while hovered or focused, rises 12 px in 200 ms, fades out in 140 ms.
+ * Ink fill, 5 s, pauses while hovered or focused, rises 12 px in 200 ms, fades out in 140 ms.
  */
 
 export type ToastOptions = {
@@ -14,7 +14,7 @@ export type ToastOptions = {
   /** When set, an Undo button calls it and closes the toast. */
   undo?: () => void;
   undoLabel?: string;
-  /** Milliseconds; 8000 by default. */
+  /** Milliseconds; 5000 by default (DESIGN.md "Toast"), 8000 when there is an Undo. */
   duration?: number;
 };
 
@@ -94,7 +94,8 @@ function ToastRow({ item }: { item: ToastItem }) {
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const paused = hovered || focused;
-  const remaining = useRef(item.duration ?? 8000);
+  // An Undo needs time to reach: 8 s with one, 5 s without.
+  const remaining = useRef(item.duration ?? (item.undo ? 8000 : 5000));
 
   useEffect(() => {
     if (paused || item.leaving) return;

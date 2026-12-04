@@ -71,10 +71,18 @@ export function listJoin(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
-/** "Thursday, 10 December 2026" for a course date-only string (booking tickets). */
-export function formatFullDate(dateOnly: string): string {
+/**
+ * The one date helper for course dates ("2026-12-09"), US order:
+ * `short` "Wed, Dec 9" (rows, toasts, strips), `long` "Wednesday, December 9, 2026"
+ * (tickets and success sheets, where the date is the subject).
+ */
+export function formatDate(dateOnly: string, kind: "short" | "long" = "short"): string {
+  if (kind === "short") return formatCourseDate(dateOnly);
   const d = parseDateOnly(dateOnly);
   const weekday = d.toLocaleDateString("en-US", { weekday: "long" });
   const month = d.toLocaleDateString("en-US", { month: "long" });
-  return `${weekday}, ${d.getDate()} ${month} ${d.getFullYear()}`;
+  return `${weekday}, ${month} ${d.getDate()}, ${d.getFullYear()}`;
 }
+
+/** "Wednesday, December 9, 2026". Same as `formatDate(d, "long")`. */
+export const formatFullDate = (dateOnly: string) => formatDate(dateOnly, "long");

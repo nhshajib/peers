@@ -61,8 +61,8 @@ export default {
         "display-s": ["30px", { lineHeight: "36px", letterSpacing: "-0.015em", fontWeight: "600" }],
         lead: ["19px", { lineHeight: "30px" }],
       },
-      borderRadius: { sm: "var(--radius-sm)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius-lg)" },
-      boxShadow: { sticky: "var(--elev-sticky)", overlay: "var(--elev-overlay)" },
+      borderRadius: { sm: "var(--radius-sm)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius-lg)", xl: "var(--radius-xl)" },
+      boxShadow: { raised: "var(--elev-raised)", sticky: "var(--elev-sticky)", overlay: "var(--elev-overlay)" },
       transitionDuration: { 1: "120ms", 2: "200ms", 3: "280ms" },
       transitionTimingFunction: {
         out: "cubic-bezier(0.2, 0.8, 0.2, 1)",
