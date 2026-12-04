@@ -1,15 +1,15 @@
 import * as Menu from "@radix-ui/react-dropdown-menu";
+import type { Section } from "@/lib/api/instructor";
 import { Icon } from "@/components/ui/Icon";
-import type { MockSection } from "@/dev/mock";
-import { switcherClass, switcherLabel, SwitcherFace } from "./sidebar";
+import { sectionMeta, switcherClass, switcherLabel, SwitcherFace } from "./sidebar";
 
 type Props = {
-  sections: ReadonlyArray<MockSection>;
-  current: MockSection;
+  sections: ReadonlyArray<Section>;
+  current: Section;
   onChange: (id: string) => void;
 };
 
-/** Section switcher card: a Radix dropdown listing sections with meeting time, room and roster size. */
+/** Section switcher card: a Radix dropdown listing sections with roster size and sign-ins. */
 export default function SectionSwitcher({ sections, current, onChange }: Props) {
   return (
     <Menu.Root modal={false}>
@@ -32,10 +32,8 @@ export default function SectionSwitcher({ sections, current, onChange }: Props) 
                 className="grid min-h-11 cursor-pointer grid-cols-[1fr_20px] items-center gap-x-2 rounded px-2.5 py-2 outline-none data-[highlighted]:bg-accent"
               >
                 <span className="min-w-0">
-                  <span className="tnum block text-small font-semibold">{s.name}</span>
-                  <span className="block text-label text-ink-2">
-                    {s.meeting}, {s.room}, {s.rosterSize} students
-                  </span>
+                  <span className="tnum block truncate text-small font-semibold">{s.name}</span>
+                  <span className="tnum block text-label text-ink-2">{sectionMeta(s)}</span>
                 </span>
                 <Menu.ItemIndicator>
                   <Icon name="check" size={18} />
