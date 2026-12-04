@@ -41,7 +41,7 @@ const slot = (id: string, date: string, n: number, status: "available" | "locked
   slot_number: n,
   status,
   held_by_me: false,
-  lock_expires_at: null,
+  lock_expires_at: null as string | null,
   booked_by_me: mine,
 });
 const booking = {
@@ -333,6 +333,8 @@ beforeEach(() => {
 afterEach(() => {
   delete (HTMLElement.prototype as unknown as { animate?: unknown }).animate;
 });
+const spoken = () => document.querySelector("[data-live-spoken]")?.textContent ?? "";
+const liveLine = () => document.querySelector("[data-live-line]")?.textContent ?? "";
 const flippedSlots = () => animateSpy.mock.calls.map(([el]) => (el as HTMLElement).getAttribute("data-slot-id")).filter(Boolean);
 
 describe("live seats (realtime broadcast)", () => {
@@ -353,9 +355,16 @@ describe("live seats (realtime broadcast)", () => {
     });
     expect(screen.queryByRole("button", { name: seat2 })).toBeNull();
     expect(document.querySelector('[data-slot-id="s2"]')?.textContent).toContain("Held");
-    expect(screen.getByText(/Someone just took slot 2/)).toBeTruthy();
-    // The seat flips over (rotateX) once it shows its new state.
+    // Shown under the seats and spoken, since it is the seat the student was on.
+    expect(document.querySelector("[data-live-line]")?.textContent).toMatch(/Someone just took slot 2/);
+    expect(spoken()).toMatch(/Someone just took slot 2/);
+    // The seat flips over (rotateX) once it shows its new state, with transform and opacity only.
     expect(animateSpy).toHaveBeenCalled();
+    for (const [, keyframes] of animateSpy.mock.calls) {
+      for (const k of keyframes as Keyframe[]) {
+        expect(Object.keys(k).filter((p) => !["transform", "opacity", "offset", "easing"].includes(p))).toEqual([]);
+      }
+    }
     // No refetch for the event itself (the debounced confirmation comes later).
     expect(bk.slots.mock.calls.length).toBe(calls);
 
@@ -408,20 +417,24 @@ describe("live seats: missed events and the student's own changes", () => {
     bk.picker.mockResolvedValue({ types: [pickerType()] });
     bk.slots.mockResolvedValue(slotsResult([slot("s1", day(2), 1, "available")]));
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    await screen.findByRole("button", { name: `Hold slot 1 on ${formatSlotDate(day(2))}` });
     await screen.findByText("Live");
-    // The first load, then one refetch for what was broadcast before the subscribe finished.
-    await waitFor(() => expect(bk.slots.mock.calls.length).toBeGreaterThanOrEqual(2));
-    const before = bk.slots.mock.calls.length;
+    // The first subscribe: the first load is not cancelled or repeated.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(bk.slots).toHaveBeenCalledTimes(1);
     act(() => rt().setStatus("paused"));
     expect(screen.getByText("Live updates paused")).toBeTruthy();
+    // Every reconnect fetches what was missed, exactly once.
     act(() => rt().setStatus("live"));
-    await waitFor(() => expect(bk.slots.mock.calls.length).toBe(before + 1));
+    await waitFor(() => expect(bk.slots).toHaveBeenCalledTimes(2));
     act(() => rt().setStatus("paused"));
     act(() => rt().setStatus("live"));
-    await waitFor(() => expect(bk.slots.mock.calls.length).toBe(before + 2));
+    await waitFor(() => expect(bk.slots).toHaveBeenCalledTimes(3));
+    await new Promise((r) => setTimeout(r, 50));
+    expect(bk.slots).toHaveBeenCalledTimes(3);
   });
 
-  it("a classmate's change flips the seat and adds one polite line", async () => {
+  it("a classmate's change flips the seat and shows a line that screen readers are not told about", async () => {
     bk.picker.mockResolvedValue({ types: [pickerType()] });
     bk.slots.mockResolvedValue(slotsResult([slot("s1", day(2), 1, "available"), slot("s2", day(2), 2, "available")]));
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
@@ -432,7 +445,15 @@ describe("live seats: missed events and the student's own changes", () => {
     });
     expect(flippedSlots()).toEqual(["s1"]);
     const line = screen.getByText("Slot 1 taken just now");
-    expect(line.closest('[aria-live="polite"]')).toBeTruthy();
+    expect(line.closest('[aria-live]')).toBeNull();
+    expect(line.closest('[aria-hidden="true"]')).toBeTruthy();
+    expect(spoken()).toBe("");
+    // The last open seat on the date goes: that is spoken.
+    act(() => {
+      rt().emit({ slot_id: "s2", status: "locked", date: day(2) });
+    });
+    expect(spoken()).toBe("No open slots left on this date.");
+    expect(document.querySelector("[data-live-spoken]")?.getAttribute("aria-live")).toBe("polite");
   });
 
   it("the student's own hold never shows the 'someone took it' notice or flips the seat", async () => {
@@ -472,12 +493,21 @@ describe("live seats: missed events and the student's own changes", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Move to another date" }));
     await screen.findByText("Live");
     const target = await screen.findByRole("button", { name: `Move your booking to slot 2 on ${formatSlotDate(day(3))}` });
+    // A classmate first takes the seat the student was on (slot 3): that is spoken.
+    screen.getByRole("button", { name: `Move your booking to slot 3 on ${formatSlotDate(day(3))}` }).focus();
+    act(() => {
+      rt().emit({ slot_id: "s5", status: "locked", date: day(3) });
+    });
+    expect(spoken()).toMatch(/Someone just took slot 3/);
+    animateSpy.mockClear();
     target.focus(); // watching the seat we are about to move to
     // Refetches stay in flight from here on, so what shows is the page's own cache update.
     bk.slots.mockReturnValue(new Promise(() => undefined));
     fireEvent.click(target);
     await waitFor(() => expect(bk.reschedule).toHaveBeenCalledWith(expect.anything(), "b1", "s4"));
     await screen.findByText(/^Moved your Persuasive speech to/);
+    // Reschedule is atomic on the server: no hold is ever taken for a move.
+    expect(bk.lock).not.toHaveBeenCalled();
     // The new seat is ours and the old one is open, before any refetch.
     expect(document.querySelector('[data-slot-id="s4"]')?.textContent).toContain("Yours");
     expect(document.querySelector('[data-slot-id="s1"]')?.textContent).toContain("Open");
@@ -489,6 +519,111 @@ describe("live seats: missed events and the student's own changes", () => {
     expect(screen.queryByText(/Someone just took/)).toBeNull();
     expect(screen.queryByText(/just now|open again/)).toBeNull();
     expect(flippedSlots()).toEqual([]);
+    // The earlier line is gone from the screen and from the spoken region.
+    expect(liveLine()).toBe("");
+    expect(spoken()).toBe("");
+  });
+});
+
+describe("releasing a hold", () => {
+  const expires = () => new Date(serverNow() + 120_000).toISOString();
+  /** A tiny server: the slots answer reflects which seat we hold. */
+  const server = (held: { id: string | null }) => {
+    bk.slots.mockImplementation(async () =>
+      slotsResult([
+        slot("s1", day(2), 1, "available"),
+        held.id === "s2" ? { ...slot("s2", day(2), 2, "locked"), held_by_me: true, lock_expires_at: expires() } : slot("s2", day(2), 2, "available"),
+        slot("s3", day(2), 3, "available"),
+      ]),
+    );
+  };
+  const seat2 = () => `Hold slot 2 on ${formatSlotDate(day(2))}`;
+
+  it("never comes back while the unlock is in flight and classmates' events arrive", async () => {
+    const held = { id: null as string | null };
+    server(held);
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.lock.mockImplementation(async () => {
+      held.id = "s2";
+      return { ok: true, slot_id: "s2", lock_expires_at: expires(), server_now: "" };
+    });
+    let unlocked: (v: unknown) => void = () => undefined;
+    bk.unlock.mockImplementation(() => new Promise((r) => (unlocked = r)));
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    fireEvent.click(await screen.findByRole("button", { name: seat2() }));
+    await screen.findByText("Live");
+    await waitFor(() => expect((screen.getByRole("button", { name: "Confirm booking" }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect(document.querySelector('[data-slot-id="s2"]')?.textContent).toContain("Your hold"));
+
+    fireEvent.click(screen.getByRole("button", { name: "Release hold" }));
+    expect(bk.unlock).toHaveBeenCalledWith(expect.anything(), "s2");
+    // The seat reads open at once.
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(await screen.findByRole("button", { name: seat2() })).toBeTruthy();
+    // The server still says we hold s2 (unlock in flight); a classmate's event and a
+    // reconnect refetch both land meanwhile.
+    act(() => {
+      rt().emit({ slot_id: "s1", status: "locked", date: day(2) });
+    });
+    act(() => rt().setStatus("paused"));
+    const calls = bk.slots.mock.calls.length;
+    act(() => rt().setStatus("live"));
+    await waitFor(() => expect(bk.slots.mock.calls.length).toBeGreaterThan(calls));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm booking" })).toBeNull();
+
+    // The unlock answers and its echo arrives: still no hold, the seat is open.
+    held.id = null;
+    await act(async () => unlocked({ ok: true }));
+    act(() => {
+      rt().emit({ slot_id: "s2", status: "available", date: day(2) });
+    });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.getByRole("button", { name: seat2() })).toBeTruthy();
+    expect(liveLine()).not.toMatch(/Slot 2/);
+
+    // Our echo is spent: a classmate taking the seat right after shows and flips.
+    act(() => {
+      rt().emit({ slot_id: "s2", status: "locked", date: day(2) });
+    });
+    expect(liveLine()).toBe("Slot 2 held just now");
+    expect(flippedSlots()).toContain("s2");
+  });
+
+  it("released while the hold request is in flight: gives the seat back as soon as the hold lands", async () => {
+    const held = { id: null as string | null };
+    server(held);
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    let locked: (v: unknown) => void = () => undefined;
+    bk.lock.mockImplementation(
+      () =>
+        new Promise((r) => {
+          locked = (v) => {
+            held.id = "s2";
+            r(v);
+          };
+        }),
+    );
+    bk.unlock.mockImplementation(async () => {
+      held.id = null;
+      return { ok: true };
+    });
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    fireEvent.click(await screen.findByRole("button", { name: seat2() }));
+    expect(screen.getByText("Holding…")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Release hold" }));
+    expect(bk.unlock).not.toHaveBeenCalled();
+
+    // The server grants the hold after the student let go: it is released at once.
+    await act(async () => locked({ ok: true, slot_id: "s2", lock_expires_at: expires(), server_now: "" }));
+    await waitFor(() => expect(bk.unlock).toHaveBeenCalledWith(expect.anything(), "s2"));
+    await waitFor(() => expect(screen.getByRole("button", { name: seat2() })).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByRole("timer")).toBeNull();
+    expect(screen.queryByText("Holding…")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm booking" })).toBeNull();
   });
 });
 

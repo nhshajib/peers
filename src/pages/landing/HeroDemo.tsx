@@ -36,22 +36,32 @@ export function HeroDemo() {
   const [done, setDone] = useState(reduced);
   const rootRef = useRef<HTMLDivElement>(null);
   const visible = useRef(true);
+  const started = useRef(reduced); // the demo has run (or been played) at least once
   const theme = useResolvedTheme();
 
-  // Start a moment after first paint (the headline is the LCP), unless reduced motion.
-  useEffect(() => {
-    if (reduced) return;
-    const t = setTimeout(() => visible.current && setPlaying(true), 600);
-    return () => clearTimeout(t);
-  }, [reduced]);
-
-  // Pause when scrolled out of view; resume when back (only if it was playing).
+  // Start the first time the hero is on screen (a moment after, so the headline paints
+  // first), also when the page opens scrolled past it and the student scrolls back.
+  // Afterwards: pause when scrolled out of view, resume when back (only if it was playing).
   useEffect(() => {
     const el = rootRef.current;
-    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      if (!reduced) setPlaying(true);
+      return;
+    }
     let wasPlaying = false;
+    let startTimer: ReturnType<typeof setTimeout> | undefined;
     const io = new IntersectionObserver(([e]) => {
       visible.current = e.isIntersecting;
+      if (!started.current) {
+        clearTimeout(startTimer);
+        if (e.isIntersecting)
+          startTimer = setTimeout(() => {
+            if (!visible.current || started.current) return;
+            started.current = true;
+            setPlaying(true);
+          }, 600);
+        return;
+      }
       setPlaying((p) => {
         if (!e.isIntersecting) {
           wasPlaying = p;
@@ -61,8 +71,11 @@ export function HeroDemo() {
       });
     });
     io.observe(el);
-    return () => io.disconnect();
-  }, []);
+    return () => {
+      clearTimeout(startTimer);
+      io.disconnect();
+    };
+  }, [reduced]);
 
   // The timeline.
   useEffect(() => {
@@ -86,6 +99,7 @@ export function HeroDemo() {
   }, [holding, playing]);
 
   const control = () => {
+    started.current = true;
     if (playing) setPlaying(false);
     else if (done) {
       setDone(false);

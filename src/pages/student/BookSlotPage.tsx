@@ -35,6 +35,8 @@ import { bookingError } from "./booking/errors";
  */
 
 const tok = () => ({ studentToken: getStudentToken() });
+/** How long after our own request answers its broadcast still counts as our echo. */
+const OWN_ECHO_MS = 3000;
 
 export default function BookSlotPage() {
   const [params, setParams] = useSearchParams();
@@ -163,42 +165,74 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
   const seatEls = useRef(new Map<string, HTMLElement>());
   /** The seat the student is pointing at or focused on: if a classmate takes it, say so. */
   const watched = useRef<string | null>(null);
-  /** Slots this student just acted on (hold, book, move, cancel): their broadcasts are our own echo. */
+  /**
+   * Slots this student is acting on (hold, release, book, move, cancel): their broadcasts
+   * are our own echo. An entry is open-ended while the request runs, then lasts 3 s after
+   * it answers, and goes as soon as its echo arrives, so a classmate taking the same seat
+   * a moment later still shows.
+   */
   const own = useRef(new Map<string, number>());
-  const markOwn = (...ids: (string | undefined)[]) => ids.forEach((id) => id && own.current.set(id, Date.now()));
+  const markOwn = (...ids: (string | undefined)[]) => ids.forEach((id) => id && own.current.set(id, Number.POSITIVE_INFINITY));
+  const settleOwn = (...ids: (string | undefined)[]) =>
+    ids.forEach((id) => id && own.current.get(id) === Number.POSITIVE_INFINITY && own.current.set(id, Date.now()));
+  const takeOwn = (id: string) => {
+    const at = own.current.get(id);
+    if (at === undefined) return false;
+    own.current.delete(id);
+    return Date.now() - at < OWN_ECHO_MS;
+  };
+  /**
+   * Holds the student released. The server may still report them as held by us for a
+   * moment (the unlock is in flight, or the lock had not answered yet), so the resume
+   * effect must not bring them back. `done` turns true once the unlock has answered.
+   */
+  const released = useRef(new Map<string, { done: boolean }>());
+  const [spoken, setSpoken] = useState("");
+  const tearTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const flips = useRef(new Set<string>());
   const burst = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const lineTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [liveLine, setLiveLine] = useState("");
-  const say = (text: string) => {
+  /**
+   * The line under the seats shows every classmate change on this date. Screen readers
+   * hear only what matters to them (`speak`): the seat they were on was taken, or the
+   * date has no open seats left; the seat labels carry the rest.
+   */
+  const say = (text: string, speak = false) => {
     setLiveLine(text);
+    setSpoken(speak ? text : "");
     clearTimeout(lineTimer.current);
-    lineTimer.current = setTimeout(() => setLiveLine(""), 8000);
+    lineTimer.current = setTimeout(clearLine, 8000);
   };
+  function clearLine() {
+    setLiveLine("");
+    setSpoken("");
+  }
 
   const live = useSlotRealtime(
     channel,
     (e) => {
+      // Our own echo is spent by the first event for that seat, even one that changes nothing here.
+      const echo = takeOwn(e.slot_id);
       const old = qc.getQueryData<SlotsResult>(slotsKey);
       const next = applySlotEvent(old, e);
       if (next === null) refresh();
       else if (next && next !== old) {
         const before = old?.slots.find((x) => x.id === e.slot_id);
-        const ownAt = own.current.get(e.slot_id);
         const mine =
-          hold?.slotId === e.slot_id ||
-          !!before?.held_by_me ||
-          !!before?.booked_by_me ||
-          busy === e.slot_id ||
-          (ownAt !== undefined && Date.now() - ownAt < 15_000);
+          echo || hold?.slotId === e.slot_id || !!before?.held_by_me || !!before?.booked_by_me || busy === e.slot_id;
         qc.setQueryData(slotsKey, next);
         // Our own hold, booking, move or cancel echoing back: no flip, no notice.
         if (!mine) {
           flips.current.add(e.slot_id);
           const s = next.slots.find((x) => x.id === e.slot_id);
           if (s && s.slot_date === selectedDate) {
+            const openBefore = old?.slots.filter((x) => x.slot_date === s.slot_date && x.status === "available").length ?? 0;
+            const openNow = next.slots.filter((x) => x.slot_date === s.slot_date && x.status === "available").length;
             if (watched.current === e.slot_id && e.status !== "available") {
-              say(`Someone just took slot ${s.slot_number}. Pick another open slot.`);
+              say(`Someone just took slot ${s.slot_number}. Pick another open slot.`, true);
+            } else if (openBefore > 0 && openNow === 0 && !day?.mineBooked) {
+              say("No open slots left on this date.", true);
             } else {
               say(`Slot ${s.slot_number} ${e.status === "available" ? "open again" : e.status === "locked" ? "held just now" : "taken just now"}`);
             }
@@ -209,13 +243,20 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       clearTimeout(burst.current);
       burst.current = setTimeout(refresh, 1500);
     },
-    // Each time the channel goes live (first subscribe, every reconnect), fetch what was missed.
-    () => refresh(),
+    // Each time the channel goes live, fetch what was missed. On the first subscribe the
+    // page's own first load usually is that fetch: skip when it landed after we started
+    // listening, and never cancel a load still in flight.
+    ({ first, since }) => {
+      if (!first) return refresh();
+      if ((qc.getQueryState(slotsKey)?.dataUpdatedAt ?? 0) >= since) return;
+      void qc.invalidateQueries({ queryKey: slotsKey }, { cancelRefetch: false });
+    },
   );
   useEffect(
     () => () => {
       clearTimeout(burst.current);
       clearTimeout(lineTimer.current);
+      clearTimeout(tearTimer.current);
     },
     [],
   );
@@ -293,10 +334,23 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     flips.current.clear();
   }, [data]);
 
-  // Resume a hold that survived a reload (the server still has it).
+  // Resume a hold that survived a reload (the server still has it), never one the
+  // student released (the server may report it for a moment longer).
   useEffect(() => {
-    if (hold || !data) return;
-    const mine = data.slots.find((s) => s.held_by_me && s.status === "locked" && s.lock_expires_at && Date.parse(s.lock_expires_at) > serverNow());
+    if (!data) return;
+    released.current.forEach((r, id) => {
+      const s = data.slots.find((x) => x.id === id);
+      if (r.done && !(s?.held_by_me && s.status === "locked")) released.current.delete(id);
+    });
+    if (hold) return;
+    const mine = data.slots.find(
+      (s) =>
+        s.held_by_me &&
+        s.status === "locked" &&
+        !released.current.has(s.id) &&
+        s.lock_expires_at &&
+        Date.parse(s.lock_expires_at) > serverNow(),
+    );
     if (mine) {
       const inDay = data.slots.filter((s) => s.slot_date === mine.slot_date).length;
       setHold({ slotId: mine.id, date: mine.slot_date, slotNumber: mine.slot_number, slotsInDay: inDay, expiresAt: mine.lock_expires_at });
@@ -309,10 +363,14 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
   useEffect(() => {
     if (!hold?.slotId) return;
     const id = hold.slotId;
-    const raf = requestAnimationFrame(() =>
-      requestAnimationFrame(() => seatEls.current.get(id)?.scrollIntoView?.({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" })),
-    );
-    return () => cancelAnimationFrame(raf);
+    let inner = 0;
+    const outer = requestAnimationFrame(() => {
+      inner = requestAnimationFrame(() => seatEls.current.get(id)?.scrollIntoView?.({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" }));
+    });
+    return () => {
+      cancelAnimationFrame(outer);
+      cancelAnimationFrame(inner);
+    };
   }, [hold?.slotId]);
 
   // Booking window opens or closes while the page is open: refresh at that moment (server time).
@@ -355,9 +413,10 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setHoldEnded(false);
     setError(null);
     setHoldError(null);
-    setLiveLine("");
+    clearLine();
     setJustBooked(null);
     setPicked(d.date);
+    released.current.delete(slot.id);
     markOwn(slot.id, hold?.slotId);
     // Optimistic: the sheet rises at once; Confirm unlocks when the server answers.
     const previous = hold;
@@ -366,13 +425,36 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setBusy(slot.id);
     try {
       const r = await studentBooking.lock(tok(), slot.id);
+      if (released.current.has(slot.id)) {
+        // Released while the hold was on its way: give it back now.
+        await unlockReleased(slot.id);
+        return;
+      }
       setHold((h) => (h && h.slotId === slot.id ? { ...h, expiresAt: r.lock_expires_at } : h));
       refresh();
     } catch (e) {
+      if (released.current.has(slot.id)) {
+        released.current.set(slot.id, { done: true });
+        return;
+      }
       setHold(previous && previous.slotId !== slot.id ? previous : null);
       showError(e);
     } finally {
       setBusy(null);
+      settleOwn(slot.id, previous?.slotId);
+    }
+  };
+
+  const unlockReleased = async (id: string) => {
+    markOwn(id);
+    try {
+      await studentBooking.unlock(tok(), id);
+    } catch {
+      /* the hold expires on its own */
+    } finally {
+      settleOwn(id);
+      released.current.set(id, { done: true });
+      refresh();
     }
   };
 
@@ -399,15 +481,21 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setHold(null);
     setHoldError(null);
     requestAnimationFrame(() => datesHeading.current?.focus());
-    if (h?.expiresAt) {
-      markOwn(h.slotId);
-      try {
-        await studentBooking.unlock(tok(), h.slotId);
-      } catch {
-        /* the hold expires on its own */
-      }
-      refresh();
-    }
+    if (!h) return;
+    released.current.set(h.slotId, { done: false });
+    // The seat reads open at once; the server confirms with the unlock and the refetch.
+    qc.setQueryData(slotsKey, (old: SlotsResult | undefined) =>
+      old
+        ? {
+            ...old,
+            slots: old.slots.map((s) =>
+              s.id === h.slotId && s.status === "locked" ? { ...s, status: "available" as const, held_by_me: false, lock_expires_at: null } : s,
+            ),
+          }
+        : old,
+    );
+    // A hold still on its way is given back by holdSlot as soon as the server answers.
+    if (h.expiresAt) await unlockReleased(h.slotId);
   };
 
   const confirm = async () => {
@@ -427,7 +515,8 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       setJustBooked({ id: r.booking.booking_id, moved: false });
       // The stub of the held seat tears off as the ticket appears.
       setTearing(r.booking.slot_id);
-      setTimeout(() => setTearing((t) => (t === r.booking.slot_id ? null : t)), 400);
+      clearTimeout(tearTimer.current);
+      tearTimer.current = setTimeout(() => setTearing((t) => (t === r.booking.slot_id ? null : t)), 400);
       // Show the booking at once; the refetch confirms it.
       qc.setQueryData(slotsKey, (old: typeof data) =>
         old
@@ -448,6 +537,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       } else showError(e, "hold");
     } finally {
       setConfirming(false);
+      settleOwn(hold.slotId);
     }
   };
 
@@ -459,7 +549,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     markOwn(slot.id, from.slot_id);
     setBusy(slot.id);
     setError(null);
-    setLiveLine("");
+    clearLine();
     setJustBooked(null);
     try {
       // No hold first: the server refuses holds at the maximum, and reschedule is atomic.
@@ -497,7 +587,10 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
                 requestAnimationFrame(() => errorRef.current?.focus());
               } else showError(e);
             })
-            .finally(refresh);
+            .finally(() => {
+              settleOwn(from.slot_id, r.booking.slot_id);
+              refresh();
+            });
         },
       });
       requestAnimationFrame(() => bookingHeading.current?.focus());
@@ -505,6 +598,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       showError(e);
     } finally {
       setBusy(null);
+      settleOwn(slot.id, from.slot_id);
     }
   };
 
@@ -532,6 +626,8 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     } catch (e) {
       setCancelTarget(null);
       showError(e);
+    } finally {
+      settleOwn(b.slot_id);
     }
   };
 
@@ -784,8 +880,12 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
                     );
                   })}
                 </ol>
-                <p role="status" aria-live="polite" className={cn("mt-3 min-h-5 text-small", liveLine ? "text-foreground" : "text-transparent")}>
+                {/* Seen by everyone; heard only when it is about the student's seat or a full date. */}
+                <p aria-hidden="true" data-live-line className={cn("mt-3 min-h-5 text-small", liveLine ? "text-foreground" : "text-transparent")}>
                   {liveLine ? <span key={liveLine} className="pf-note-in inline-block">{liveLine}</span> : null}
+                </p>
+                <p role="status" aria-live="polite" data-live-spoken className="sr-only">
+                  {spoken}
                 </p>
                 {day.open.length === 0 && !day.mineBooked && !(hold?.date === day.date && !holdEnded) ? (
                   <FullDay

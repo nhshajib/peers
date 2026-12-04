@@ -84,10 +84,14 @@ async function connect(name: string, onEvent: (e: SlotEvent) => void, onStatus: 
  * Subscribes while `channel` is set; unsubscribes on change and on leave. Events go to
  * `onEvent` (latest closure, no resubscribe). `onLive` runs every time the channel becomes
  * live (the first subscribe and every reconnect): broadcasts sent before that moment were
- * missed, so the caller refetches. Returns the connection status, so the page can fall
+ * missed, so the caller refetches. It gets `first` (the first live of this subscription)
+ * and `since` (when this subscription started, ms epoch), so a first load that landed
+ * after `since` need not be fetched again. Returns the connection status, so the page can fall
  * back to polling and say "Live updates paused".
  */
-export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) => void, onLive?: () => void): LiveStatus {
+export type LiveInfo = { first: boolean; since: number };
+
+export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) => void, onLive?: (info: LiveInfo) => void): LiveStatus {
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const cb = useRef(onEvent);
   cb.current = onEvent;
@@ -97,6 +101,8 @@ export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) 
     if (!channel) return;
     let cancelled = false;
     let off: Off = () => undefined;
+    let first = true;
+    const since = Date.now();
     setStatus("connecting");
     // A connection that never answers counts as paused after 8 s (polling takes over).
     const timer = setTimeout(() => !cancelled && setStatus((s) => (s === "connecting" ? "paused" : s)), 8000);
@@ -106,7 +112,10 @@ export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) 
       (s) => {
         if (cancelled) return;
         setStatus(s);
-        if (s === "live") liveCb.current?.();
+        if (s === "live") {
+          liveCb.current?.({ first, since });
+          first = false;
+        }
       },
     )
       .then((o) => {

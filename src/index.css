@@ -310,10 +310,16 @@
 /* Held by someone: a dot screen (temporary, it may free up). */
 .pf-dots { background-image: radial-gradient(hsl(var(--input) / 0.5) 1px, transparent 1.5px); background-size: 6px 6px; }
 
-/* A tapped seat lifts (the wrapper carries the shadow, which follows the notched shape). */
-.pf-seat-wrap { transition: transform var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out); }
-.pf-seat-wrap[data-lift] { transform: translate3d(0, -2px, 0); filter: drop-shadow(0 6px 10px hsl(40 6% 10% / 0.18)); }
-:root[data-theme="dark"] .pf-seat-wrap[data-lift] { filter: drop-shadow(0 6px 12px hsl(0 0% 0% / 0.55)); }
+/* A tapped seat lifts. The shadow is a pre-painted layer under the seat that only fades in
+   (opacity and transform are compositor-only; no filter repaint per frame). */
+.pf-seat-wrap { position: relative; isolation: isolate; transition: transform var(--dur-2) var(--ease-out); }
+.pf-seat-wrap::after {
+  content: ""; position: absolute; z-index: -1; inset: 10px 8px 0; border-radius: 10px; pointer-events: none;
+  box-shadow: 0 8px 16px hsl(40 6% 10% / 0.2); opacity: 0; transition: opacity var(--dur-2) var(--ease-out);
+}
+:root[data-theme="dark"] .pf-seat-wrap::after { box-shadow: 0 8px 18px hsl(0 0% 0% / 0.6); }
+.pf-seat-wrap[data-lift] { transform: translate3d(0, -2px, 0); }
+.pf-seat-wrap[data-lift]::after { opacity: 1; }
 
 /* Confirm: the stub of the held seat tears off as the ticket appears. */
 @keyframes pf-tear { to { opacity: 0; transform: translate3d(4px, 14px, 0) rotate(5deg); } }
@@ -328,6 +334,7 @@
 @media (prefers-reduced-motion: reduce) {
   .js-reveal [data-reveal] { opacity: 1; transform: none; }
   .pf-live-dot { animation: none; }
+  .pf-seat-wrap, .pf-seat-wrap::after { transition: none; }
   .pf-seat-wrap[data-lift] { transform: none; }
   .pf-tear { animation: pf-fade-out var(--dur-2) linear both !important; }
 }

@@ -343,7 +343,7 @@ export function ClassDayPreview({ play, className }: { play: boolean; className?
           <div className="px-3 py-2.5">
             <p className="text-caption text-ink-2">Submit code</p>
             <p className="mono text-[20px] font-semibold leading-7 sm:text-[24px]">5ZBS7V</p>
-            <p className="text-[11px] text-primary sm:text-caption">Closes 11:00 AM</p>
+            <p className="text-[11px] font-medium text-foreground sm:text-caption">Closes 11:00 AM</p>
           </div>
           <div className="px-3 py-2.5">
             <p className="text-caption text-ink-2">Rated</p>
