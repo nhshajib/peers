@@ -28,6 +28,7 @@ vi.mock("@/lib/api/student", () => ({ studentBooking: bk, studentApi: {}, studen
 import BookSlotPage from "../student/BookSlotPage";
 import { HoldCard } from "../student/booking/HoldCard";
 import { formatClock, holdAnnouncement, holdStage } from "../student/booking/hold";
+import { applySlotEvent, connectSupabase, isSlotEvent, slotChannel } from "../student/booking/realtime";
 
 const TYPE = "pers";
 const day = (offset: number) => {
@@ -194,7 +195,7 @@ describe("hold countdown", () => {
 });
 
 describe("booking page", () => {
-  it("holds the first open slot of a day, then confirms and shows the confirmation code", async () => {
+  it("holds the seat the student taps, then confirms and shows the ticket with the confirmation code", async () => {
     bk.picker.mockResolvedValue({ types: [pickerType()] });
     const booked = { ...booking, slot_id: "s2", slot_date: day(2), slot_number: 2 };
     bk.slots.mockImplementation(async () =>
@@ -205,9 +206,13 @@ describe("booking page", () => {
     bk.lock.mockImplementation(async () => ({ ok: true, slot_id: "s2", lock_expires_at: new Date(serverNow() + 120_000).toISOString(), server_now: "" }));
     bk.book.mockResolvedValue({ ok: true, booking: booked, booking_id: "b1" });
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
-    fireEvent.click(await screen.findByRole("button", { name: /^Hold a slot on/ }));
+    // Slot 1 on that day is taken, so it is not a button; slot 2 is.
+    expect(await screen.findByRole("button", { name: `Hold slot 2 on ${formatSlotDate(day(2))}` })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: `Hold slot 1 on ${formatSlotDate(day(2))}` })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: `Hold slot 2 on ${formatSlotDate(day(2))}` }));
     expect(bk.lock).toHaveBeenCalledWith(expect.anything(), "s2");
-    // Full day offers the waitlist instead.
+    // A full day in the date strip offers the waitlist instead of seats.
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(`^${formatSlotDate(day(3))} Full`) }));
     expect(screen.getByRole("button", { name: /^Join the waitlist for/ })).toBeTruthy();
     const confirm = await screen.findByRole("button", { name: "Confirm booking" });
     await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(false));
@@ -229,9 +234,9 @@ describe("booking page", () => {
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: `/dashboard/book-slot?type=${TYPE}` });
     expect(await screen.findByRole("heading", { name: "Your booking" })).toBeTruthy();
     // A booked student is not offered holds.
-    expect(screen.queryByRole("button", { name: /^Hold a slot on/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /^Hold slot \d+ on/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Move to another date" }));
-    fireEvent.click(await screen.findByRole("button", { name: /^Move your booking to/ }));
+    fireEvent.click(await screen.findByRole("button", { name: `Move your booking to slot 1 on ${formatSlotDate(day(4))}` }));
     await waitFor(() => expect(bk.reschedule).toHaveBeenCalledWith(expect.anything(), "b1", "s4"));
     expect(bk.lock).not.toHaveBeenCalled();
     expect(await screen.findByText(/^Moved your Persuasive speech to/)).toBeTruthy();
@@ -270,7 +275,7 @@ describe("booking page", () => {
     bk.slots.mockResolvedValue(slotsResult([slot("s2", day(2), 1, "available")]));
     bk.lock.mockResolvedValue({ ok: true, slot_id: "s2", lock_expires_at: new Date(serverNow() + 120_000).toISOString(), server_now: "" });
     const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
-    fireEvent.click(await screen.findByRole("button", { name: /^Hold a slot on/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Hold slot \d+ on/ }));
     await waitFor(() => expect((screen.getByRole("button", { name: "Confirm booking" }) as HTMLButtonElement).disabled).toBe(false));
     unmount();
     expect(bk.unlockAll).toHaveBeenCalledTimes(1);
@@ -282,7 +287,7 @@ describe("booking page", () => {
     bk.slots.mockResolvedValue(slotsResult([slot("s2", day(2), 1, "available")]));
     bk.lock.mockReturnValue(new Promise(() => undefined)); // never answers before the student leaves
     const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
-    fireEvent.click(await screen.findByRole("button", { name: /^Hold a slot on/ }));
+    fireEvent.click(await screen.findByRole("button", { name: /^Hold slot \d+ on/ }));
     expect(bk.lock).toHaveBeenCalledTimes(1);
     unmount();
     expect(bk.unlockAll).toHaveBeenCalledWith(expect.objectContaining({ keepalive: true }));
@@ -292,7 +297,7 @@ describe("booking page", () => {
     bk.picker.mockResolvedValue({ types: [pickerType()] });
     bk.slots.mockResolvedValue(slotsResult([slot("s2", day(2), 1, "available")]));
     const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
-    await screen.findByRole("button", { name: /^Hold a slot on/ });
+    await screen.findByRole("button", { name: /^Hold slot \d+ on/ });
     unmount();
     expect(bk.unlockAll).not.toHaveBeenCalled();
   });
@@ -308,5 +313,130 @@ describe("booking page", () => {
     expect(await screen.findByText(new RegExp(`You are on the waitlist for ${formatSlotDate(day(2))}, number 1`))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `Leave the waitlist for ${formatSlotDate(day(2))}` }));
     await waitFor(() => expect(bk.leaveWaitlist).toHaveBeenCalledWith(expect.anything(), "w1"));
+  });
+});
+
+type DevRT = { channels: () => string[]; emit: (p: unknown, c?: string) => number; setStatus: (s: string) => void };
+const rt = () => (window as unknown as { __pfRealtime: DevRT }).__pfRealtime;
+
+describe("live seats (realtime broadcast)", () => {
+  it("subscribes to the section channel and flips a seat when a classmate holds it, without a reload", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s1", day(2), 1, "available"), slot("s2", day(2), 2, "available")]));
+    const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    const seat2 = `Hold slot 2 on ${formatSlotDate(day(2))}`;
+    await screen.findByRole("button", { name: seat2 });
+    await waitFor(() => expect(rt().channels()).toEqual(["section:sec-4:pers"]));
+    expect(await screen.findByText("Live")).toBeTruthy();
+    const calls = bk.slots.mock.calls.length;
+
+    // The student is looking at slot 2 when someone else holds it.
+    screen.getByRole("button", { name: seat2 }).focus();
+    act(() => {
+      rt().emit({ slot_id: "s2", status: "locked", date: day(2) });
+    });
+    expect(screen.queryByRole("button", { name: seat2 })).toBeNull();
+    expect(screen.getByText("Held")).toBeTruthy();
+    expect(screen.getByText(/Someone just took slot 2/)).toBeTruthy();
+    // No refetch for the event itself (the debounced confirmation comes later).
+    expect(bk.slots.mock.calls.length).toBe(calls);
+
+    // Booked by them: the seat reads Taken.
+    act(() => {
+      rt().emit({ slot_id: "s2", status: "booked", date: day(2) });
+    });
+    expect(screen.getByText("Taken")).toBeTruthy();
+
+    // After a burst, one full refetch confirms the picture.
+    await waitFor(() => expect(bk.slots.mock.calls.length).toBeGreaterThan(calls), { timeout: 2500 });
+
+    unmount();
+    expect(rt().channels()).toEqual([]);
+  });
+
+  it("says live updates are paused when the connection drops (polling takes over)", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s1", day(2), 1, "available")]));
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    await screen.findByText("Live");
+    act(() => rt().setStatus("paused"));
+    expect(screen.getByText("Live updates paused")).toBeTruthy();
+  });
+
+  it("ignores events for other channels", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s1", day(2), 1, "available")]));
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    const seat = `Hold slot 1 on ${formatSlotDate(day(2))}`;
+    await screen.findByRole("button", { name: seat });
+    await screen.findByText("Live");
+    act(() => {
+      rt().emit({ slot_id: "s1", status: "locked", date: day(2) }, "section:other:pers");
+    });
+    expect(screen.getByRole("button", { name: seat })).toBeTruthy();
+  });
+
+  it("shows waitlist counts on full dates in the strip", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue({ ...slotsResult([slot("s1", day(2), 1, "booked"), slot("s2", day(3), 1, "available")]), waitlist_counts: { [day(2)]: 2 } });
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    expect(await screen.findByText("Full, 2 on the waitlist")).toBeTruthy();
+    expect(screen.getByText("1 left")).toBeTruthy();
+  });
+});
+
+describe("realtime helpers", () => {
+  it("applies an event to the cached slots and clears my flags when they no longer apply", () => {
+    const base = slotsResult([{ ...slot("a", day(2), 1, "locked"), held_by_me: true, lock_expires_at: "x" } as never, slot("b", day(2), 2, "available")]);
+    const expired = applySlotEvent(base as never, { slot_id: "a", status: "available", date: day(2) });
+    expect(expired?.slots[0]).toMatchObject({ status: "available", held_by_me: false, lock_expires_at: null });
+    expect(applySlotEvent(base as never, { slot_id: "b", status: "available", date: day(2) })).toBe(base);
+    expect(applySlotEvent(base as never, { slot_id: "zz", status: "booked", date: day(2) })).toBeNull();
+    expect(isSlotEvent({ slot_id: "a", status: "locked", date: "2026-12-09" })).toBe(true);
+    expect(isSlotEvent({ slot_id: "a", status: "deleted", date: "2026-12-09" })).toBe(false);
+    expect(slotChannel("sec", "type")).toBe("section:sec:type");
+  });
+
+  it("subscribes through Supabase Realtime broadcast and maps the channel status", async () => {
+    const handlers: Record<string, (m: { payload: unknown }) => void> = {};
+    let statusCb: (s: string) => void = () => undefined;
+    const channel = {
+      on: vi.fn((_t: string, f: { event: string }, cb: (m: { payload: unknown }) => void) => {
+        handlers[f.event] = cb;
+        return channel;
+      }),
+      subscribe: vi.fn((cb: (s: string) => void) => {
+        statusCb = cb;
+        return channel;
+      }),
+    };
+    const removeChannel = vi.fn();
+    const ctor = vi.fn();
+    vi.doMock("@supabase/supabase-js", () => ({
+      RealtimeClient: class {
+        constructor(url: string, opts: unknown) {
+          ctor(url, opts);
+        }
+        channel = vi.fn(() => channel);
+        removeChannel = removeChannel;
+      },
+    }));
+    const events: unknown[] = [];
+    const statuses: string[] = [];
+    const off = await connectSupabase("section:s:t", (e) => events.push(e), (s) => statuses.push(s), { url: "https://x.supabase.co", key: "anon" });
+    expect(ctor).toHaveBeenCalledWith("wss://x.supabase.co/realtime/v1", { params: { apikey: "anon" } });
+    expect(channel.on).toHaveBeenCalledWith("broadcast", { event: "slot" }, expect.any(Function));
+    statusCb("SUBSCRIBED");
+    handlers.slot({ payload: { slot_id: "a", status: "booked", date: "2026-12-09" } });
+    handlers.slot({ payload: { nope: true } });
+    statusCb("CHANNEL_ERROR");
+    expect(statuses).toEqual(["live", "paused"]);
+    expect(events).toEqual([{ slot_id: "a", status: "booked", date: "2026-12-09" }]);
+    off();
+    expect(removeChannel).toHaveBeenCalledWith(channel);
+
+    const none: string[] = [];
+    await connectSupabase("c", () => undefined, (s) => none.push(s), {});
+    expect(none).toEqual(["paused"]);
   });
 });

@@ -113,6 +113,8 @@ export type SlotsResult = {
   slots: Slot[];
   my_bookings: Booking[];
   makeup_remaining: MakeupRemaining[];
+  /** People waiting per date ("YYYY-MM-DD" -> count). Older servers leave it out. */
+  waitlist_counts?: Record<string, number>;
 };
 
 /** book / book_makeup. `confirmation_code` is also returned at the top level. */
