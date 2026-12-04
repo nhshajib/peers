@@ -27,6 +27,7 @@ const loaders = {
   emailVerified: () => import("@/pages/EmailVerifiedPage"),
   accountDeleted: () => import("@/pages/AccountDeletedPage"),
   privacy: () => import("@/pages/PrivacyPolicy"),
+  terms: () => import("@/pages/TermsPage"),
   vault: () => import("@/pages/AdminVaultPage"),
   notFound: () => import("@/pages/NotFound"),
 } as const;
@@ -70,6 +71,8 @@ export function routeKeyForPath(path: string): RouteKey | null {
     [/^\/instructor\/profile$/, "instructorProfile"],
     [/^\/instructor\/legal$/, "legal"],
     [/^\/privacy$/, "privacy"],
+    [/^\/terms$/, "terms"],
+    [/^\/instructor\/reset-password$/, "resetPassword"],
   ];
   return table.find(([re]) => re.test(p))?.[1] ?? null;
 }

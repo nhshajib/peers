@@ -165,6 +165,8 @@ const paths = {
   ),
   menu: <path d="M4 7h16M4 12h16M4 17h16" />,
   close: <path d="M6 6l12 12M18 6 6 18" />,
+  logout: <path d="M14 4.5h3.5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H14M10 16l-4-4 4-4M6 12h9.5" />,
+  "arrow-right": <path d="M5 12h14M13 6l6 6-6 6" />,
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -8,7 +8,10 @@ import "./index.css";
 import App from "./App";
 import { clearLegacyDeviceData } from "@/lib/legacyCleanup";
 import { initTheme } from "@/lib/theme";
+import { redirectAuthLink } from "@/lib/authLinkRedirect";
 
+// Invite and recovery emails land on the site root; send them to the set-password page.
+redirectAuthLink();
 clearLegacyDeviceData();
 initTheme();
 

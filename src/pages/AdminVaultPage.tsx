@@ -1,3 +1,14 @@
+import { ComingNext } from "@/pages/instructor/ComingNext";
+
 export default function AdminVaultPage() {
-  return <main className="p-6"><h1 className="text-xl font-semibold">AdminVaultPage</h1></main>;
+  return (
+    <ComingNext
+      title="Key vault"
+      lead="Site administrator tools."
+      will={[
+        "Invite instructors and remove their access",
+        "Manage the shared AI keys behind coaching insights, with a fresh password check"
+      ]}
+    />
+  );
 }

@@ -32,6 +32,7 @@ const ResetPasswordPage = lazy(() => load("resetPassword"));
 const EmailVerifiedPage = lazy(() => load("emailVerified"));
 const AccountDeletedPage = lazy(() => load("accountDeleted"));
 const PrivacyPolicy = lazy(() => load("privacy"));
+const TermsPage = lazy(() => load("terms"));
 const AdminVaultPage = lazy(() => load("vault"));
 const NotFound = lazy(() => load("notFound"));
 // Dev-only component gallery; the branch is dropped from production builds.
@@ -76,6 +77,7 @@ export default function App() {
               </Route>
 
               <Route path="/privacy" element={<PrivacyPolicy />} />
+              <Route path="/terms" element={<TermsPage />} />
               {UiGallery ? <Route path="/__ui" element={<UiGallery />} /> : null}
 
               {/* Legacy paths: redirects only */}
@@ -83,6 +85,7 @@ export default function App() {
               <Route path="/view-feedback" element={<Navigate to="/dashboard/feedback" replace />} />
               <Route path="/login" element={<Navigate to="/signin" replace />} />
               <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+              <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
               <Route path="/instructor/locked-students" element={<Navigate to="/instructor/students" replace />} />
 
               <Route path="*" element={<NotFound />} />
