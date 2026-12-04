@@ -1,4 +1,19 @@
+import { useSyncExternalStore } from "react";
+
 export type ThemePref = "light" | "dark" | "system";
+
+/** The theme in effect right now ("light" or "dark"), following `data-theme` on <html>. */
+export function useResolvedTheme(): "light" | "dark" {
+  return useSyncExternalStore(
+    (cb) => {
+      const mo = new MutationObserver(cb);
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+      return () => mo.disconnect();
+    },
+    () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light"),
+    () => "light",
+  );
+}
 const KEY = "pf-theme";
 const media = () => window.matchMedia("(prefers-color-scheme: dark)");
 

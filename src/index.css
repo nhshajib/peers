@@ -223,3 +223,74 @@
   }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
+
+/* ---------- Redesign: motion primitives (120/200/280 ms, one ease-out curve) ---------- */
+
+@keyframes pf-rise-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
+@keyframes pf-step-in { from { opacity: 0; transform: translate3d(24px, 0, 0); } }
+@keyframes pf-step-in-back { from { opacity: 0; transform: translate3d(-24px, 0, 0); } }
+@keyframes pf-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pf-seat-flip { 0% { transform: scale(0.9); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
+@keyframes pf-ticket-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); } }
+@keyframes pf-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+/* Stagger: children of .pf-stagger rise in one after another (set --i on each child). */
+.pf-stagger > * { animation: pf-rise-in var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+.pf-step-in { animation: pf-step-in var(--dur-3) var(--ease-out) both; }
+.pf-step-in-back { animation: pf-step-in-back var(--dur-3) var(--ease-out) both; }
+.pf-pop { animation: pf-pop var(--dur-2) var(--ease-out) both; }
+.pf-seat-flip { animation: pf-seat-flip var(--dur-3) var(--ease-out) both; }
+.pf-ticket-in { animation: pf-ticket-in var(--dur-3) var(--ease-out) both; }
+@keyframes pf-seg { from { opacity: 0.12; } }
+.pf-seg { animation: pf-seg var(--dur-3) var(--ease-out) both; }
+/* The one looping motion: a live-connection dot. */
+.pf-live-dot { animation: pf-live 2.4s ease-in-out infinite; }
+
+/* Scroll reveal: [data-reveal] starts hidden only once JS has marked the page (no flash without JS). */
+.js-reveal [data-reveal] { opacity: 0; transform: translate3d(0, 16px, 0); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+.js-reveal [data-reveal][data-shown] { opacity: 1; transform: none; }
+
+/* The ticket: a perforated stub edge (the product's one signature detail).
+   Two notches cut into the sides (circles in the surrounding colour, clipped by the
+   ticket) and a dashed tear line between them. */
+.pf-ticket { --notch: 10px; position: relative; overflow: hidden; }
+.pf-ticket-perf {
+  position: relative;
+  height: 0;
+  border-top: 2px dashed hsl(var(--input) / 0.55);
+  margin-inline: calc(var(--notch) + 8px);
+}
+.pf-ticket-perf::before, .pf-ticket-perf::after {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--notch) - 1px);
+  width: calc(var(--notch) * 2);
+  height: calc(var(--notch) * 2);
+  border-radius: 9999px;
+  border: 1px solid hsl(var(--border));
+  background: var(--pf-notch-bg, hsl(var(--background)));
+}
+.pf-ticket-perf::before { left: calc(-2 * var(--notch) - 8px - 1px); }
+.pf-ticket-perf::after { right: calc(-2 * var(--notch) - 8px - 1px); }
+
+/* The deep-ink band behind the landing hero and the sign-in brand panel. In the dark
+   theme it steps up one surface so it still reads as a band. */
+.bg-band { background-color: hsl(36 9% 9%); }
+:root[data-theme="dark"] .bg-band { background-color: hsl(45 7.7% 10.6%); }
+
+/* Seat held by someone else: hatched, so it reads without colour. */
+.pf-hatch { background-image: repeating-linear-gradient(135deg, hsl(var(--border)) 0 2px, transparent 2px 7px); }
+
+/* Wrong PIN: a short horizontal shake (WAAPI also respects reduced motion). */
+@keyframes pf-shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
+.pf-shake { animation: pf-shake 360ms var(--ease-out) both; }
+
+/* Horizontal strip that scrolls without a visible bar on touch, keeps focus visible. */
+.pf-strip { scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+.pf-strip::-webkit-scrollbar { display: none; }
+.pf-strip > * { scroll-snap-align: start; }
+
+@media (prefers-reduced-motion: reduce) {
+  .js-reveal [data-reveal] { opacity: 1; transform: none; }
+  .pf-live-dot { animation: none; }
+}
