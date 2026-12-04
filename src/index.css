@@ -258,9 +258,6 @@
 /* The one looping motion: a live-connection dot. */
 .pf-live-dot { animation: pf-live 2.4s ease-in-out infinite; }
 
-/* Scroll reveal: [data-reveal] starts hidden only once JS has marked the page (no flash without JS). */
-.js-reveal [data-reveal] { opacity: 0; transform: translate3d(0, 16px, 0); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
-.js-reveal [data-reveal][data-shown] { opacity: 1; transform: none; }
 
 /* The confirmation ticket: a perforated stub edge. Two notches cut into the sides
    (circles in the surrounding colour) and a dashed tear line between them. */
@@ -284,14 +281,17 @@
 .pf-ticket-perf::before { left: calc(-2 * var(--notch) - 8px - 1px); }
 .pf-ticket-perf::after { right: calc(-2 * var(--notch) - 8px - 1px); }
 
-/* The deep-ink band (landing hero, sign-in brand panel, dashboard hero). The same ink in
+/* The deep-ink band (home hero, dashboard hero). The same ink in
    both themes; in the dark theme it steps up one surface so it still reads as a band. */
 .bg-band { background-color: hsl(36 9% 9%); }
 :root[data-theme="dark"] .bg-band { background-color: hsl(45 7.7% 10.6%); }
 
-/* Landing previews on the ink band in the dark theme: one surface step up, so the cards
-   still separate from the band without glows. */
-.pf-preview[data-theme="dark"] .pf-surface { background-color: hsl(45 7% 15%); border-color: hsl(40 6% 25%); }
+/* The home hero's product moment on the ink band in the dark theme: one surface step up,
+   so the cards still separate from the band without glows. The ticket's shadow follows
+   its notched shape (a filter on the wrapper of the masked stub). */
+.pf-moment[data-theme="dark"] .pf-surface { background-color: hsl(45 7% 15%); border-color: hsl(40 6% 25%); }
+.pf-ticket-shadow { filter: drop-shadow(0 6px 12px hsl(40 6% 10% / 0.14)); }
+.pf-moment[data-theme="dark"] .pf-ticket-shadow { filter: drop-shadow(0 6px 14px hsl(0 0% 0% / 0.55)); }
 
 /* ---------- Seats: slots drawn as ticket stubs ----------
    Two notches cut into the sides at the tear line (mask), a dashed perforation, the stub
@@ -332,7 +332,6 @@
 .pf-strip > * { scroll-snap-align: start; }
 
 @media (prefers-reduced-motion: reduce) {
-  .js-reveal [data-reveal] { opacity: 1; transform: none; }
   .pf-live-dot { animation: none; }
   .pf-seat-wrap, .pf-seat-wrap::after { transition: none; }
   .pf-seat-wrap[data-lift] { transform: none; }

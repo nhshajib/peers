@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
 import { load } from "@/lib/routes";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { queryClient } from "@/lib/queryClient";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -9,7 +9,6 @@ import { PageLoader } from "@/components/PageLoader";
 
 // Every page is lazy-loaded; route-level splitting is the only code split.
 const Landing = lazy(() => load("landing"));
-const SignIn = lazy(() => load("signin"));
 const StudentLayout = lazy(() => load("studentLayout"));
 const DashboardHome = lazy(() => load("studentHome"));
 const SubmitFeedback = lazy(() => load("submitFeedback"));
@@ -37,6 +36,12 @@ const NotFound = lazy(() => load("notFound"));
 // Dev-only component gallery; the branch is dropped from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
 
+/** `/signin` (and the old `/login`) go to `/`, keeping `state.from` and `state.reason` for after sign-in. */
+export function ToHome() {
+  const { state, search } = useLocation();
+  return <Navigate to={{ pathname: "/", search }} replace state={state} />;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
@@ -46,7 +51,8 @@ export default function App() {
           <Suspense fallback={<PageLoader />}>
             <Routes>
               <Route path="/" element={<Landing />} />
-              <Route path="/signin" element={<SignIn />} />
+              {/* Student sign-in lives on the home page now. */}
+              <Route path="/signin" element={<ToHome />} />
 
               <Route path="/dashboard" element={<StudentLayout />}>
                 <Route index element={<DashboardHome />} />
@@ -81,7 +87,7 @@ export default function App() {
               {/* Legacy paths: redirects only */}
               <Route path="/submit-feedback" element={<Navigate to="/dashboard/submit-feedback" replace />} />
               <Route path="/view-feedback" element={<Navigate to="/dashboard/feedback" replace />} />
-              <Route path="/login" element={<Navigate to="/signin" replace />} />
+              <Route path="/login" element={<ToHome />} />
               <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
               <Route path="/instructor/locked-students" element={<Navigate to="/instructor/students" replace />} />
 

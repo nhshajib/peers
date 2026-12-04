@@ -17,8 +17,8 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/student", () => ({ studentAuth: auth, studentApi: {}, studentBooking: {} }));
 
-import SignIn from "../SignIn";
-import { signInError } from "../signInErrors";
+import { SignInCard as SignIn } from "../home/SignInCard";
+import { signInError } from "../home/signInErrors";
 
 const SECTION = { id: "sec-4", name: "Section 004" };
 const MAYA = { id: "maya", display_name: "Maya Okafor", is_claimed: true };
@@ -54,7 +54,7 @@ describe("sign-in wizard", () => {
     startAtPin(MAYA);
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     expect(await screen.findByRole("heading", { name: "Enter your PIN" })).toBeTruthy();
     // The step is named for screen readers, not only numbered.
     expect(screen.getByText(/Step 3 of 3/).textContent).toBe("Step 3 of 3, PIN");
@@ -72,7 +72,7 @@ describe("sign-in wizard", () => {
   it("walks section, name and PIN, then stores the session and goes to the dashboard", async () => {
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(await screen.findByRole("heading", { name: "Find your name" })).toBeTruthy();
     const nameField = screen.getByLabelText("Your name") as HTMLInputElement;
@@ -95,11 +95,25 @@ describe("sign-in wizard", () => {
     expect(getStudentSession()?.student.display_name).toBe("Maya Okafor");
   });
 
+  it("opens the name-fix request from the name step (its code loads on demand) and confirms it was sent", async () => {
+    auth.submitNameCorrection.mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    renderPage(<SignIn />, { path: "/", route: "/" });
+    await user.click(await screen.findByRole("button", { name: "Continue" }));
+    await user.type(await screen.findByLabelText("Your name"), "Mia Okafo");
+    await user.click(screen.getByRole("button", { name: "Tell your instructor" }));
+    expect(await screen.findByRole("dialog", { name: "Ask for a name fix" })).toBeTruthy();
+    expect((screen.getByLabelText("First name") as HTMLInputElement).value).toBe("Mia");
+    await user.click(screen.getByRole("button", { name: "Send request" }));
+    expect(await screen.findByText(/Request sent/)).toBeTruthy();
+    expect(auth.submitNameCorrection).toHaveBeenCalledWith(expect.objectContaining({ section_id: "sec-4", requested_first: "Mia", requested_last: "Okafo" }));
+  });
+
   it("shows tries left on a wrong PIN, clears the PIN, and drops the error on the next keystroke", async () => {
     startAtPin(MAYA);
     auth.login.mockRejectedValue(new ApiError(401, "invalid_credentials", "", { attempts_left: 3 }));
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "1111");
     const alert = await screen.findByText(/3 tries left before your account locks for 24 hours/);
     expect(alert.closest("[role=alert]")).toBeTruthy();
@@ -117,7 +131,7 @@ describe("sign-in wizard", () => {
     auth.login.mockRejectedValue(new ApiError(423, "locked", "", { locked_until: until }));
     auth.requestPinReset.mockResolvedValue({ ok: true });
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "1111");
     expect(await screen.findByText(/Your account is locked until .* after 5 wrong PINs/)).toBeTruthy();
     expect(pin().disabled).toBe(true);
@@ -131,7 +145,7 @@ describe("sign-in wizard", () => {
     auth.login.mockRejectedValueOnce(new ApiError(429, "ip_throttled", ""));
     auth.login.mockRejectedValueOnce(new ApiError(423, "sign_in_disabled", ""));
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "4827");
     expect(await screen.findByText(/Too many sign-in attempts from this network/)).toBeTruthy();
     expect(pin().getAttribute("aria-invalid")).toBeNull();
@@ -146,7 +160,7 @@ describe("sign-in wizard", () => {
       .mockRejectedValueOnce(new ApiError(403, "claim_code_invalid", ""))
       .mockResolvedValueOnce(ok);
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    renderPage(<SignIn />, { path: "/", route: "/" });
     expect(await screen.findByRole("heading", { name: "Choose a PIN" })).toBeTruthy();
 
     await user.type(pin(), "5831");
@@ -175,7 +189,7 @@ describe("sign-in wizard", () => {
     startAtPin(MAYA);
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderPage(<SignIn />, { path: "/signin", route: "/signin", state: { reason: "session_expired", from: "/dashboard/book-slot" } });
+    renderPage(<SignIn />, { path: "/", route: "/", state: { reason: "session_expired", from: "/dashboard/book-slot" } });
     expect(await screen.findByText(/Your session ended/)).toBeTruthy();
     await user.type(await screen.findByLabelText("4-digit PIN"), "4827");
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/dashboard/book-slot"));
