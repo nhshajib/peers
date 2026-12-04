@@ -48,7 +48,7 @@ type Phase = "checking" | "ready" | "invalid" | "done";
  * this page waits for it (PASSWORD_RECOVERY or SIGNED_IN, or a session already stored),
  * then calls `updateUser({ password })` and opens the dashboard.
  */
-export default function ResetPasswordPage({ arrival }: { arrival?: "invite" | "recovery" }) {
+export default function ResetPasswordPage({ arrival }: { arrival?: "invite" | "recovery" } = {}) {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>(arrivedWith.error ? "invalid" : "checking");
   const [email, setEmail] = useState<string | null>(null);

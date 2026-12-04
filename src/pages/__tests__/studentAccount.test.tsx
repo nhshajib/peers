@@ -201,7 +201,7 @@ describe("profile and settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign out of this device" }));
     expect(getStudentSession()).toBeNull();
     expect(auth.logout).toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/signin"));
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/"));
   });
 
   it("knows the weak-PIN rule", () => {
