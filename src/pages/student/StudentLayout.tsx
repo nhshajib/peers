@@ -155,8 +155,12 @@ export default function StudentLayout() {
             <span
               aria-hidden="true"
               data-testid="tab-indicator"
-              className="pointer-events-none absolute -top-px left-0 h-0.5 w-1/5 transition-[transform,opacity] duration-2 ease-out"
-              style={{ transform: `translate3d(${Math.max(current, 0) * 100}%, 0, 0)`, opacity: current < 0 ? 0 : 1 }}
+              className="pointer-events-none absolute -top-px left-0 h-0.5 transition-[transform,opacity] duration-2 ease-out"
+              style={{
+                width: `${100 / items.length}%`,
+                transform: `translate3d(${Math.max(current, 0) * 100}%, 0, 0)`,
+                opacity: current < 0 ? 0 : 1,
+              }}
             >
               <span className="mx-[22%] block h-full bg-foreground" />
             </span>
