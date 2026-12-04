@@ -125,7 +125,7 @@ input[type="checkbox"]{width:18px;height:18px;margin:0;accent-color:hsl(var(--fo
 .avatar span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:hsl(var(--paper-2));border:1px solid hsl(var(--border));font-size:13px;font-weight:600}
 
 .tabbar{position:fixed;z-index:30;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:430px;
-  display:grid;grid-template-columns:repeat(5,1fr);background:hsl(var(--card));border-top:1px solid hsl(var(--border));
+  display:grid;grid-template-columns:repeat(4,1fr);background:hsl(var(--card));border-top:1px solid hsl(var(--border));
   padding:0 0 env(safe-area-inset-bottom)}
 .tab{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:56px;
   font-size:12px;line-height:16px;font-weight:500;color:hsl(var(--muted-foreground));text-decoration:none}
@@ -256,7 +256,6 @@ h1,.text-h1,.text-h2,.font-display{font-family:var(--font-serif);font-weight:600
   <symbol id="i-rate" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="m14.5 7.5 3 3"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></symbol>
   <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 13.5 6 5h12l2.5 8.5V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19z"/><path d="M3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5"/></symbol>
-  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 4z"/></symbol>
   <symbol id="i-chev-r" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
   <symbol id="i-chev-l" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
   <symbol id="i-chev-d" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
@@ -334,7 +333,6 @@ h1,.text-h1,.text-h2,.font-display{font-family:var(--font-serif);font-weight:600
     <a class="tab" href="rate.html"><svg class="icon" aria-hidden="true"><use href="#i-rate"/></svg>Rate</a>
     <a class="tab" href="book.html" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#i-cal"/></svg>Book</a>
     <a class="tab" href="feedback.html"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg>Feedback</a>
-    <a class="tab" href="#messages"><svg class="icon" aria-hidden="true"><use href="#i-msg"/></svg>Messages<span class="count"><span class="sr-only">, </span>1<span class="sr-only"> unread</span></span></a>
   </nav>
 </div>
 <script>

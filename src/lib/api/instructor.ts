@@ -40,7 +40,7 @@ export type BatchInit = {
   semesters: Semester[];
   sections: Section[];
   speech_types: SpeechType[];
-  pending: { pin_resets: number; name_corrections: number; unread_messages: number; reported_feedback: number };
+  pending: { pin_resets: number; name_corrections: number; reported_feedback: number };
   server_now: string;
   course_today: string;
 };

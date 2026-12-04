@@ -57,4 +57,4 @@ cluster is started as the `postgres` OS user.
 - Settings > API > Exposed schemas: **`app` and `authz` must NOT be listed** (keep `public` only). Nothing in `app` is reachable
   from the browser; instructors read their own rows through PostgREST under RLS and write only through the edge functions.
 - Realtime: students use broadcast (`realtime.send` from triggers, topics `section:<section>:<type>` and `student:<id>`);
-  instructors use `postgres_changes` on `slot_bookings`, `booking_slots`, `student_messages`, `pin_reset_requests`.
+  instructors use `postgres_changes` on `slot_bookings`, `booking_slots`, `pin_reset_requests`.

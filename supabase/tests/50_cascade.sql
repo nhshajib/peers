@@ -43,8 +43,6 @@ begin
     perform app.book_makeup(tok[3], tt.slot(sec, mk, 1, 1), intro);
     perform app.lock_slot(tok[4], tt.slot(sec, info, 2, 2));
     insert into public.swap_notifications (student_id, section_id, kind) values (st[1], sec, 'test');
-    perform app.student_message_send(tok[1], 's', 'hello');
-    perform app.message_reply(u, (select id from public.student_messages where section_id = sec limit 1), 'hi');
     perform app.request_pin_reset(st[3], 'n', '10.0.0.7');
     perform app.submit_name_correction(sec, 'x y', 'Xx', 'Yy', st[4], 'r', '10.0.0.7');
     insert into public.security_events (actor_kind, event) values ('student', 'noise');
@@ -69,7 +67,7 @@ begin
   select count(*) into v_left from pg_constraint c
    where c.contype = 'f' and c.confrelid in ('public.sections'::regclass, 'public.students_roster'::regclass,
          'public.booking_slots'::regclass, 'public.slot_bookings'::regclass, 'public.slot_booking_config'::regclass,
-         'public.student_messages'::regclass, 'auth.users'::regclass)
+         'auth.users'::regclass)
      and c.confdeltype not in ('c', 'n');
   perform tt.eq(v_left, 0, 'every FK that points at a tenant table cascades (or nulls) on delete');
 end $$;

@@ -288,7 +288,7 @@ px the table scrolls inside its frame, never the page.
 
 ### Tab bar, tabs, segmented control
 
-- **Student tab bar:** five tabs (Home, Rate, Book, Feedback, Messages), 56 px, icon
+- **Student tab bar:** four tabs (Home, Rate, Book, Feedback), 56 px, icon
   plus 12 px label. Current tab: ink label, weight 600, 2 px ink bar on top. Unread
   count: 18 px ink circle with a 12 px number and a hidden ", 1 unread" for screen
   readers. Sticky bars sit directly above the tab bar. Sidebar counts carry their noun
@@ -425,7 +425,7 @@ the day number in `muted-foreground`.
 |---|---|---|
 | `landing.html` | 390 | `/`: "Step 1 of 3" above the H1 "Choose your section", one line on what the site is for, section picker (number, days, time, room), Continue, small instructor sign-in link |
 | `signin.html` | 390 | "Step 3 of 3" above the H1: section and name done with Change links, one PIN input over 4 cells, wrong-PIN state with icon and "4 tries left", Show toggle, session note, PIN reset request |
-| `home.html` | 390 | "6 of 10 days counted", ten tally cells (counted show their date, today says "Today"), deadline note, Rate today's presenters, your speeches (booking state per type), recent activity, five-tab bar with Messages |
+| `home.html` | 390 | "6 of 10 days counted", ten tally cells (counted show their date, today says "Today"), deadline note, Rate today's presenters, your speeches (booking state per type), recent activity, four-tab bar |
 | `rate.html` | 390 | Code accepted and code deadline, presenter queue, five criteria with word labels and a "Needs a rating" marker, comment, sticky bar with 5-segment progress |
 | `book.html` | 390 | Speech type, booking deadline, per-date availability (open, full with waitlist, held), hold card with timer stages. Try `?t=95` (under 2:00) and `?t=24` (under 0:30) |
 | `feedback.html` | 390 | Released feedback filtered by speech type: criteria averages with words, comments with Report, an older speech collapsed, an empty state for an unreleased type |
@@ -450,7 +450,7 @@ the day number in `muted-foreground`.
   Release hold link; staged states at 2:00 and 0:30 with color and words; tally cells
   with dates and "Today"; instructor status row (code, rated N/24, booking N/24);
   rating submit bar with 5 segments and "Needs a rating"; specific deadline copy and
-  inline "4 tries left"; Messages tab.
+  inline "4 tries left".
 - Soundcheck: section switcher with meeting time, room and roster size; per-presenter
   rating counts under the live total; checkbox release with a count and the held
   comments callout; word labels on ratings; hold copy ("No one else can take this slot

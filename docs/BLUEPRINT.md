@@ -7,7 +7,7 @@ This guide describes only what is live today. Removed features such as device lo
 ## 1. What the product does
 
 PeerFeedback is a peer-review site for a public speaking course.
-- **Students** sign in with their name and a 4-digit PIN. They rate classmates' speeches, see feedback the instructor has released to them, track their participation grade, book presentation slots and message the instructor.
+- **Students** sign in with their name and a 4-digit PIN. They rate classmates' speeches, see feedback the instructor has released to them, track their participation grade and book presentation slots.
 - **Instructors** are invite-only. They sign in with email and password, then manage sections, rosters, schedules, booking rules, access codes, moderation, grade export, AI coaching insights and legal pages.
 - **Super admin** is an instructor flagged as super admin. Only this account can invite instructors, publish legal versions and view legal history.
 
@@ -110,7 +110,7 @@ sections (instructor_id -> auth.users)
   booking_slots (date, slot_number, status available|locked|booked, lock columns)
   slot_bookings (slot, student, confirmation_code, missed_speech_types[])
   swap_waitlist, swap_notifications
-  student_messages, pin_reset_requests, name_correction_requests
+  pin_reset_requests, name_correction_requests
 speech_types (Introductory, Informative, Persuasive, Make-up Speech, ...)
 instructor_profiles (display name, time zone, AI keys/models/provider order)
 allowed_instructors (email whitelist, is_super_admin)
@@ -149,7 +149,6 @@ All functions are POST with `{ action, ... }`. Inputs are validated with Zod and
 | `submit-peer-feedback` | Rating page | Inserts feedback, profanity filter, duplicate guard; `list_completed`, `career_stats` |
 | `student-feedback` | Dashboard, history, profile | `get_student_feedback` (released items, submissionCount, daysSubmitted), `get_section_roster`, `list_sections` |
 | `student-slot-booking` | Booking pages | `get_slots`, `lock_slot`, `unlock_slot`, `unlock_all_session`, `book`, `book_makeup`, `cancel`, `reschedule`, `get_my_bookings`, `lookup`, `join_waitlist`, `leave_waitlist`, `my_waitlists`, `get_notifications`, `mark_notifications_read` |
-| `student-messages` | Student and instructor | `send`, `list_mine`, `list_section`, `reply`, `mark_read` |
 | `instructor-admin` | Instructor dashboard | About 70 actions: `batch_init`, sections, semesters, speech types, students (add, bulk import, toggle, delete), presenters and schedule publishing, submit-code generation, booking admin (`admin_book_student`, `admin_move_booking`, `admin_cancel_booking`, `admin_force_swap`, `auto_assign_remaining_slots`, `get_auto_assign_eligibility`), PIN resets, `export_grades`, stats, legal, `delete_account` |
 | `instructor-login-attempt`, `instructor-auth-rate-limit` | Login | Lockouts by IP and email (7-day IP block) |
 | `instructor-get-feedback`, `-moderate-feedback`, `-flag-feedback`, `-reassign-feedback`, `-clear-report`, `report-feedback` | Moderation | Moderation tools |
@@ -293,7 +292,7 @@ The instructor chooses a provider order. The function tries each saved key in tu
 7. Build the rating page and submit flow, then the dashboard home with grade progress.
 8. Build feedback release and history, then moderation.
 9. Add slot booking settings, the speech-type picker, locks, booking, makeup capacity, waitlist, the copy dialog, auto-assign and exports.
-10. Add messages, PIN reset requests, name corrections and notifications.
+10. Add PIN reset requests, name corrections and notifications.
 11. Add AI insights, the legal editor, privacy page and cookie notice.
 12. Deploy to Vercel with the rewrite, no-cache HTML headers and `robots.txt` disallow.
 13. Run the tests (`dayBasedGrade`, `makeupCapacity`, `dateOnly`, `bookingWindowTimer`) and do a signed-in check on mobile and desktop.

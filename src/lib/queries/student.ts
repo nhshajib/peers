@@ -28,7 +28,6 @@ export const sk = {
   slots: (sid: string, type: string) => ["student", sid, "slots", type] as const,
   bookings: (sid: string) => ["student", sid, "bookings"] as const,
   waitlists: (sid: string) => ["student", sid, "waitlists"] as const,
-  messages: (sid: string) => ["student", sid, "messages"] as const,
   notifications: (sid: string) => ["student", sid, "notifications"] as const,
   roster: (sid: string) => ["student", sid, "roster"] as const,
   /** Rating day, keyed by the submit code (one code per class day). */
@@ -61,7 +60,6 @@ export const studentQueries = {
   }),
   bookings: (sid: string) => ({ queryKey: sk.bookings(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myBookings(tok(signal)) }),
   waitlists: (sid: string) => ({ queryKey: sk.waitlists(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myWaitlists(tok(signal)) }),
-  messages: (sid: string) => ({ queryKey: sk.messages(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.myMessages(tok(signal)) }),
   notifications: (sid: string) => ({
     queryKey: sk.notifications(sid),
     queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.notifications(tok(signal)),
@@ -94,7 +92,7 @@ export const studentQueries = {
   }),
 };
 
-type StudentQueryName = "stats" | "feedback" | "picker" | "bookings" | "waitlists" | "messages" | "notifications";
+type StudentQueryName = "stats" | "feedback" | "picker" | "bookings" | "waitlists" | "notifications";
 
 /** For TLink.prefetchData: warm the next screen's data on hover, focus or touch. */
 export function prefetchStudent(name: StudentQueryName, qc: QueryClient = defaultClient) {
@@ -226,10 +224,6 @@ export function useMyBookings() {
 export function useMyWaitlists() {
   const s = useStudentSession();
   return useQuery({ ...studentQueries.waitlists(s?.student.id ?? "none"), enabled: !!s });
-}
-export function useMyMessages() {
-  const s = useStudentSession();
-  return useQuery({ ...studentQueries.messages(s?.student.id ?? "none"), enabled: !!s });
 }
 export function useNotifications() {
   const s = useStudentSession();

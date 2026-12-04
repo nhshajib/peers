@@ -32,7 +32,6 @@ const paths = {
       <path d="M3.5 13.5H8l1.5 2.5h5l1.5-2.5h4.5" />
     </>
   ),
-  message: <path d="M4 5.5h16v11H9l-5 4z" />,
   "chevron-right": <path d="m9 6 6 6-6 6" />,
   "chevron-left": <path d="m15 6-6 6 6 6" />,
   "chevron-down": <path d="m6 9 6 6 6-6" />,

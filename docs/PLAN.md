@@ -46,7 +46,7 @@ Not migrated: data from the old site. This starts empty.
 8. Feedback release, history, moderation.
 9. Slot booking: settings, picker, locks, booking, makeup capacity, waitlist,
    copy settings, auto-assign, JPG/PDF/CSV export.
-10. Messages, PIN reset requests, name corrections, notifications.
+10. PIN reset requests, name corrections, notifications.
 11. AI insights, legal editor, privacy page, cookie notice.
 12. Tests: dayBasedGrade, makeupCapacity, dateOnly, bookingWindowTimer, plus booking race
     and makeup-limit tests against the database.

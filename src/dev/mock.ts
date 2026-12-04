@@ -6,7 +6,6 @@ export const mockStudent = {
   name: "Maya Okafor",
   initials: "MO",
   sectionLabel: "Section 004",
-  unreadMessages: 1,
 } as const;
 
 export type MockSection = {

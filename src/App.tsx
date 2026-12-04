@@ -32,7 +32,6 @@ const EmailVerifiedPage = lazy(() => load("emailVerified"));
 const AccountDeletedPage = lazy(() => load("accountDeleted"));
 const PrivacyPolicy = lazy(() => load("privacy"));
 const AdminVaultPage = lazy(() => load("vault"));
-const MessagesPage = lazy(() => load("studentMessages"));
 const NotFound = lazy(() => load("notFound"));
 // Dev-only component gallery; the branch is dropped from production builds.
 const UiGallery = import.meta.env.DEV ? lazy(() => import("@/dev/UiGallery")) : null;
@@ -55,7 +54,6 @@ export default function App() {
                 <Route path="manage-bookings" element={<ManageBookingsPage />} />
                 <Route path="profile" element={<StudentProfilePage />} />
                 <Route path="settings" element={<StudentSettingsPage />} />
-                <Route path="messages" element={<MessagesPage />} />
               </Route>
               <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
 

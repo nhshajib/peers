@@ -169,10 +169,6 @@ await step("list_completed and session_check reflect the submission", async () =
   assert.equal(s.days_submitted, 1);
   assert.equal(ok(await call(API, "career_stats", {}, { token: tok1 })).submission_count, 1);
 });
-await step("messages: send and list", async () => {
-  ok(await call(API, "messages.send", { subject: "Hi", body: "Question about my grade" }, { token: tok1 }));
-  assert.equal(ok(await call(API, "messages.list_mine", {}, { token: tok1 })).messages.length, 1);
-});
 
 console.log("student-booking");
 let tok4 = "";

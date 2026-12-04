@@ -7,7 +7,7 @@ import { mockInstructor, mockSections, type MockSection } from "@/dev/mock";
 
 export type NavItem = { label: string; to: string; icon: IconName; route: RouteKey; count?: string };
 
-// Only routes that exist in App.tsx. Bookings, Messages, Coaching insights and Grades
+// Only routes that exist in App.tsx. Bookings, Coaching insights and Grades
 // join this list when their pages and routes land.
 export const mainNav = (held: number): NavItem[] => [
   { label: "Class day", to: "/instructor/dashboard", icon: "home", route: "instructorDashboard" },

@@ -205,7 +205,7 @@ export const actions: Actions = {
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id) })),
   waitlist_remove: rpcAction("waitlist_remove", { waitlist_id: uuid }, (c, i) => ({ p_user: usr(c), p_waitlist: A.uuid(i.waitlist_id) })),
 
-  // ---- requests and messages --------------------------------------------------------------------------------------
+  // ---- requests -------------------------------------------------------------------------------------------------
   pin_resets_list: rpcAction("pin_resets_list", { section_id: uuid, status: z.enum(["pending", "completed", "rejected"]).optional() },
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_status: A.text(i.status) })),
   reset_student_pin: rpcAction("reset_student_pin", { request_id: uuid.optional(), student_id: uuid.optional() },
@@ -215,11 +215,6 @@ export const actions: Actions = {
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_status: A.text(i.status) })),
   name_correction_approve: rpcAction("name_correction_approve", { request_id: uuid }, (c, i) => ({ p_user: usr(c), p_request: A.uuid(i.request_id) })),
   name_correction_reject: rpcAction("name_correction_reject", { request_id: uuid }, (c, i) => ({ p_user: usr(c), p_request: A.uuid(i.request_id) })),
-  messages_list_section: rpcAction("messages_list_section", { section_id: uuid, unread_only: z.boolean().optional(), limit: z.number().int().min(1).max(500).optional() },
-    (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_unread_only: A.bool(i.unread_only), p_limit: A.int(i.limit) })),
-  message_reply: rpcAction("message_reply", { parent_id: uuid, body: shortText(4000) },
-    (c, i) => ({ p_user: usr(c), p_parent: A.uuid(i.parent_id), p_body: A.text(i.body) })),
-  message_mark_read: rpcAction("message_mark_read", { ids: uuidArray(200).min(1) }, (c, i) => ({ p_user: usr(c), p_ids: A.uuids(i.ids) })),
 
   // ---- reports ----------------------------------------------------------------------------------------------------
   stats: rpcAction("stats", sectionOnly, (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id) })),

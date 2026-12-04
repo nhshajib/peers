@@ -147,21 +147,6 @@ begin
   perform tt.ok((app.feedback_release(u, 'all') ->> 'updated')::int > 0, 'release scope all covers every owned section');
   perform tt.eq((select count(*)::int from public.peer_feedback f join public.sections s on s.id = f.section_id where s.instructor_id = u2 and f.feedback_released), 0, 'release scope all never touches another instructor');
 
-  ------------------------------------------------------------------ messages
-  for i in 1..10 loop perform app.student_message_send(tok[1], 'Hi', 'Message ' || i); end loop;
-  perform tt.eq(app.student_message_send(tok[1], 'Hi', 'one too many') ->> 'code', 'rate_limited', 'students can send 10 messages per hour');
-  perform tt.expect_err(format('select app.student_message_send(%L, null, %L)', tok[2], ''), 'PF422', 'invalid_message');
-  r := app.messages_list_section(u, sec);
-  perform tt.eq((r ->> 'unread_count')::int, 10, 'instructor sees unread messages');
-  q := ((r -> 'messages') -> 0 ->> 'id')::uuid;
-  perform app.message_reply(u, q, 'Thanks');
-  perform tt.eq((app.student_messages_list(tok[1]) ->> 'unread_count')::int, 1, 'student sees the reply as unread');
-  perform app.student_message_mark_read(tok[1]);
-  perform tt.eq((app.student_messages_list(tok[1]) ->> 'unread_count')::int, 0, 'student marks messages read');
-  perform tt.expect_err(format('select app.message_reply(%L, %L, %L)', u2, q, 'no'), 'PF404', 'message_not_found');
-  perform app.message_mark_read(u, array[q]);
-  perform tt.eq((app.messages_list_section(u, sec) ->> 'unread_count')::int, 9, 'instructor marks a message read');
-
   ------------------------------------------------------------------ PIN reset requests and name corrections
   perform tt.claim_fast(st[1]);
   r := app.request_pin_reset(st[1], 'forgot', '10.1.1.1');

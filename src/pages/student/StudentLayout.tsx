@@ -13,7 +13,6 @@ import {
   prefetchBook,
   prefetchRatingDay,
   prefetchStudent,
-  useMyMessages,
   useNotifications,
   useStudentSessionKeeper,
 } from "@/lib/queries/student";
@@ -33,7 +32,7 @@ type Tab = {
 
 const prefetchRate = () => prefetchRatingDay(getSubmitCode(getStudentSession()?.student.id)?.code);
 
-const tabs = (unreadMessages: number, unreadActivity: number): Tab[] => [
+const tabs = (unreadActivity: number): Tab[] => [
   { label: "Home", to: "/dashboard", icon: "home", route: "studentHome", match: (p) => p === "/dashboard", unread: unreadActivity, prefetch: () => prefetchStudent("stats") },
   { label: "Rate", to: "/dashboard/submit-feedback", icon: "rate", route: "submitFeedback", match: (p) => p.startsWith("/dashboard/submit-feedback"), prefetch: prefetchRate },
   {
@@ -45,19 +44,10 @@ const tabs = (unreadMessages: number, unreadActivity: number): Tab[] => [
     prefetch: () => prefetchBook(),
   },
   { label: "Feedback", to: "/dashboard/feedback", icon: "inbox", route: "myFeedback", match: (p) => p.startsWith("/dashboard/feedback"), prefetch: () => prefetchStudent("feedback") },
-  {
-    label: "Messages",
-    to: "/dashboard/messages",
-    icon: "message",
-    route: "studentMessages",
-    match: (p) => p.startsWith("/dashboard/messages"),
-    unread: unreadMessages,
-    prefetch: () => prefetchStudent("messages"),
-  },
 ];
 
 /**
- * Student shell. Phone first: app bar, page, five-tab bar (56 px). From 1024 px a
+ * Student shell. Phone first: app bar, page, four-tab bar (56 px). From 1024 px a
  * centered column with a left nav instead of the tab bar.
  */
 export default function StudentLayout() {
@@ -65,13 +55,12 @@ export default function StudentLayout() {
   const session = useStudentSessionKeeper();
   const location = useLocation();
   const { pathname } = location;
-  const messages = useMyMessages();
   const notifications = useNotifications();
   // Remember that this mount had a session, so losing it reads as "session ended", not "please sign in".
   const hadSession = useRef(false);
   if (session) hadSession.current = true;
 
-  const items = tabs(messages.data?.unread_count ?? 0, notifications.data?.unread_count ?? 0);
+  const items = tabs(notifications.data?.unread_count ?? 0);
   const current = items.findIndex((t) => t.match(pathname.replace(/\/+$/, "") || "/"));
 
   useEffect(() => {
@@ -171,7 +160,7 @@ export default function StudentLayout() {
             >
               <span className="mx-[22%] block h-full bg-foreground" />
             </span>
-            <ul role="list" className="grid grid-cols-5">
+            <ul role="list" className="grid grid-cols-4">
             {items.map((t, i) => (
               <li key={t.to}>
                 <TLink

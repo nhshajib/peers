@@ -180,12 +180,6 @@ export const studentApi = {
   sectionRoster: (t: Tok) => api<{ students: { id: string; display_name: string }[] }>("get_section_roster", t),
   reportFeedback: (t: Tok, feedback_id: string, reason?: string) =>
     api<{ ok: true }>("report_feedback", t, reason ? { feedback_id, reason } : { feedback_id }),
-  sendMessage: (t: Tok, body: string, subject?: string) => api<{ ok: true }>("messages.send", t, subject ? { body, subject } : { body }),
-  myMessages: (t: Tok) =>
-    api<{ messages: { id: string; sender_role: "student" | "instructor"; parent_id: string | null; subject: string | null; body: string; read_at: string | null; created_at: string }[]; unread_count: number }>(
-      "messages.list_mine", t,
-    ),
-  markMessagesRead: (t: Tok, ids?: string[]) => api<{ ok: true }>("messages.mark_read", t, ids ? { ids } : {}),
   notifications: (t: Tok, limit = 30) =>
     api<{ notifications: Notification[]; unread_count: number }>(
       "get_notifications", t, { limit },

@@ -98,7 +98,9 @@ begin
   perform tt.ok(v_bad is null, 'every table with updated_at has the touch trigger' || coalesce(' (' || v_bad || ')', ''));
   perform tt.eq((select count(*)::int from cron.job where jobname in ('release-expired-locks', 'waitlist-sweep', 'cleanup-hourly', 'cleanup-nightly', 'purge-cron-history')), 5, 'five cron jobs are scheduled');
   perform tt.eq((select count(*)::int from pg_publication_tables where pubname = 'supabase_realtime' and schemaname = 'public'
-                  and tablename in ('slot_bookings', 'booking_slots', 'student_messages', 'pin_reset_requests')), 4, 'realtime publication carries the four instructor tables');
+                  and tablename in ('slot_bookings', 'booking_slots', 'pin_reset_requests')), 3, 'realtime publication carries the three instructor tables');
+  perform tt.ok(to_regclass('public.student_messages') is null, 'the messages feature is removed');
+  perform tt.ok(not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'app' and p.proname ~ 'message'), 'no messaging functions remain');
   perform tt.ok(not exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename in ('student_credentials', 'roster_private', 'student_sessions')), 'no secret table is published to realtime');
   perform tt.ok(exists (select 1 from pg_trigger where tgname = 'on_auth_user_created' and tgrelid = 'auth.users'::regclass), 'the auth.users trigger exists');
   perform tt.ok(exists (select 1 from pg_constraint where conname = 'slot_bookings_slot_key_uk' and condeferrable), 'one-active-booking-per-slot constraint is deferrable');
