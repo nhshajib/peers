@@ -142,6 +142,28 @@ export function signOutStudentLocal(qc: QueryClient = defaultClient) {
   qc.removeQueries({ queryKey: sk.all });
 }
 
+let signedOutOnPurpose = false;
+
+/** True after the student pressed Sign out, so the layout does not say "session ended". */
+export function wasSignedOutOnPurpose() {
+  return signedOutOnPurpose;
+}
+/** Called by the layout while a session exists. */
+export function resetSignedOutOnPurpose() {
+  signedOutOnPurpose = false;
+}
+
+/**
+ * Sign out of this device: revoke the token on the server (best effort; the local
+ * session is cleared at once either way) and drop every student cache entry.
+ */
+export function signOutStudent(qc: QueryClient = defaultClient) {
+  const token = getStudentToken();
+  signedOutOnPurpose = true;
+  signOutStudentLocal(qc);
+  if (token) void studentAuth.logout(token).catch(() => undefined);
+}
+
 const EXPIRY_TICK_MS = 60_000;
 const SESSION_CHECK_MS = 5 * 60_000;
 
@@ -160,7 +182,9 @@ export function useStudentSessionKeeper() {
   useEffect(() => {
     const toSignIn = () =>
       navigate("/signin", { replace: true, state: { reason: "session_expired", from: location.pathname + location.search } });
-    const off = onUnauthorized((_err, fn) => {
+    const off = onUnauthorized((err, fn) => {
+      // A wrong current PIN on change_pin is a 401 too, but the session is still fine.
+      if (err.code === "invalid_credentials") return;
       if (fn === "student-api" || fn === "student-booking") {
         signOutStudentLocal();
         toSignIn();

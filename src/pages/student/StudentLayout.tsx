@@ -9,14 +9,16 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { SkipLink } from "@/components/ui/SkipLink";
 import { Wordmark } from "@/components/brand/Logo";
 import { ToastProvider } from "@/components/ui/Toast";
-import { initials } from "@/lib/format";
 import {
   prefetchBook,
   prefetchRatingDay,
   prefetchStudent,
+  resetSignedOutOnPurpose,
   useNotifications,
   useStudentSessionKeeper,
+  wasSignedOutOnPurpose,
 } from "@/lib/queries/student";
+import { AccountSheet, accountLinks } from "./AccountSheet";
 import { getStudentSession } from "@/lib/session/studentSession";
 import { getSubmitCode } from "@/lib/session/submitCode";
 
@@ -59,10 +61,15 @@ export default function StudentLayout() {
   const notifications = useNotifications();
   // Remember that this mount had a session, so losing it reads as "session ended", not "please sign in".
   const hadSession = useRef(false);
-  if (session) hadSession.current = true;
+  if (session) {
+    hadSession.current = true;
+    resetSignedOutOnPurpose();
+  }
 
   const items = tabs(notifications.data?.unread_count ?? 0);
   const current = items.findIndex((t) => t.match(pathname.replace(/\/+$/, "") || "/"));
+  // The sidebar lists Your bookings itself, so there the Book item steps back on that page.
+  const sideCurrent = accountLinks.some((l) => pathname.startsWith(l.to)) ? -1 : current;
 
   useEffect(() => {
     prefetchWhenIdle(items.map((t) => t.route));
@@ -75,7 +82,11 @@ export default function StudentLayout() {
       <Navigate
         to="/signin"
         replace
-        state={{ from: pathname + location.search, reason: hadSession.current ? "session_expired" : undefined }}
+        state={
+          wasSignedOutOnPurpose()
+            ? undefined
+            : { from: pathname + location.search, reason: hadSession.current ? "session_expired" : undefined }
+        }
       />
     );
   }
@@ -94,30 +105,23 @@ export default function StudentLayout() {
               <Wordmark />
             </TLink>
             <span className="mr-auto truncate pl-1 text-small text-muted-foreground">{student.section_name}</span>
-            <TLink
-              to="/dashboard/profile"
-              aria-label={`Profile and settings for ${student.display_name}`}
-              className="grid h-11 w-11 flex-none place-items-center rounded-full no-underline"
-            >
-              <span className="grid h-8 w-8 place-items-center rounded-full border border-border bg-paper-2 text-label font-semibold text-foreground">
-                {initials(student.display_name)}
-              </span>
-            </TLink>
+            <AccountSheet student={student} />
           </header>
 
           <div className="lg:grid lg:grid-cols-[200px_minmax(0,1fr)] lg:gap-10">
             <nav aria-label="Main" className="hidden lg:block">
-              <ul role="list" className="sticky top-0 flex flex-col gap-0.5 pt-7">
+              <div className="sticky top-0 pt-7">
+              <ul role="list" className="flex flex-col gap-0.5">
                 {items.map((t, i) => (
                   <li key={t.to}>
                     <TLink
                       to={t.to}
                       prefetchData={t.prefetch}
-                      aria-current={i === current ? "page" : undefined}
+                      aria-current={i === sideCurrent ? "page" : undefined}
                       className={cn(
                         "flex h-9 items-center gap-3 rounded px-2.5 text-small font-medium no-underline",
                         "transition-[background-color,color] duration-1 ease-out",
-                        i === current
+                        i === sideCurrent
                           ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
                           : "text-ink-2 hover:bg-accent hover:text-foreground",
                       )}
@@ -129,6 +133,31 @@ export default function StudentLayout() {
                   </li>
                 ))}
               </ul>
+              <ul role="list" aria-label="Account" className="mt-6 flex flex-col gap-0.5 border-t border-border pt-4">
+                {accountLinks.map((l) => {
+                  const here = pathname.startsWith(l.to);
+                  return (
+                    <li key={l.to}>
+                      <TLink
+                        to={l.to}
+                        prefetchData={l.prefetch}
+                        aria-current={here ? "page" : undefined}
+                        className={cn(
+                          "flex h-9 items-center gap-3 rounded px-2.5 text-small no-underline",
+                          "transition-[background-color,color] duration-1 ease-out",
+                          here
+                            ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                            : "font-medium text-ink-2 hover:bg-accent hover:text-foreground",
+                        )}
+                      >
+                        <Icon name={l.icon} size={18} />
+                        {l.label}
+                      </TLink>
+                    </li>
+                  );
+                })}
+              </ul>
+              </div>
             </nav>
 
             <main
