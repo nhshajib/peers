@@ -1,7 +1,7 @@
 import type { Actions } from "../_shared/http.ts";
 import { rpcAction, tok } from "../_shared/builders.ts";
 import { A } from "../_shared/rpc.ts";
-import { confirmationCode, isoDate, uuid } from "../_shared/validate.ts";
+import { isoDate, uuid } from "../_shared/validate.ts";
 
 export const actions: Actions = {
   get_picker: rpcAction("get_picker", {}, (ctx) => ({ p_token: tok(ctx) })),
@@ -16,8 +16,6 @@ export const actions: Actions = {
   reschedule: rpcAction("reschedule_booking", { booking_id: uuid, new_slot_id: uuid },
     (ctx, i) => ({ p_token: tok(ctx), p_booking: A.uuid(i.booking_id), p_new_slot: A.uuid(i.new_slot_id) })),
   get_my_bookings: rpcAction("get_my_bookings", {}, (ctx) => ({ p_token: tok(ctx) })),
-  lookup: rpcAction("lookup_booking", { confirmation_code: confirmationCode },
-    (ctx, i) => ({ p_token: tok(ctx), p_code: A.text(i.confirmation_code) })),
   join_waitlist: rpcAction("join_waitlist", { speech_type_id: uuid, desired_date: isoDate },
     (ctx, i) => ({ p_token: tok(ctx), p_type: A.uuid(i.speech_type_id), p_desired_date: A.date(i.desired_date) })),
   leave_waitlist: rpcAction("leave_waitlist", { waitlist_id: uuid }, (ctx, i) => ({ p_token: tok(ctx), p_waitlist: A.uuid(i.waitlist_id) })),

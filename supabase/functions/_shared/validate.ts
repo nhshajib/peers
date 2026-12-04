@@ -18,7 +18,6 @@ export const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((s) => {
 export const isoTimestamp = z.string().datetime({ offset: true });
 export const submitCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,12}$/);
 export const claimCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{4,16}$/);
-export const confirmationCode = z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,12}$/);
 export const docType = z.enum(["privacy", "terms", "cookies"]);
 export const provider = z.enum(["gemini", "openrouter", "groq"]);
 export const rating = z.number().int().min(1).max(5);

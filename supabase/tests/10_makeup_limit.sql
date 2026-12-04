@@ -61,18 +61,18 @@ begin
   perform tt.expect_err(format('select app.book_core(%L, %L, %L, %L)', st[8], tt.slot(sec, mk, 4, 1), intro, 'auto_assign'), 'PF409', 'makeup_capacity_full');
 
   -- path 6: raw SQL as postgres and as service_role
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, %L, 'RAWINSRT', 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8], intro), 'PF409', 'makeup_capacity_full');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                  values (%L, %L, %L, %L, %L, 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8], intro), 'PF409', 'makeup_capacity_full');
   v_a := tt.slot(sec, mk, 4, 3); v_b := tt.slot(sec, mk, 5, 3);
   set local role service_role;
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, %L, 'RAWSRVRL', 'instructor')$q$, v_a, sec, mk, st[8], intro), 'PF409', 'makeup_capacity_full');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                  values (%L, %L, %L, %L, %L, 'instructor')$q$, v_a, sec, mk, st[8], intro), 'PF409', 'makeup_capacity_full');
   reset role;
   -- raw insert with no original type, and with the make-up type as its own original
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, 'RAWNOORG', 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8]), 'PF422', 'makeup_requires_one_original_type');
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, %L, 'RAWSELF1', 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8], mk), 'PF422', 'invalid_original_type');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, booked_by)
+                                  values (%L, %L, %L, %L, 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8]), 'PF422', 'makeup_requires_one_original_type');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                  values (%L, %L, %L, %L, %L, 'instructor')$q$, tt.slot(sec, mk, 4, 2), sec, mk, st[8], mk), 'PF422', 'invalid_original_type');
 
   -- path 7: reactivation of a cancelled booking while the type is full
   select id into b1 from public.slot_bookings where student_id = st[3] and status = 'cancelled';
@@ -109,12 +109,12 @@ begin
 
   -- PostgREST roles cannot write at all
   set local role authenticated;
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, %L, 'RAWAUTHN', 'instructor')$q$, v_b, sec, mk, st[9], intro), '42501');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                  values (%L, %L, %L, %L, %L, 'instructor')$q$, v_b, sec, mk, st[9], intro), '42501');
   reset role;
   set local role anon;
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                  values (%L, %L, %L, %L, %L, 'RAWANON1', 'instructor')$q$, v_b, sec, mk, st[9], intro), '42501');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                  values (%L, %L, %L, %L, %L, 'instructor')$q$, v_b, sec, mk, st[9], intro), '42501');
   reset role;
 
   -- static: the trigger exists and is enabled

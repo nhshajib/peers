@@ -78,18 +78,17 @@ begin
 
   ------------------------------------------------------------------ booking, max slots, soft cancel
   b1 := app.book_slot(tok[1], tt.slot(sec, info, 1, 1));
-  perform tt.eq(length(b1 ->> 'confirmation_code'), 8, 'book returns an 8 character confirmation code');
+  perform tt.eq(b1 ? 'confirmation_code' or (b1 -> 'booking') ? 'confirmation_code', false, 'book returns no confirmation code');
   perform tt.eq((select status from public.booking_slots where id = tt.slot(sec, info, 1, 1)), 'booked', 'slot status derived by trigger: booked');
   perform tt.expect_err(format('select app.book_slot(%L, %L)', tok[1], tt.slot(sec, info, 2, 1)), 'PF409', 'max_slots_reached');
   perform tt.eq(app.get_picker(tok[1]) #>> '{types,0,state}', 'booked', 'picker: booked state after booking a regular type');
   -- the slot is single-booked at the constraint level
-  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, confirmation_code, booked_by)
-      values (%L, %L, %L, %L, 'DUPSLOT1', 'instructor')$q$, tt.slot(sec, info, 1, 1), sec, info, st[2]), '23505');
+  perform tt.expect_err(format($q$insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, booked_by)
+      values (%L, %L, %L, %L, 'instructor')$q$, tt.slot(sec, info, 1, 1), sec, info, st[2]), '23505');
   -- cancel keeps history and frees the slot
   perform app.cancel_booking(tok[1], (b1 ->> 'booking_id')::uuid);
   perform tt.eq((select status from public.booking_slots where id = tt.slot(sec, info, 1, 1)), 'available', 'cancel frees the slot');
   perform tt.eq((select status from public.slot_bookings where id = (b1 ->> 'booking_id')::uuid), 'cancelled', 'cancelled bookings are kept (soft cancel)');
-  perform tt.eq(app.lookup_booking(tok[1], b1 ->> 'confirmation_code') #>> '{booking,status}', 'cancelled', 'lookup finds a cancelled booking by its code');
   perform tt.eq(jsonb_array_length(app.get_my_bookings(tok[1]) -> 'cancelled'), 1, 'get_my_bookings lists cancelled history');
   b1 := app.book_slot(tok[1], tt.slot(sec, info, 1, 1));
   perform tt.ok(true, 'the same slot can be booked again after a cancel');
@@ -98,7 +97,6 @@ begin
   perform tt.expect_err(format('select app.lock_slot(%L, %L)', tok2[1], tt.slot(sec, info, 3, 1)), 'PF404', 'slot_not_found');
   perform tt.expect_err(format('select app.book_slot(%L, %L)', tok2[1], tt.slot(sec, info, 3, 1)), 'PF404', 'slot_not_found');
   perform tt.expect_err(format('select app.cancel_booking(%L, %L)', tok[2], (b1 ->> 'booking_id')::uuid), 'PF404', 'booking_not_found');
-  perform tt.expect_err(format('select app.lookup_booking(%L, %L)', tok[2], b1 ->> 'confirmation_code'), 'PF404', 'booking_not_found');
   perform tt.expect_err(format('select app.admin_book_student(%L, %L, %L)', u2, st2[1], tt.slot(sec, info, 3, 1)), 'PF404', 'slot_not_found');
   perform tt.expect_err(format('select app.admin_book_student(%L, %L, %L)', u, st2[1], tt.slot(sec, info, 3, 1)), 'PF403', 'student_not_in_section');
 

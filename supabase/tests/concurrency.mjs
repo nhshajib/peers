@@ -134,8 +134,8 @@ try {
       clients[0]`select app.book_makeup(${tokens[0]}, ${slots[0]}, ${intro})`,
       clients[1]`select app.book_makeup(${tokens[1]}, ${slots[1]}, ${intro})`,
       admin`select app.admin_book_student(${u}, ${students[2]}, ${slots[2]}, ${intro})`,
-      admin`insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-            values (${slots[3]}, ${sec}, ${mkType}, ${students[3]}, ${intro}, 'MIXEDRAW', 'instructor')`,
+      admin`insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+            values (${slots[3]}, ${sec}, ${mkType}, ${students[3]}, ${intro}, 'instructor')`,
     ])
     check(mixed.filter((m) => m.status === 'fulfilled').length === 2 && (await active()) === 2, 'student, admin and raw SQL racing for 2 places: exactly 2 get in')
     await Promise.all(clients.map((c) => c.end()))

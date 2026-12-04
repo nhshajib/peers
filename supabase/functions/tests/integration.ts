@@ -188,14 +188,12 @@ await step("lock_slot holds a slot; another student cannot lock or book it", asy
   assert.equal(b.body.ok, false);
 });
 let booking = "";
-await step("book confirms the booking with a confirmation code", async () => {
+await step("book confirms the booking (no confirmation code)", async () => {
   const d = ok(await call(BK, "book", { slot_id: seed.slot_1 }, { token: tok1 }));
   booking = d.booking_id;
-  assert.match(d.booking.confirmation_code, /^[A-Z2-9]{8}$/);
+  assert.equal(d.booking.confirmation_code, undefined);
   const mine = ok(await call(BK, "get_my_bookings", {}, { token: tok1 }));
   assert.ok(JSON.stringify(mine).includes(booking));
-  const found = ok(await call(BK, "lookup", { confirmation_code: d.booking.confirmation_code }, { token: tok1 }));
-  assert.ok(found.booking);
   const slot = await sql`select status from public.booking_slots where id = ${seed.slot_1}`;
   assert.equal(slot[0].status, "booked");
 });

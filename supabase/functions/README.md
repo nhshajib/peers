@@ -117,12 +117,11 @@ Session lifetime: min(12 h, next New York midnight); any 401 `session_invalid` m
 | `lock_slot` | `slot_id` | `{ok, slot_id, lock_expires_at, server_now}` (hold = `hold_seconds`). 409: `slot_taken`; `max_slots_reached` (already booked the maximum of this type); `too_many_holds`; `earlier_days_open` (sequential day lock, checked at hold time too); `hold_limit_reached` (a continuous hold can be refreshed, but never beyond 2 x `hold_seconds` from its start). Moving a single-slot hold releases the previous slot and promotes its waitlist |
 | `unlock_slot` | `slot_id` | `{ok, released}` |
 | `unlock_all_session` | - | `{ok, released}` |
-| `book` | `slot_id` | `{ok, booking:{booking_id,confirmation_code,status,speech_type_id,speech_type,slot_id,slot_date,slot_number,original_speech_type_id,missed_speech_types:[name],...}, booking_id, server_now}` |
+| `book` | `slot_id` | `{ok, booking:{booking_id,status,speech_type_id,speech_type,slot_id,slot_date,slot_number,original_speech_type_id,missed_speech_types:[name],...}, booking_id, server_now}` |
 | `book_makeup` | `slot_id, original_speech_type_id` | same as `book` (limits per original type enforced in SQL). 409 `has_regular_booking` while the student still holds an active regular booking of the original type (blueprint 7.4; also enforced for instructor bookings); an existing make-up can always be moved or swapped even if the limit was lowered below the booked count |
 | `cancel` | `booking_id` | `{ok}` (only while the window is open; promotes the waitlist) |
 | `reschedule` | `booking_id, new_slot_id` | `{ok, booking}`. Atomic move; no hold is needed (409 `slot_taken` if someone else got the slot). A student who already holds the per-type maximum of bookings cannot hold further slots with `lock_slot`, so do not lock the target first |
 | `get_my_bookings` | - | RPC result (bookings of the caller) |
-| `lookup` | `confirmation_code` | `{booking, server_now}` (own bookings only) |
 | `join_waitlist` | `speech_type_id, desired_date` | `{ok, waitlist_id, ...}` |
 | `leave_waitlist` | `waitlist_id` | `{ok}` |
 | `my_waitlists` | - | `{waitlists:[...]}` |

@@ -61,7 +61,7 @@ begin
   perform tt.eq(r ->> 'ok', 'true', 'feedback accepted');
   perform tt.eq((r ->> 'days_submitted')::int, 1, 'submitting raises the day count to 1');
   fid := (r ->> 'feedback_id')::uuid;
-  perform tt.eq((select feedback_released from public.peer_feedback where id = fid), false, 'new feedback starts unreleased');
+  perform tt.eq((select feedback_released from public.peer_feedback where id = fid), true, 'new feedback is released at once (owner decision)');
   perform tt.eq(jsonb_array_length(app.today_presenters(tok[1], code) -> 'presenters'), 2, 'rated presenters are removed from the list (3 minus 1)');
   perform tt.eq(jsonb_array_length(app.list_completed(tok[1], code) -> 'presenter_ids'), 1, 'list_completed lists the rated presenter');
   perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L, null)', tok[1], code, st[2], rat), 'PF409', 'already_submitted');
@@ -117,7 +117,9 @@ begin
   perform app.submit_feedback(tok[2], code, st[3], rat, 'unlock');
   r := app.get_student_feedback(tok[2]);
   perform tt.eq(r ->> 'locked', 'false', 'one submission unlocks received feedback');
-  perform tt.eq(jsonb_array_length(r -> 'items'), 0, 'unreleased feedback is not visible');
+  perform tt.eq(jsonb_array_length(r -> 'items'), 2, 'feedback is visible as soon as it is submitted');
+  perform app.feedback_release(u, 'presenter', sec, st[2], null, false);
+  perform tt.eq(jsonb_array_length(app.get_student_feedback(tok[2]) -> 'items'), 0, 'feedback the instructor un-releases is not visible');
   perform tt.eq((app.feedback_release(u, 'presenter', sec, st[2]) ->> 'updated')::int, (select count(*)::int from public.peer_feedback where presenter_id = st[2]), 'release by presenter');
   r := app.get_student_feedback(tok[2]);
   -- hidden rows (student 3's) stay invisible; student 1's two are visible

@@ -13,8 +13,8 @@ begin
   b := app.book_slot(tok[1], tt.slot(sec, intro, 1, 1));
   perform tt.expect_err(format('select app.book_makeup(%L, %L, %L)', tok[1], tt.slot(sec, mk, 1, 1), intro), 'PF409', 'has_regular_booking');
   perform tt.expect_err(format('select app.admin_book_student(%L, %L, %L, %L)', u, st[1], tt.slot(sec, mk, 1, 1), intro), 'PF409', 'has_regular_booking');
-  perform tt.expect_err(format('insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, confirmation_code, booked_by)
-                                values (%L, %L, %L, %L, %L, ''RAWREG01'', ''instructor'')', tt.slot(sec, mk, 1, 1), sec, mk, st[1], intro), 'PF409', 'has_regular_booking');
+  perform tt.expect_err(format('insert into public.slot_bookings (slot_id, section_id, speech_type_id, student_id, original_speech_type_id, booked_by)
+                                values (%L, %L, %L, %L, %L, ''instructor'')', tt.slot(sec, mk, 1, 1), sec, mk, st[1], intro), 'PF409', 'has_regular_booking');
   -- a make-up for ANOTHER original type is fine, and so is the same type once the regular booking is cancelled
   perform app.book_makeup(tok[1], tt.slot(sec, mk, 1, 1), info);
   perform tt.ok(true, 'a make-up for a type the student has no regular booking for is allowed');
