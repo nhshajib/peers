@@ -194,11 +194,15 @@ export default function SignIn() {
   );
 }
 
-/** "Step 2 of 3" above three segments; the current one fills (transform only). */
+const STEP_NAMES = ["Section", "Name", "PIN"];
+
+/** "Step 2 of 3" (and the step's name for screen readers) above three segments; the current one fills (transform only). */
 function Progress({ step }: { step: number }) {
   return (
     <div className="mb-4">
-      <p className="tnum text-label font-medium text-ink-2">Step {step} of 3</p>
+      <p className="tnum text-label font-medium text-ink-2">
+        Step {step} of 3<span className="sr-only">, {STEP_NAMES[step - 1]}</span>
+      </p>
       <div className="mt-2 grid grid-cols-3 gap-1.5" aria-hidden="true">
         {[1, 2, 3].map((i) => (
           <span key={i} className="h-1 overflow-hidden rounded-[2px] bg-border">
@@ -737,12 +741,14 @@ function PinStep({
     setNotice(null);
     try {
       const r = await fn();
+      // Stay pending through the success tick (about 520 ms) until the page moves on, so
+      // Enter or a second click in that window cannot send the PIN again.
       onSignedIn(r);
+      return;
     } catch (e) {
       fail(e);
-    } finally {
-      setPending(false);
     }
+    setPending(false);
   };
 
   const submitLogin = (value = pin) => {

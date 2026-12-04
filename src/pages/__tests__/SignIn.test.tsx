@@ -50,6 +50,25 @@ afterEach(() => {
 const pin = () => screen.getByLabelText("4-digit PIN") as HTMLInputElement;
 
 describe("sign-in wizard", () => {
+  it("stays pending through the success tick, so Enter or a second click cannot sign in twice", async () => {
+    startAtPin(MAYA);
+    auth.login.mockResolvedValue(ok);
+    const user = userEvent.setup();
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
+    expect(await screen.findByRole("heading", { name: "Enter your PIN" })).toBeTruthy();
+    // The step is named for screen readers, not only numbered.
+    expect(screen.getByText(/Step 3 of 3/).textContent).toBe("Step 3 of 3, PIN");
+    await user.type(pin(), "4827");
+    await waitFor(() => expect(auth.login).toHaveBeenCalledTimes(1));
+    // During the ~520 ms success tick: the button is busy and Enter does nothing.
+    const button = screen.getByRole("button", { name: /Sign in|Signing in/ });
+    expect(button.getAttribute("aria-busy")).toBe("true");
+    await user.click(button);
+    button.closest("form")?.requestSubmit();
+    await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/dashboard"));
+    expect(auth.login).toHaveBeenCalledTimes(1);
+  });
+
   it("walks section, name and PIN, then stores the session and goes to the dashboard", async () => {
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
