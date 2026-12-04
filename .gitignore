@@ -28,3 +28,4 @@ dist-ssr
 
 # agent worktrees (temporary checkouts)
 .claude/worktrees/
+supabase/.temp/
