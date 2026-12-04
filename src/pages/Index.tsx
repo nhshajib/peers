@@ -260,7 +260,7 @@ function SectionStep({
             <Button type="submit" variant="primary" size="lg" block>
               Continue
             </Button>
-            <p className="mt-2.5 text-center text-small text-muted-foreground">Next you pick your name from the class list.</p>
+            <p className="mt-2.5 text-center text-small text-muted-foreground">Next you pick your name from the class list</p>
           </div>
         ) : null}
       </form>
@@ -322,6 +322,7 @@ function NameStep({
   const [suggestions, setSuggestions] = useState<RosterName[] | null>(null);
   const [correction, setCorrection] = useState(false);
   const [sent, setSent] = useState(false);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   const names = useMemo(() => roster.data?.students ?? [], [roster.data]);
   const q = fold(query);
@@ -364,20 +365,48 @@ function NameStep({
       <DoneList items={[{ k: "Section", v: section.name, change: onChangeSection, changeLabel: "Change section" }]} />
 
       <div className="mt-6">
-        <Field label="Your name" hint="Type your first or last name, then tap it in the list.">
-          <Input
-            type="search"
-            name="name"
-            autoComplete="off"
-            autoCapitalize="words"
-            autoCorrect="off"
-            spellCheck={false}
-            enterKeyHint="search"
-            className="[&::-webkit-search-cancel-button]:hidden"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+        <Field label="Your name" hint="Type your first or last name, then tap it in the list">
+          <div className="relative">
+            {/* type="text", not "search": no native blue clear button; ours is ink and 44 px. */}
+            <Input
+              ref={nameRef}
+              type="text"
+              inputMode="search"
+              name="name"
+              autoComplete="off"
+              autoCapitalize="words"
+              autoCorrect="off"
+              spellCheck={false}
+              enterKeyHint="search"
+              className={query ? "pr-11" : undefined}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            {query ? (
+              <IconButton
+                icon="close"
+                aria-label="Clear name"
+                className="absolute right-0 top-0 text-ink-2 hover:text-foreground"
+                onClick={() => {
+                  setQuery("");
+                  nameRef.current?.focus();
+                }}
+              />
+            ) : null}
+          </div>
         </Field>
+        {sent ? null : (
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-small text-ink-2">
+            Name not listed or spelled wrong?
+            <button
+              type="button"
+              onClick={() => setCorrection(true)}
+              className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-[3px]"
+            >
+              Tell your instructor
+            </button>
+          </p>
+        )}
       </div>
 
       <div className="mt-4" aria-busy={roster.isPending || undefined}>
@@ -400,7 +429,7 @@ function NameStep({
                   ? "Looking for close spellings…"
                   : shown.length > 0
                     ? `No exact match for “${query.trim()}”. Is it one of these?`
-                    : `No one in ${section.name} matches “${query.trim()}”. Check the spelling, or tell your instructor below.`}
+                    : `No one in ${section.name} matches “${query.trim()}”. Check the spelling, or tell your instructor.`}
               </p>
             ) : null}
             {shown.length > 0 ? (
@@ -433,7 +462,7 @@ function NameStep({
           </StatusLabel>
         ) : (
           <>
-            <p className="mb-3 mt-1 text-small text-ink-2">Tell your instructor how your name should appear.</p>
+            <p className="mb-3 mt-1 text-small text-ink-2">Tell your instructor how your name should appear</p>
             <Button block onClick={() => setCorrection(true)}>
               Request a name fix
             </Button>
@@ -606,6 +635,12 @@ function PinStep({
     else pinRef.current?.focus();
   }, [mode]);
 
+  // A wrong PIN: the cells are cleared (PinInput empties on error); once the field is
+  // enabled again, focus goes back to cell 1 so the student can retype at once.
+  useEffect(() => {
+    if (pinError && !pending && mode !== "claim-code") pinRef.current?.focus();
+  }, [pinError, pending, mode]);
+
   const fail = (e: unknown) => {
     const m = signInError(e);
     if (isApiError(e, "claim_code_invalid") && mode !== "claim-code") {
@@ -751,10 +786,10 @@ function PinStep({
             label="4-digit PIN"
             hint={
               mode === "login"
-                ? "The PIN you chose the first time you signed in."
+                ? "The PIN you chose the first time you signed in"
                 : mode === "choose"
                   ? "First time here. Pick 4 digits you will remember, not a repeat or a sequence like 1111 or 1234."
-                  : "Type the same 4 digits to make sure they are right."
+                  : "Type the same 4 digits to make sure they are right"
             }
             error={pinError}
           >
@@ -794,7 +829,7 @@ function PinStep({
         {mode === "login" || mode === "confirm" ? (
           <p className="mt-3 flex items-center justify-center gap-2 text-small text-ink-2">
             <Icon name="clock" size={16} />
-            You stay signed in until midnight tonight.
+            You stay signed in until midnight tonight
           </p>
         ) : null}
       </form>

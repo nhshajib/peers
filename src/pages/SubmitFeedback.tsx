@@ -142,7 +142,7 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | nul
   return (
     <>
       <h1 className="text-h1">Rate presenters</h1>
-      <p className="mt-2 text-ink-2">Enter the code your instructor shows in class to rate today’s speeches.</p>
+      <p className="mt-2 text-ink-2">Enter the code your instructor shows in class to rate today’s speeches</p>
       {note ? (
         <div role={note.tone === "destructive" ? "alert" : "status"} className="mt-4">
           <Callout tone={note.tone} icon={note.tone === "neutral" ? "clock" : undefined}>

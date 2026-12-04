@@ -87,7 +87,9 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
   const active = Math.min(value.length, LENGTH - 1);
 
   return (
-    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-3", className)}>
+    // Phone: Show sits at the right edge. Wider screens: right after the cells, the icon
+    // 16 px from the last cell (8 px gap plus the button's 8 px padding).
+    <div className={cn("mt-3 flex flex-wrap items-center justify-between gap-3 sm:justify-start sm:gap-2", className)}>
       <div className="relative h-[60px] w-[254px]">
         <input
           ref={inputRef}
@@ -147,7 +149,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
           setReveal((r) => !r);
           inputRef.current?.focus();
         }}
-        className="-mr-2 inline-flex h-11 items-center gap-1.5 rounded px-2 text-small font-medium text-foreground transition-[background-color] duration-1 ease-out hover:bg-accent"
+        className="-mr-2 inline-flex h-11 items-center sm:mr-0 gap-1.5 rounded px-2 text-small font-medium text-foreground transition-[background-color] duration-1 ease-out hover:bg-accent"
       >
         <Icon name={reveal ? "eye-off" : "eye"} size={16} />
         {reveal ? "Hide" : "Show"}

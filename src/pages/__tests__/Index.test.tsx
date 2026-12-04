@@ -56,7 +56,15 @@ describe("sign-in wizard", () => {
     renderPage(<Index />);
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(await screen.findByRole("heading", { name: "Find your name" })).toBeTruthy();
-    await user.type(screen.getByLabelText("Your name"), "may");
+    const nameField = screen.getByLabelText("Your name") as HTMLInputElement;
+    // A plain text field (no native blue search clear button), with our own clear.
+    expect(nameField.type).toBe("text");
+    await user.type(nameField, "zz");
+    await user.click(screen.getByRole("button", { name: "Clear name" }));
+    expect(nameField.value).toBe("");
+    expect(document.activeElement).toBe(nameField);
+    expect(screen.getByRole("button", { name: "Tell your instructor" })).toBeTruthy();
+    await user.type(nameField, "may");
     await user.click(await screen.findByRole("button", { name: "Maya Okafor" }));
     expect(await screen.findByRole("heading", { name: "Enter your PIN" })).toBeTruthy();
     await user.type(pin(), "4827");
@@ -75,6 +83,8 @@ describe("sign-in wizard", () => {
     expect(alert.closest("[role=alert]")).toBeTruthy();
     expect(pin().value).toBe("");
     expect(pin().getAttribute("aria-invalid")).toBe("true");
+    // Back on cell 1, ready to retype (the field was disabled while the request ran).
+    await waitFor(() => expect(document.activeElement).toBe(pin()));
     await user.type(pin(), "4");
     expect(screen.queryByText(/tries left/)).toBeNull();
   });

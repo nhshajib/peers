@@ -111,7 +111,7 @@ export function HoldCard({
       <p className="mt-2.5 text-small text-ink-2">
         {expired
           ? `Slot ${hold.slotNumber} is open to others again. Hold it again if it is still free.`
-          : "No one else can take this slot until the timer ends."}
+          : "No one else can take this slot until the timer ends"}
       </p>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
