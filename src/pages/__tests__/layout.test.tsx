@@ -27,16 +27,23 @@ describe("sign-in redirects", () => {
 describe("landing", () => {
   it("offers student and instructor sign-in when signed out", () => {
     renderPage(<Landing />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toMatch("Feedback for every speech");
-    expect(screen.getAllByRole("link", { name: "Student sign in" }).every((a) => a.getAttribute("href") === "/signin")).toBe(true);
-    expect(screen.getAllByRole("link", { name: "Instructor sign in" })[0].getAttribute("href")).toBe("/instructor");
-    expect(screen.queryByRole("link", { name: "Go to your dashboard" })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Speeches rated by the room. Slots booked like seats.");
+    expect(screen.getByRole("link", { name: "Student sign in" }).getAttribute("href")).toBe("/signin");
+    expect(screen.getByRole("link", { name: "Sign in with your PIN" }).getAttribute("href")).toBe("/signin");
+    expect(screen.getByRole("link", { name: "Instructor sign in" }).getAttribute("href")).toBe("/instructor");
+    expect(screen.queryByRole("link", { name: "Open your dashboard" })).toBeNull();
   });
 
-  it("shows Go to your dashboard to a signed-in student", () => {
+  it("gives every link its own name (no repeated sign-in links in a links list)", () => {
+    renderPage(<Landing />);
+    const names = screen.getAllByRole("link").map((a) => a.getAttribute("aria-label") ?? a.textContent?.replace(/\s+/g, " ").trim());
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  it("shows the way to the dashboard to a signed-in student", () => {
     signInForTest();
     renderPage(<Landing />);
-    expect(screen.getAllByRole("link", { name: "Go to your dashboard" }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("link", { name: "Open your dashboard" }).getAttribute("href")).toBe("/dashboard");
     expect(screen.queryByRole("link", { name: "Student sign in" })).toBeNull();
   });
 });

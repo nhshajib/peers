@@ -286,6 +286,10 @@
 .bg-band { background-color: hsl(36 9% 9%); }
 :root[data-theme="dark"] .bg-band { background-color: hsl(45 7.7% 10.6%); }
 
+/* Landing previews on the ink band in the dark theme: one surface step up, so the cards
+   still separate from the band without glows. */
+.pf-preview[data-theme="dark"] .pf-surface { background-color: hsl(45 7% 15%); border-color: hsl(40 6% 25%); }
+
 /* ---------- Seats: slots drawn as ticket stubs ----------
    Two notches cut into the sides at the tear line (mask), a dashed perforation, the stub
    below it says the state in words. Borders are inset shadows so the mask keeps them. */
