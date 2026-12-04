@@ -1,7 +1,7 @@
 -- Demo data for the hosted preview: four sections, ten students each. Safe to run on the Supabase
 -- project; remove everything it adds with demo_remove.sql. Run as one statement (execute_sql).
 --
--- Owner: a demo instructor account with no password (nobody can sign in as it).
+-- Owner: a demo instructor account (demo-instructor at peerfeedback.invalid) with no password (nobody can sign in as it).
 -- Students start unclaimed: each picks a 4-digit PIN on first sign-in.
 -- In every section: today's 4 Informative presenters (students 2-5) with a rating code; student 1 has
 -- rated on 6 earlier class days and has released feedback; Persuasive booking open until
@@ -9,7 +9,7 @@
 
 do $$
 declare
-  v_email text := 'demo-instructor@peerfeedback.invalid';
+  v_email text := 'demo-instructor' || chr(64) || 'peerfeedback.invalid';
   u uuid;
   intro uuid := (select id from public.speech_types where name = 'Introductory' and owner_id is null);
   info  uuid := (select id from public.speech_types where name = 'Informative'  and owner_id is null);
