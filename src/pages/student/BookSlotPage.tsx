@@ -791,8 +791,10 @@ function DateStrip({
     const el = ref.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (el && ref.current) {
       const strip = ref.current;
-      const left = el.offsetLeft - strip.offsetLeft - 20;
-      if (left < strip.scrollLeft || el.offsetLeft + el.offsetWidth > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = Math.max(0, left);
+      const s = strip.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      if (r.left < s.left) strip.scrollLeft += r.left - s.left - 20;
+      else if (r.right > s.right) strip.scrollLeft += r.right - s.right + 20;
     }
   }, [selected]);
   return (

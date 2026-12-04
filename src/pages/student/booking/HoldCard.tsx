@@ -80,7 +80,7 @@ export function HoldCard({
       data-stage={stage}
       className={cn(
         "pf-rise sticky z-20 -mx-5 mt-8 bg-card px-5 pb-1 pt-3.5 shadow-sticky",
-        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 lg:mx-0 lg:-mb-16 lg:rounded-t-lg",
+        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 rounded-t-[14px] border-x border-t border-border lg:mx-0 lg:-mb-16",
       )}
     >
       <p id="hold-lab" className={cn("flex items-center gap-1.5 text-small font-semibold transition-colors ease-out [transition-duration:320ms]", s.text)}>

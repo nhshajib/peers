@@ -64,6 +64,9 @@ describe("sign-in wizard", () => {
     expect(nameField.value).toBe("");
     expect(document.activeElement).toBe(nameField);
     expect(screen.getByRole("button", { name: "Tell your instructor" })).toBeTruthy();
+    // One entry point for name fixes: the inline link under the field.
+    expect(screen.queryByRole("button", { name: "Request a name fix" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /instructor/i })).toHaveLength(1);
     await user.type(nameField, "may");
     await user.click(await screen.findByRole("button", { name: "Maya Okafor" }));
     expect(await screen.findByRole("heading", { name: "Enter your PIN" })).toBeTruthy();
