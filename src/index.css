@@ -281,9 +281,6 @@
 /* Seat held by someone else: hatched, so it reads without colour. */
 .pf-hatch { background-image: repeating-linear-gradient(135deg, hsl(var(--border)) 0 2px, transparent 2px 7px); }
 
-/* Wrong PIN: a short horizontal shake (WAAPI also respects reduced motion). */
-@keyframes pf-shake { 10%, 90% { transform: translate3d(-2px, 0, 0); } 20%, 80% { transform: translate3d(4px, 0, 0); } 30%, 50%, 70% { transform: translate3d(-6px, 0, 0); } 40%, 60% { transform: translate3d(6px, 0, 0); } }
-.pf-shake { animation: pf-shake 360ms var(--ease-out) both; }
 
 /* Horizontal strip that scrolls without a visible bar on touch, keeps focus visible. */
 .pf-strip { scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }

@@ -10,12 +10,12 @@ export default function NotFound() {
   return (
     <div className="flex min-h-dvh flex-col pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <SkipLink />
-      <header className="mx-auto box-content flex h-16 w-full max-w-[1200px] items-center px-5 pt-[env(safe-area-inset-top)] lg:px-10">
+      <header className="mx-auto flex min-h-16 w-full max-w-[1200px] items-center px-5 pt-[env(safe-area-inset-top)] lg:px-10">
         <TLink to="/" aria-label="PeerFeedback home" className="inline-flex min-h-11 items-center no-underline">
           <Wordmark />
         </TLink>
       </header>
-      <main id="main" tabIndex={-1} className="flex flex-1 items-center focus:outline-none">
+      <main id="main" tabIndex={-1} className="flex flex-1 items-center overflow-x-clip focus:outline-none">
         <div className="mx-auto grid w-full max-w-[1000px] items-center gap-12 px-5 py-12 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-10">
           <div className="pf-stagger">
             <p style={{ ["--i" as string]: 0 }} className="text-small font-medium text-ink-2">
