@@ -60,8 +60,10 @@ HSL triplets in shadcn format. Light lives on `:root`, dark under
 | `card-foreground` | `40 6.1% 9.6%` | #1A1917 | `40 24% 90.2%` | #ECE8E0 |
 | `popover` | `0 0% 100%` | #FFFFFF | `48 7.9% 12.4%` | #22211D |
 | `popover-foreground` | `40 6.1% 9.6%` | #1A1917 | `40 24% 90.2%` | #ECE8E0 |
-| `primary` | `12.6 74.5% 40%` | #B23A1A | `15.2 80.7% 65.5%` | #EE8460 |
-| `primary-foreground` | `0 0% 100%` | #FFFFFF | `15.7 69.7% 6.5%` | #1C0B05 |
+| `primary` | `12.6 74.5% 40%` | #B23A1A | `11 68% 57%` | #DC6247 |
+| `primary-foreground` | `0 0% 100%` | #FFFFFF | `11 70% 7%` | #1E0A05 |
+| `primary-fill` | `12.6 74.5% 40%` | #B23A1A | `11 64% 46%` | #C0462A |
+| `primary-fill-foreground` | `0 0% 100%` | #FFFFFF | `0 0% 100%` | #FFFFFF |
 | `secondary` | `42 20.8% 90.6%` | #ECE9E2 | `40 8.3% 14.1%` | #272521 |
 | `secondary-foreground` | `40 6.1% 9.6%` | #1A1917 | `40 24% 90.2%` | #ECE8E0 |
 | `muted` | `42 20.8% 90.6%` | #ECE9E2 | `40 8.3% 14.1%` | #272521 |
@@ -80,7 +82,7 @@ HSL triplets in shadcn format. Light lives on `:root`, dark under
 | `paper-2` | `42 20.8% 90.6%` | #ECE9E2 | `48 8.8% 11.2%` | #1F1E1A |
 | `rule-strong` | `40 6.1% 52%` | #8C877D | `38.6 6.2% 44.3%` | #78736A |
 | `ink-2` | `42.9 5.3% 25.7%` | #45433E | `40 11.8% 75.1%` | #C7C2B8 |
-| `primary-soft` | `20 62.8% 91.6%` | #F7E5DC | `16.2 46.8% 15.5%` | #3A1F15 |
+| `primary-soft` | `20 62.8% 91.6%` | #F7E5DC | `10 42% 11%` | #281410 |
 | `success-soft` | `135 26.1% 91%` | #E2EEE5 | `145.3 29.2% 12.7%` | #172A1F |
 | `warning-soft` | `42.6 65.5% 88.6%` | #F5EACF | `42.9 43.8% 12.5%` | #2E2612 |
 | `destructive-soft` | `354.5 61.1% 92.9%` | #F8E2E4 | `348.8 38.1% 16.5%` | #3A1A20 |
@@ -91,12 +93,13 @@ HSL triplets in shadcn format. Light lives on `:root`, dark under
 |---|---|
 | `background` | Warm paper page ground |
 | `card`, `popover` | Inputs, rating keys, tab bar, sticky bars, the status row, tables, menus |
-| `primary` | The red pencil: one filled button per screen, current item marks, deadline text |
+| `primary` | The red pencil as text and marks: current item marks, deadline text, your seat in a capacity bar. One crimson everywhere: in the dark theme a lifted crimson (#DC6247, 4.67:1 or more on every dark surface), never salmon or orange |
+| `primary-fill` | Filled crimson buttons (one per screen) with white text: the same as `primary` in light, one step deeper in dark (#C0462A, white 5.06:1), also on the ink bands |
 | `secondary` | Quiet filled surface (segmented control track). Secondary buttons are outlined, see Buttons |
 | `muted` / `muted-foreground` | Disabled fills; meta text, placeholders, timestamps |
 | `accent` | Hover and highlight surface. Kept with shadcn's meaning (ghost and menu hover), so it is **not** the red. Do not put the vermilion in `accent`, or every dropdown hover turns red |
 | `destructive` | Errors and destructive actions. A cooler crimson than `primary`, always with an icon and a sentence |
-| `success`, `warning` | Done, counted, released; held comments, "under 2 minutes" |
+| `success`, `warning` | Done, counted, released; held comments, "under 30 seconds" on a hold |
 | `border` | Decorative hairlines only (1.3:1 on paper, by design). Never the only edge of a control |
 | `input` | Control borders, empty tally and slot cells (3:1 or more) |
 | `ring` | Focus outline (ink) |
@@ -135,10 +138,12 @@ none is under 12 px.
 | `muted-foreground` | `muted` | 5.24:1 | 5.95:1 | 4.5 pass |
 | `card-foreground` | `card` | 17.57:1 | 14.09:1 | 4.5 pass |
 | `popover-foreground` | `popover` | 17.57:1 | 13.17:1 | 4.5 pass |
-| `primary-foreground` | `primary` | 5.98:1 | 7.37:1 | 4.5 pass |
-| `primary` | `background` | 5.44:1 | 7.16:1 | 4.5 pass |
-| `primary` | `card` | 5.98:1 | 6.65:1 | 4.5 pass |
-| `primary` | `primary-soft` | 4.90:1 | 5.84:1 | 4.5 pass |
+| `primary-foreground` | `primary` | 5.98:1 | 5.34:1 | 4.5 pass |
+| `primary-fill-foreground` | `primary-fill` | 5.98:1 | 5.06:1 | 4.5 pass |
+| `primary` | `background` | 5.44:1 | 5.20:1 | 4.5 pass |
+| `primary` | `card` | 5.98:1 | 4.82:1 | 4.5 pass |
+| `primary` | `paper-2` | 4.97:1 | 4.67:1 | 4.5 pass |
+| `primary` | `primary-soft` | 4.90:1 | 4.91:1 | 4.5 pass |
 | `secondary-foreground` | `secondary` | 14.50:1 | 12.53:1 | 4.5 pass |
 | `accent-foreground` | `accent` | 13.83:1 | 11.73:1 | 4.5 pass |
 | `destructive-foreground` | `destructive` | 7.69:1 | 8.37:1 | 4.5 pass |
@@ -158,7 +163,7 @@ none is under 12 px.
 | `input` | `background` | 3.25:1 | 3.94:1 | 3.0 pass |
 | `ring` | `background` | 15.99:1 | 15.18:1 | 3.0 pass |
 | `ring` | `card` | 17.57:1 | 14.09:1 | 3.0 pass |
-| `primary` | `background` | 5.44:1 | 7.16:1 | 3.0 pass |
+| `primary-fill` | `background` | 5.44:1 | 3.67:1 | 3.0 pass |
 
 `border` (hairline) is 1.31:1 light by design and never carries meaning on its own.
 
@@ -212,18 +217,39 @@ blinking caret).
 
 ## Motion
 
+One curve, three durations, transform and opacity only.
+
 | Token | Value | Use |
 |---|---|---|
 | `--dur-1` | 120 ms | Hover, press, color changes |
-| `--dur-2` | 200 ms | Switch thumb, disclosure chevron |
-| `--dur-3` | 320 ms | Hold card stage color change |
-| `--ease-out` | `cubic-bezier(.2,.8,.2,1)` | Default |
-| `--ease-in-out` | `cubic-bezier(.65,0,.35,1)` | Dialogs |
+| `--dur-2` | 200 ms | Seat lift, notes appearing, dialogs on desktop |
+| `--dur-3` | 280 ms | Step slides, sheet rise, ticket in, stub tear, stagger items |
+| `--ease-out` | `cubic-bezier(.2,.8,.2,1)` | Everything that moves. No bounce, no overshoot, no springs |
+| `--ease-in` | `cubic-bezier(.4,0,1,1)` | Exits only (0.7x the entrance) |
 
-- The hold drain bar moves linearly, 1 s per tick. Nothing animates on page load,
-  nothing slides in on scroll, nothing bounces. Never `transition: all`.
-- `prefers-reduced-motion: reduce` sets every animation and transition to 0.01 ms. The
-  countdown digits and labels still update.
+Rules:
+
+- Motion answers something: a person's action (hold, confirm, step), a live change by
+  someone else, or one orchestrated moment per page (the landing hero demo, the
+  dashboard ring). No decorative loops; the only loop is the live-connection dot.
+- Never `transition: all`; never animate width, height, top or left.
+- Booking (the reference set):
+  - A seat changed by a classmate flips over on its top edge: `rotateX(-80deg)` to 0,
+    240 ms, ease-out (WAAPI, after it renders in its new state), plus one line in the
+    polite status area ("Slot 1 taken just now"). The student's own hold, booking,
+    move and cancel never flip a seat and never produce that line.
+  - The tapped (held) seat lifts: `translateY(-2px)` and a drop shadow that follows the
+    notched shape, 200 ms.
+  - Confirm: the "Your hold" stub tears off the seat (translate and a 5 degree turn,
+    fading, 280 ms) as the ticket rises in (16 px and opacity, 280 ms).
+  - The checkout sheet rises from below (280 ms); the drain bar moves linearly, 1 s per tick.
+- Pages: stagger-in on load (12 px rise and fade, 50 ms apart); route changes use View
+  Transitions (fade out 120 ms, rise in 200 ms). Landing: the hero demo plays once
+  (about 9 s) with Pause / Replay and pauses off screen; the timeline rule draws on
+  scroll; a small scroll depth on the hero layers only on wide screens with a fine pointer.
+- `prefers-reduced-motion: reduce`: movement becomes a crossfade (seat flips, the tear)
+  or nothing; the landing demo shows its finished frame and never plays by itself; the
+  ring and counts show their final values. The countdown digits and labels still update.
 - Rating success is shown in under 100 ms (optimistic), per blueprint 7.2.
 
 ## Components
@@ -339,18 +365,22 @@ title on open, is trapped, Escape closes, and focus returns to the trigger.
 
 ### Hold card (booking)
 
-Sticky above the tab bar, in the thumb zone. Top to bottom: stage label with icon,
-countdown (64 px tabular, always `foreground`) with date and slot to its right, 4 px drain bar, "No one else
-can take this slot until the timer ends.", Confirm booking (primary, 48 px), Release
-hold (link). The digits never change color; the stage color goes only on the stage
+Sticky above the tab bar, in the thumb zone. Top row: stage label with icon, and Release
+hold (link) on the right. Then the countdown (40 px tabular, always `foreground`) with
+date and slot under it, next to Confirm booking (primary, 48 px); then the 4 px drain
+bar. "No one else can take this slot until the timer ends." is said to screen readers
+only. The digits never change color; the stage color goes only on the stage
 label, its icon and the drain bar. Stages, each with color **and** words:
 
 | Time left | Label, icon and bar color | Label and icon |
 |---|---|---|
-| Over 2:00 | `foreground` | Held for you, clock |
-| 2:00 to 0:31 | `warning` | Under 2 minutes left, warning triangle |
-| 0:30 to 0:01 | `destructive` | Under 30 seconds left, alert circle |
+| Over 0:30 | `foreground` | Held for you, clock |
+| 0:30 to 0:01 | `warning` (amber) | Under 30 seconds left, warning triangle |
 | 0:00 | `destructive` | Hold ended; button becomes "Hold again" |
+
+The sheet is compact (about 150 px on a phone: stage label and Release hold, the
+countdown next to Confirm booking, the drain bar), so the held seat stays in view above
+it; the page scrolls the held seat into view when the hold starts.
 
 The visible timer is `role="timer"` with `aria-live="off"`. A separate visually hidden
 `aria-live="polite"` region speaks once a minute ("3 minutes left on your hold for Wed,
