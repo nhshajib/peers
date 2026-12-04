@@ -1,5 +1,6 @@
 import {
   forwardRef,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -9,6 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import { describedBy, useField } from "./Field";
 import { Icon } from "./Icon";
+import { animate } from "@/lib/motion";
 
 const LENGTH = 4;
 const digitsOnly = (s: string) => s.replace(/\D/g, "").slice(0, LENGTH);
@@ -29,6 +31,8 @@ type PinInputProps = {
   /** Overrides the Field's invalid state. When it turns on, the typed digits are cleared. */
   invalid?: boolean;
   disabled?: boolean;
+  /** Signed in: the cells turn green with a tick before the page moves on. */
+  success?: boolean;
   autoFocus?: boolean;
   className?: string;
 };
@@ -38,11 +42,12 @@ type PinInputProps = {
  * `aria-hidden`; screen readers, autofill and paste all talk to the single input.
  */
 export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function PinInput(
-  { mode, name = "pin", id, onChange, onComplete, invalid, disabled, autoFocus, className },
+  { mode, name = "pin", id, onChange, onComplete, invalid, disabled, success = false, autoFocus, className },
   ref,
 ) {
   const field = useField();
   const inputRef = useRef<HTMLInputElement>(null);
+  const cellsRef = useRef<HTMLDivElement>(null);
   useImperativeHandle(ref, () => inputRef.current as HTMLInputElement);
 
   const isInvalid = invalid ?? field?.invalid ?? false;
@@ -56,6 +61,11 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
     setPrevInvalid(isInvalid);
     if (isInvalid) setValue("");
   }
+
+  // Wrong PIN: a short shake of the cells (skipped with reduced motion; the error text stays).
+  useEffect(() => {
+    if (isInvalid) animate(cellsRef.current, [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(3px)" }, { transform: "translateX(0)" }], 360);
+  }, [isInvalid]);
 
   const inputId = id ?? field?.id;
 
@@ -118,7 +128,7 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
           aria-describedby={describedBy(field)}
           className="absolute inset-0 z-[1] h-full w-full border-0 bg-transparent p-0 text-[16px] tracking-[40px] text-transparent caret-transparent outline-none selection:bg-transparent focus-visible:outline-none disabled:cursor-not-allowed"
         />
-        <div className="grid h-full grid-cols-[repeat(4,56px)] gap-2.5" aria-hidden="true" data-testid="pin-cells">
+        <div ref={cellsRef} className="grid h-full grid-cols-[repeat(4,56px)] gap-2.5" aria-hidden="true" data-testid="pin-cells">
           {Array.from({ length: LENGTH }, (_, i) => {
             const ch = value[i];
             const isActive = focused && i === active;
@@ -131,10 +141,15 @@ export const PinInput = forwardRef<HTMLInputElement, PinInputProps>(function Pin
                   "transition-[border-color] duration-1 ease-out",
                   isInvalid && "border-destructive",
                   isActive && "border-2 border-ring",
-                  disabled && "bg-muted",
+                  disabled && !success && "bg-muted",
+                  success && "border-success bg-success-soft text-success",
                 )}
               >
-                {ch ? (reveal ? ch : "•") : isActive ? <span className="pf-caret block h-7 w-0.5 bg-foreground" /> : null}
+                {success ? (
+                  <Icon name="check" size={22} className="pf-pop" style={{ animationDelay: `${i * 60}ms` }} />
+                ) : ch ? (
+                  <span key={ch + i} className="pf-pop">{reveal ? ch : "•"}</span>
+                ) : isActive ? <span className="pf-caret block h-7 w-0.5 bg-foreground" /> : null}
               </span>
             );
           })}

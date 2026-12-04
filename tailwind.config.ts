@@ -53,6 +53,12 @@ export default {
         "stat-desk": ["44px", { lineHeight: "48px", letterSpacing: "-0.02em", fontWeight: "600" }],
         stat: ["56px", { lineHeight: "56px", letterSpacing: "-0.03em", fontWeight: "600" }],
         timer: ["64px", { lineHeight: "64px", letterSpacing: "-0.03em", fontWeight: "600" }],
+        // Landing and hero type (serif, weight 600 only).
+        "display-xl": ["68px", { lineHeight: "70px", letterSpacing: "-0.03em", fontWeight: "600" }],
+        "display-l": ["48px", { lineHeight: "52px", letterSpacing: "-0.025em", fontWeight: "600" }],
+        "display-m": ["38px", { lineHeight: "42px", letterSpacing: "-0.02em", fontWeight: "600" }],
+        "display-s": ["30px", { lineHeight: "36px", letterSpacing: "-0.015em", fontWeight: "600" }],
+        lead: ["19px", { lineHeight: "30px" }],
       },
       borderRadius: { sm: "var(--radius-sm)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius-lg)" },
       boxShadow: { sticky: "var(--elev-sticky)", overlay: "var(--elev-overlay)" },

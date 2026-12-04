@@ -7,6 +7,7 @@ import { PageTransition } from "@/components/nav/PageTransition";
 import { PageFallback, RouteErrorBoundary } from "@/components/RouteErrorBoundary";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { SkipLink } from "@/components/ui/SkipLink";
+import { Wordmark } from "@/components/brand/Logo";
 import { ToastProvider } from "@/components/ui/Toast";
 import { initials } from "@/lib/format";
 import {
@@ -72,7 +73,7 @@ export default function StudentLayout() {
   if (!session) {
     return (
       <Navigate
-        to="/"
+        to="/signin"
         replace
         state={{ from: pathname + location.search, reason: hadSession.current ? "session_expired" : undefined }}
       />
@@ -87,12 +88,12 @@ export default function StudentLayout() {
     <ToastProvider>
       <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <SkipLink />
-        <div className="mx-auto max-w-[430px] lg:max-w-5xl lg:px-8">
+        <div className="mx-auto max-w-[430px] lg:max-w-6xl lg:px-8">
           <header className="box-content flex h-14 items-center gap-3 border-b border-border pl-5 pr-3 pt-[env(safe-area-inset-top)] lg:px-0">
-            <TLink to="/dashboard" className="text-body font-semibold tracking-[-0.005em] no-underline" translate="no">
-              PeerFeedback
+            <TLink to="/dashboard" aria-label="PeerFeedback home" className="inline-flex min-h-11 items-center no-underline">
+              <Wordmark />
             </TLink>
-            <span className="mr-auto truncate text-small text-muted-foreground">{student.section_name}</span>
+            <span className="mr-auto truncate pl-1 text-small text-muted-foreground">{student.section_name}</span>
             <TLink
               to="/dashboard/profile"
               aria-label={`Profile and settings for ${student.display_name}`}

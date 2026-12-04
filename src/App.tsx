@@ -8,7 +8,8 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { PageLoader } from "@/components/PageLoader";
 
 // Every page is lazy-loaded; route-level splitting is the only code split.
-const Index = lazy(() => load("index"));
+const Landing = lazy(() => load("landing"));
+const SignIn = lazy(() => load("signin"));
 const StudentLayout = lazy(() => load("studentLayout"));
 const DashboardHome = lazy(() => load("studentHome"));
 const SubmitFeedback = lazy(() => load("submitFeedback"));
@@ -44,7 +45,8 @@ export default function App() {
           <ScrollToTop />
           <Suspense fallback={<PageLoader />}>
             <Routes>
-              <Route path="/" element={<Index />} />
+              <Route path="/" element={<Landing />} />
+              <Route path="/signin" element={<SignIn />} />
 
               <Route path="/dashboard" element={<StudentLayout />}>
                 <Route index element={<DashboardHome />} />
@@ -79,7 +81,7 @@ export default function App() {
               {/* Legacy paths: redirects only */}
               <Route path="/submit-feedback" element={<Navigate to="/dashboard/submit-feedback" replace />} />
               <Route path="/view-feedback" element={<Navigate to="/dashboard/feedback" replace />} />
-              <Route path="/login" element={<Navigate to="/" replace />} />
+              <Route path="/login" element={<Navigate to="/signin" replace />} />
               <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
               <Route path="/instructor/locked-students" element={<Navigate to="/instructor/students" replace />} />
 

@@ -17,7 +17,7 @@ const auth = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/student", () => ({ studentAuth: auth, studentApi: {}, studentBooking: {} }));
 
-import Index from "../Index";
+import SignIn from "../SignIn";
 import { signInError } from "../signInErrors";
 
 const SECTION = { id: "sec-4", name: "Section 004" };
@@ -53,7 +53,7 @@ describe("sign-in wizard", () => {
   it("walks section, name and PIN, then stores the session and goes to the dashboard", async () => {
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderPage(<Index />);
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
     await user.click(await screen.findByRole("button", { name: "Continue" }));
     expect(await screen.findByRole("heading", { name: "Find your name" })).toBeTruthy();
     const nameField = screen.getByLabelText("Your name") as HTMLInputElement;
@@ -64,6 +64,9 @@ describe("sign-in wizard", () => {
     expect(nameField.value).toBe("");
     expect(document.activeElement).toBe(nameField);
     expect(screen.getByRole("button", { name: "Tell your instructor" })).toBeTruthy();
+    // One entry point for name fixes: the inline link under the field.
+    expect(screen.queryByRole("button", { name: "Request a name fix" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /instructor/i })).toHaveLength(1);
     await user.type(nameField, "may");
     await user.click(await screen.findByRole("button", { name: "Maya Okafor" }));
     expect(await screen.findByRole("heading", { name: "Enter your PIN" })).toBeTruthy();
@@ -77,7 +80,7 @@ describe("sign-in wizard", () => {
     startAtPin(MAYA);
     auth.login.mockRejectedValue(new ApiError(401, "invalid_credentials", "", { attempts_left: 3 }));
     const user = userEvent.setup();
-    renderPage(<Index />);
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "1111");
     const alert = await screen.findByText(/3 tries left before your account locks for 24 hours/);
     expect(alert.closest("[role=alert]")).toBeTruthy();
@@ -95,7 +98,7 @@ describe("sign-in wizard", () => {
     auth.login.mockRejectedValue(new ApiError(423, "locked", "", { locked_until: until }));
     auth.requestPinReset.mockResolvedValue({ ok: true });
     const user = userEvent.setup();
-    renderPage(<Index />);
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "1111");
     expect(await screen.findByText(/Your account is locked until .* after 5 wrong PINs/)).toBeTruthy();
     expect(pin().disabled).toBe(true);
@@ -109,7 +112,7 @@ describe("sign-in wizard", () => {
     auth.login.mockRejectedValueOnce(new ApiError(429, "ip_throttled", ""));
     auth.login.mockRejectedValueOnce(new ApiError(423, "sign_in_disabled", ""));
     const user = userEvent.setup();
-    renderPage(<Index />);
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
     await user.type(await screen.findByLabelText("4-digit PIN"), "4827");
     expect(await screen.findByText(/Too many sign-in attempts from this network/)).toBeTruthy();
     expect(pin().getAttribute("aria-invalid")).toBeNull();
@@ -124,7 +127,7 @@ describe("sign-in wizard", () => {
       .mockRejectedValueOnce(new ApiError(403, "claim_code_invalid", ""))
       .mockResolvedValueOnce(ok);
     const user = userEvent.setup();
-    renderPage(<Index />);
+    renderPage(<SignIn />, { path: "/signin", route: "/signin" });
     expect(await screen.findByRole("heading", { name: "Choose a PIN" })).toBeTruthy();
 
     await user.type(pin(), "5831");
@@ -153,7 +156,7 @@ describe("sign-in wizard", () => {
     startAtPin(MAYA);
     auth.login.mockResolvedValue(ok);
     const user = userEvent.setup();
-    renderPage(<Index />, { state: { reason: "session_expired", from: "/dashboard/book-slot" } });
+    renderPage(<SignIn />, { path: "/signin", route: "/signin", state: { reason: "session_expired", from: "/dashboard/book-slot" } });
     expect(await screen.findByText(/Your session ended/)).toBeTruthy();
     await user.type(await screen.findByLabelText("4-digit PIN"), "4827");
     await waitFor(() => expect(screen.getByTestId("location").textContent).toBe("/dashboard/book-slot"));

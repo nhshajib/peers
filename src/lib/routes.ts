@@ -3,7 +3,8 @@
  * hover, focus or touch before the user clicks, and idle time can warm likely next pages.
  */
 const loaders = {
-  index: () => import("@/pages/Index"),
+  landing: () => import("@/pages/Landing"),
+  signin: () => import("@/pages/SignIn"),
   studentLayout: () => import("@/pages/student/StudentLayout"),
   studentHome: () => import("@/pages/student/DashboardHome"),
   submitFeedback: () => import("@/pages/SubmitFeedback"),
@@ -50,7 +51,8 @@ export function prefetchRoute(key: RouteKey) {
 export function routeKeyForPath(path: string): RouteKey | null {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const table: Array<[RegExp, RouteKey]> = [
-    [/^\/$/, "index"],
+    [/^\/$/, "landing"],
+    [/^\/signin$/, "signin"],
     [/^\/dashboard$/, "studentHome"],
     [/^\/dashboard\/submit-feedback$/, "submitFeedback"],
     [/^\/dashboard\/feedback$/, "myFeedback"],
