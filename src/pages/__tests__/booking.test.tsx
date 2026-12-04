@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@/lib/api/http";
 import { _resetServerClock, serverNow } from "@/lib/serverClock";
 import { _resetStudentSessionForTests } from "@/lib/session/studentSession";
 import { clearToasts } from "@/components/ui/Toast";
-import { formatSlotDate } from "@/lib/format";
+import { formatFullDate, formatSlotDate } from "@/lib/format";
 import { renderPage, signInForTest, stubMatchMedia } from "./harness";
 
 const bk = vi.hoisted(() => ({
@@ -46,7 +46,6 @@ const slot = (id: string, date: string, n: number, status: "available" | "locked
 });
 const booking = {
   booking_id: "b1",
-  confirmation_code: "8NVVK9AR",
   status: "active" as const,
   speech_type_id: TYPE,
   speech_type: "Persuasive",
@@ -197,7 +196,7 @@ describe("hold countdown", () => {
 });
 
 describe("booking page", () => {
-  it("holds the seat the student taps, then confirms and shows the ticket with the confirmation code", async () => {
+  it("holds the seat the student taps, confirms, and shows the success sheet then the ticket", async () => {
     bk.picker.mockResolvedValue({ types: [pickerType()] });
     const booked = { ...booking, slot_id: "s2", slot_date: day(2), slot_number: 2 };
     bk.slots.mockImplementation(async () =>
@@ -219,12 +218,16 @@ describe("booking page", () => {
     const confirm = await screen.findByRole("button", { name: "Confirm booking" });
     await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(confirm);
-    // The heading says what happened (focused); the ticket carries the date once.
-    const heading = await screen.findByRole("heading", { name: "Booking confirmed" });
-    await waitFor(() => expect(document.activeElement).toBe(heading));
+    // A success sheet says what happened with the specifics, focus on its title.
+    const sheet = await screen.findByRole("dialog", { name: "You’re booked" });
+    expect(sheet.textContent).toContain(`Persuasive speech, ${formatFullDate(day(2))}, slot 2.`);
+    expect(within(sheet).getByRole("button", { name: /Add to calendar/ })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/confirmation code/i);
+    fireEvent.click(within(sheet).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    // Closing lands on the booking, now shown as the ticket.
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Your booking" })));
     expect(document.querySelector(".pf-ticket")?.textContent).toContain(formatSlotDate(day(2)));
-    expect(screen.getByText("8NVVK9AR")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Copy confirmation code 8NVVK9AR" })).toBeTruthy();
   });
 
   it("reschedule moves the booking directly and never takes a hold first", async () => {
@@ -237,12 +240,21 @@ describe("booking page", () => {
     expect(await screen.findByRole("heading", { name: "Your booking" })).toBeTruthy();
     // A booked student is not offered holds.
     expect(screen.queryByRole("button", { name: /^Hold slot \d+ on/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Move to another date" }));
+    // The seat map waits under Change slot.
+    expect(screen.queryByRole("heading", { name: "Choose a new slot" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Change slot for your Persuasive speech" }));
     fireEvent.click(await screen.findByRole("button", { name: `Move your booking to slot 1 on ${formatSlotDate(day(4))}` }));
+    // Asks first, naming both slots.
+    const ask = await screen.findByRole("dialog");
+    expect(ask.textContent).toContain(
+      `Move your Persuasive speech from ${formatSlotDate(day(3))}, slot 1 to ${formatSlotDate(day(4))}, slot 1?`,
+    );
+    expect(bk.reschedule).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Move booking" }));
     await waitFor(() => expect(bk.reschedule).toHaveBeenCalledWith(expect.anything(), "b1", "s4"));
     expect(bk.lock).not.toHaveBeenCalled();
-    expect(await screen.findByText(/^Moved your Persuasive speech to/)).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Undo" })).toBeTruthy();
+    const done = await screen.findByRole("dialog", { name: "Booking moved" });
+    expect(done.textContent).toContain(`Persuasive speech, now ${formatFullDate(day(4))}, slot 1.`);
   });
 
   it("explains slot_taken on reschedule and refreshes the dates", async () => {
@@ -250,9 +262,10 @@ describe("booking page", () => {
     bk.slots.mockResolvedValue(slotsResult([slot("s1", day(3), 1, "booked", true), slot("s4", day(4), 1, "available")], [booking]));
     bk.reschedule.mockRejectedValue(new ApiError(409, "slot_taken", ""));
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: `/dashboard/book-slot?type=${TYPE}` });
-    fireEvent.click(await screen.findByRole("button", { name: "Move to another date" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change slot for your Persuasive speech" }));
     const calls = bk.slots.mock.calls.length;
     fireEvent.click(await screen.findByRole("button", { name: /^Move your booking to/ }));
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Move booking" }));
     expect(await screen.findByText(/Someone else just took that slot/)).toBeTruthy();
     await waitFor(() => expect(bk.slots.mock.calls.length).toBeGreaterThan(calls));
     expect(bk.lock).not.toHaveBeenCalled();
@@ -263,13 +276,14 @@ describe("booking page", () => {
     bk.slots.mockResolvedValue(slotsResult([slot("s1", day(3), 1, "booked", true)], [booking]));
     bk.cancel.mockResolvedValue({ ok: true });
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: `/dashboard/book-slot?type=${TYPE}` });
-    fireEvent.click(await screen.findByRole("button", { name: "Cancel booking" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel your Persuasive speech booking" }));
     expect(bk.cancel).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toMatch(`Cancel your Persuasive speech booking on ${formatSlotDate(day(3))}?`);
-    fireEvent.click(screen.getAllByRole("button", { name: "Cancel booking" }).at(-1)!);
+    expect(dialog.textContent).toMatch(`Cancel your Persuasive speech on ${formatSlotDate(day(3))}, slot 1?`);
+    expect(dialog.textContent).toMatch(/next student/);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel booking" }));
     await waitFor(() => expect(bk.cancel).toHaveBeenCalledWith(expect.anything(), "b1"));
-    expect(await screen.findByText(/^Cancelled your Persuasive speech booking/)).toBeTruthy();
+    expect(await screen.findByText(/^Cancelled your Persuasive speech booking for .*, slot 1\. The slot goes to the next student\.$/)).toBeTruthy();
   });
 
   it("releases holds when the student leaves the page", async () => {
@@ -314,7 +328,12 @@ describe("booking page", () => {
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
     expect(await screen.findByText(new RegExp(`You are on the waitlist for ${formatSlotDate(day(2))}, number 1`))).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `Leave the waitlist for ${formatSlotDate(day(2))}` }));
+    // Leaving gives up the place, so it asks first.
+    const ask = await screen.findByRole("dialog");
+    expect(bk.leaveWaitlist).not.toHaveBeenCalled();
+    fireEvent.click(within(ask).getByRole("button", { name: "Leave waitlist" }));
     await waitFor(() => expect(bk.leaveWaitlist).toHaveBeenCalledWith(expect.anything(), "w1"));
+    expect(await screen.findByText(/^Left the waitlist for/)).toBeTruthy();
   });
 });
 
@@ -490,7 +509,7 @@ describe("live seats: missed events and the student's own changes", () => {
     );
     bk.reschedule.mockResolvedValue({ ok: true, booking: { ...booking, slot_id: "s4", slot_number: 2 } });
     renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: `/dashboard/book-slot?type=${TYPE}` });
-    fireEvent.click(await screen.findByRole("button", { name: "Move to another date" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Change slot for your Persuasive speech" }));
     await screen.findByText("Live");
     const target = await screen.findByRole("button", { name: `Move your booking to slot 2 on ${formatSlotDate(day(3))}` });
     // A classmate first takes the seat the student was on (slot 3): that is spoken.
@@ -504,10 +523,14 @@ describe("live seats: missed events and the student's own changes", () => {
     // Refetches stay in flight from here on, so what shows is the page's own cache update.
     bk.slots.mockReturnValue(new Promise(() => undefined));
     fireEvent.click(target);
+    fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Move booking" }));
     await waitFor(() => expect(bk.reschedule).toHaveBeenCalledWith(expect.anything(), "b1", "s4"));
-    await screen.findByText(/^Moved your Persuasive speech to/);
+    fireEvent.click(within(await screen.findByRole("dialog", { name: "Booking moved" })).getByRole("button", { name: "Done" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     // Reschedule is atomic on the server: no hold is ever taken for a move.
     expect(bk.lock).not.toHaveBeenCalled();
+    // The seat map folds away after the move; open it again to look at the seats.
+    fireEvent.click(screen.getByRole("button", { name: "Change slot for your Persuasive speech" }));
     // The new seat is ours and the old one is open, before any refetch.
     expect(document.querySelector('[data-slot-id="s4"]')?.textContent).toContain("Yours");
     expect(document.querySelector('[data-slot-id="s1"]')?.textContent).toContain("Open");

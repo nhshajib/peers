@@ -1,10 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { studentApi, type Booking, type FeedbackItem, type Notification, type PickerType, type Presenter } from "@/lib/api/student";
-import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
+import { studentApi, type Booking, type FeedbackItem, type Notification, type PickerType } from "@/lib/api/student";
 import { countNew, getFeedbackSeen, markFeedbackSeen } from "@/lib/feedbackSeen";
-import { firstName, formatLongDate, formatShortDate, formatSlotDate, formatTime, formatWhen, initials, plural, speechName } from "@/lib/format";
-import { useCountUp } from "@/lib/motion";
+import { formatDate, formatLongDate, formatShortDate, formatTime, formatWhen, plural, speechName } from "@/lib/format";
 import {
   prefetchBook,
   prefetchRatingDay,
@@ -22,20 +20,81 @@ import { useSubmitCode } from "@/lib/session/submitCode";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
 import { TLink } from "@/components/nav/TLink";
-import { DaysRing } from "@/components/progress/DaysRing";
+import { DaysCounted } from "@/components/progress/DaysCounted";
+import { SpeechRow, type SpeechMark } from "@/components/booking/SpeechRow";
 import { buttonVariants } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
- * `/dashboard`: a deep-ink hero band (same in both themes) with the ten-day ring, one
- * Source Serif statement ("6 of 10 days. 4 to go.") and the single next action as the
- * one crimson button. Below, two asymmetric columns without cards: your speeches as a
- * timeline with status rings (2/3) and recent activity (1/3), hairlines between rows.
+ * `/dashboard`. One ink band (the page's only one): what to do now, chosen from a state
+ * table (one action per state), then days counted with today's status. Below, Your
+ * speeches as status rows (mark, title, one meta line, one control) and Updates.
+ * Phone first; from 1024 px the speeches and updates sit side by side.
  */
 
 const i = (n: number) => ({ ["--i" as string]: n }) as CSSProperties;
+
+type Speech = {
+  id: string;
+  name: string;
+  type?: PickerType;
+  booking?: Booking;
+  feedback: FeedbackItem[];
+  newCount: number;
+};
+
+function buildSpeeches(types: PickerType[], items: FeedbackItem[], seen: Record<string, string>): Speech[] {
+  const rows = new Map<string, Speech>();
+  for (const t of types) {
+    const booking = t.my_bookings.find((b) => b.status === "active");
+    if (t.is_makeup && !booking) continue; // make-up shows only once booked
+    rows.set(t.speech_type_id, { id: t.speech_type_id, name: t.name, type: t, booking, feedback: [], newCount: 0 });
+  }
+  for (const f of items) {
+    const row = rows.get(f.speech_type_id) ?? { id: f.speech_type_id, name: f.speech_type, feedback: [], newCount: 0 };
+    row.feedback.push(f);
+    rows.set(f.speech_type_id, row);
+  }
+  for (const r of rows.values()) r.newCount = countNew(r.feedback, seen[r.id]);
+  // What needs you first (to book), then booked, then done; keeps the picker's order inside each group.
+  const rank = (r: Speech) => (r.feedback.length ? 2 : r.booking ? 1 : r.type && (r.type.state === "open" || r.type.state === "full") ? 0 : 1.5);
+  return [...rows.values()].sort((a, b) => rank(a) - rank(b));
+}
+
+/* ---------- The state table: exactly one next action ---------- */
+
+type Next =
+  | { kind: "rate"; codeKnown: boolean; closesAt?: string; left?: number }
+  | { kind: "book"; speech: Speech }
+  | { kind: "feedback"; speech: Speech }
+  | { kind: "none" };
+
+/**
+ * | Today                      | Next action                                                   |
+ * | code entered, not counted  | Rate (the code closes today)                                  |
+ * | counted, or no code yet    | the most urgent speech action: book the speech closing first  |
+ * |                            | else read new feedback                                        |
+ * | not counted, nothing above | Rate (enter the code shown in class)                           |
+ * | counted, nothing above     | nothing due                                                   |
+ */
+function nextAction(o: { codeKnown: boolean; counted: boolean; closesAt?: string; left?: number; speeches: Speech[] }): Next {
+  if (o.codeKnown && !o.counted) return { kind: "rate", codeKnown: true, closesAt: o.closesAt, left: o.left };
+  const toBook = o.speeches
+    .filter((s) => !s.booking && s.type?.state === "open")
+    .sort((a, b) => Date.parse(a.type?.closes_at ?? "9999") - Date.parse(b.type?.closes_at ?? "9999"))[0];
+  if (toBook) return { kind: "book", speech: toBook };
+  const fresh = o.speeches.filter((s) => s.newCount > 0).sort((a, b) => b.newCount - a.newCount)[0];
+  if (fresh) return { kind: "feedback", speech: fresh };
+  if (!o.counted) return { kind: "rate", codeKnown: false };
+  return { kind: "none" };
+}
+
+function closesPhrase(iso: string) {
+  const t = formatTime(iso);
+  return t.startsWith("12:00") && t.endsWith("AM") ? "before midnight tonight" : `before the code closes at ${t}`;
+}
 
 export default function DashboardHome() {
   const session = useStudentSession();
@@ -44,256 +103,249 @@ export default function DashboardHome() {
   const code = useSubmitCode(sid);
   const completed = useCompleted(code?.code ?? null);
   const presenters = usePresenters(code?.code ?? null);
+  const picker = useBookingPicker();
+  const feedback = useStudentFeedback();
 
   const days = stats.data?.days_submitted ?? 0;
-  // Never show "0 of 10" for a count that failed to load.
   const statsFailed = stats.isError && !stats.data;
-  const score = participationScore(days);
   const ratedToday = completed.data?.presenter_ids.length ?? 0;
-  const countedToday = ratedToday > 0;
-  // today_presenters leaves out the ones already rated, so the day's total is both lists together.
-  const left = presenters.data?.presenters.filter((p) => !completed.data?.presenter_ids.includes(p.presenter_id));
-  const leftToRate = left?.length;
-  const totalToday = presenters.data && completed.data ? (leftToRate ?? 0) + ratedToday : undefined;
-  const allRated = totalToday !== undefined && totalToday > 0 && leftToRate === 0;
-  const classToday = !!code;
+  const counted = ratedToday > 0;
+  // today_presenters leaves out the ones already rated.
+  const left = presenters.data?.presenters.filter((p) => !completed.data?.presenter_ids.includes(p.presenter_id)).length;
+  const totalToday = presenters.data && completed.data ? (left ?? 0) + ratedToday : undefined;
+
+  const speechesLoading = picker.isPending || feedback.isPending;
+  const speeches = buildSpeeches(picker.data?.types ?? [], feedback.data?.items ?? [], getFeedbackSeen(sid));
+  const actionLoading = speechesLoading || (!!code && completed.isPending);
+  const next = nextAction({ codeKnown: !!code, counted, closesAt: code?.expiresAt, left, speeches });
+
+  const todayLine = counted
+    ? totalToday !== undefined
+      ? `Today is counted. You rated ${ratedToday} of ${plural(totalToday, "presenter")}.`
+      : `Today is counted. You rated ${plural(ratedToday, "presenter")}.`
+    : code
+      ? "Today is not counted yet."
+      : "On class days, a day counts once you rate one presenter with the code shown in class.";
 
   return (
     <div className="pb-6 lg:pt-8">
       <div className="pf-stagger">
         <section
           data-theme="dark"
-          aria-labelledby="score-h"
+          aria-labelledby="now-h"
           style={i(0)}
-          className="bg-band px-5 pb-7 pt-6 text-foreground sm:px-8 lg:rounded-[16px] lg:border lg:border-border lg:px-10 lg:py-9"
+          className="pf-lcp bg-band pf-band-edge px-5 pb-6 pt-5 text-foreground sm:px-8 lg:rounded-xl lg:px-10 lg:py-9"
         >
           <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
-          {statsFailed ? (
-            <>
-              <h1 id="score-h" className="mt-2 font-display text-[28px] leading-[34px]">
-                Days counted
-              </h1>
-              <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
-            </>
-          ) : (
-            <div className="mt-4 flex flex-col gap-7 lg:mt-3 xl:flex-row xl:items-center xl:gap-10">
-              <div className="flex min-w-0 flex-1 items-center gap-5 sm:gap-8 lg:gap-10">
-                <ScoreRing score={score} pending={stats.isPending} countedToday={countedToday} classToday={classToday} />
-                <div className="min-w-0">
-                  <h1 id="score-h" className="font-display text-[26px] leading-[32px] tracking-[-0.02em] sm:text-[34px] sm:leading-[40px] xl:text-[40px] xl:leading-[46px]">
-                    {stats.isPending ? (
-                      <>
-                        <span className="sr-only" role="status">
-                          Loading your days counted…
-                        </span>
-                        <Skeleton className="h-10 w-64 max-w-full" />
-                      </>
-                    ) : (
-                      <Statement score={score} />
-                    )}
-                  </h1>
-                  <p className="mt-2 max-w-[42ch] text-small text-ink-2 sm:text-body">
-                    A day counts when you rate at least one presenter. {REQUIRED_DAYS} of the 11 class days is full participation credit.
-                  </p>
-                </div>
-              </div>
-              <NextAction
-                classToday={classToday}
-                countedToday={countedToday}
-                ratedToday={ratedToday}
-                totalToday={totalToday}
-                allRated={allRated}
-                left={left}
-                closesAt={code?.expiresAt}
-                score={score}
-                code={code?.code}
-              />
+          <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
+            <NextAction next={next} loading={actionLoading} code={code?.code} />
+            <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
+              <h2 className="sr-only">Participation</h2>
+              {statsFailed ? (
+                <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
+              ) : (
+                <DaysCounted days={days} pending={stats.isPending} todayOpen={!!code && !counted} className="lg:max-w-[380px]" />
+              )}
+              <p className="mt-3 flex items-start gap-2 text-small text-ink-2 lg:max-w-[380px]">
+                {counted ? <Icon name="check-circle" size={18} className="mt-px flex-none text-success" /> : null}
+                <span>{todayLine}</span>
+              </p>
             </div>
-          )}
+          </div>
         </section>
 
         <div style={i(1)} className="mt-9 grid gap-12 px-5 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14 lg:px-0">
-          <Speeches sid={sid} />
-          <Activity sid={sid} />
+          <Speeches sid={sid} speeches={speeches} loading={speechesLoading} pickerFailed={picker.isError} feedbackFailed={feedback.isError} onRetry={() => Promise.all([picker.refetch(), feedback.refetch()])} />
+          <Updates sid={sid} />
         </div>
       </div>
     </div>
   );
 }
 
-/** "6 of 10 days. 4 to go." */
-function Statement({ score }: { score: number }) {
-  const togo = REQUIRED_DAYS - score;
-  return (
-    <>
-      <span aria-hidden="true">
-        <span className="tnum">{score}</span> of {REQUIRED_DAYS} days. {togo > 0 ? `${togo} to go.` : "Full credit."}
-      </span>
-      <span className="sr-only">
-        {score} of {REQUIRED_DAYS} days counted. {togo > 0 ? `${plural(togo, "more day")} for full participation credit.` : "You have full participation credit."}
-      </span>
-    </>
-  );
-}
-
-/** One ring, sized by CSS (112 / 168 / 220 px), with the one count-up in its centre. */
-function ScoreRing({ score, pending, countedToday, classToday }: { score: number; pending: boolean; countedToday: boolean; classToday: boolean }) {
-  const n = useCountUp(pending ? 0 : score, 800);
-  // Today's segment: the next one to count when there is class today and it isn't counted yet.
-  const todayIndex = classToday && !countedToday && score < REQUIRED_DAYS ? score : -1;
-  return (
-    <DaysRing
-      score={pending ? 0 : score}
-      todayIndex={todayIndex}
-      stroke={10}
-      animate={!pending}
-      className="h-[112px] w-[112px] sm:h-[168px] sm:w-[168px] xl:h-[220px] xl:w-[220px]"
-    >
-      <span className="block text-center" aria-hidden="true">
-        <span className="tnum block font-display text-[34px] leading-none sm:text-[48px] xl:text-[64px]">{pending ? " " : n}</span>
-        <span className="mt-1 block text-caption text-ink-2 xl:text-small">of {REQUIRED_DAYS}</span>
-      </span>
-    </DaysRing>
-  );
-}
-
-function closesPhrase(iso: string) {
-  const t = formatTime(iso);
-  return t.startsWith("12:00") && t.endsWith("AM") ? "before midnight tonight" : `before the code closes at ${t}`;
-}
-
-/** The single next action: the one crimson button, or the counted state. */
-function NextAction({
-  classToday,
-  countedToday,
-  ratedToday,
-  totalToday,
-  allRated,
-  left,
-  closesAt,
-  score,
-  code,
-}: {
-  classToday: boolean;
-  countedToday: boolean;
-  ratedToday: number;
-  totalToday: number | undefined;
-  allRated: boolean;
-  left: Presenter[] | undefined;
-  closesAt: string | undefined;
-  score: number;
-  code: string | undefined;
-}) {
-  const shown = (left ?? []).slice(0, 5);
-  const avatars =
-    shown.length > 0 ? (
-      <div className="mt-4 flex items-center gap-3">
-        <ul role="list" aria-label="Still to rate today" className="flex -space-x-2">
-          {shown.map((p) => (
-            <li
-              key={p.presenter_id}
-              title={p.display_name}
-              className="grid h-9 w-9 place-items-center rounded-full border-2 border-[hsl(36_9%_9%)] bg-paper-2 text-caption font-semibold text-foreground"
-            >
-              <span aria-hidden="true">{initials(p.display_name)}</span>
-              <span className="sr-only">{p.display_name}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="min-w-0 text-small text-ink-2">
-          {countedToday
-            ? `${plural(left?.length ?? 0, "presenter")} still to rate`
-            : `Up first: ${firstName(shown[0].display_name)}${left && left.length > 1 ? `, then ${left.length - 1} more` : ""}`}
-        </p>
-      </div>
-    ) : null;
-
-  if (countedToday) {
-    const text =
-      allRated && totalToday !== undefined
-        ? `You rated all ${plural(totalToday, "presenter")}.`
-        : totalToday !== undefined
-          ? `You rated ${ratedToday} of ${plural(totalToday, "presenter")}.`
-          : `You rated ${plural(ratedToday, "presenter")}.`;
+/** The band's left half: "What to do now", the action as the headline, one sentence, one button. */
+function NextAction({ next, loading, code }: { next: Next; loading: boolean; code?: string }) {
+  if (loading) {
     return (
-      <div className="flex-none sm:max-w-[360px] xl:w-[260px]">
-        <p className="flex items-center gap-2 text-[19px] font-semibold leading-7 text-success">
-          <Icon name="check-circle" size={22} />
-          Today is counted
-        </p>
-        <p className="mt-1 text-small text-ink-2">{text}</p>
-        <TLink
-          to="/dashboard/submit-feedback"
-          prefetchData={() => prefetchRatingDay(code)}
-          className="mt-2 inline-flex min-h-11 items-center text-small font-semibold underline decoration-1 underline-offset-[3px]"
-        >
-          {allRated ? "See today’s ratings" : "Rate more presenters"}
-        </TLink>
-        {avatars}
+      <div aria-busy="true" className="min-w-0">
+        <span role="status" className="sr-only">
+          Loading what to do now…
+        </span>
+        <p className="text-label text-ink-2">What to do now</p>
+        <Skeleton className="mt-2 h-8 w-64 max-w-full" />
+        <Skeleton className="mt-3 h-5 w-80 max-w-full" />
+        <Skeleton className="mt-5 h-12 w-full sm:w-56" />
       </div>
     );
   }
-
+  let title: string;
+  let text: ReactNode;
+  let action: ReactNode = null;
+  const btn = buttonVariants({ variant: "primary", size: "lg" });
+  switch (next.kind) {
+    case "rate":
+      title = "Rate today’s presenters";
+      text = next.codeKnown ? (
+        <>
+          Rate one presenter <span className="tnum font-semibold text-foreground">{next.closesAt ? closesPhrase(next.closesAt) : "today"}</span> and today
+          counts.{next.left ? ` ${plural(next.left, "presenter")} to rate.` : ""}
+        </>
+      ) : (
+        "Enter the code your instructor shows in class, then rate at least one presenter. That counts the day."
+      );
+      action = (
+        <TLink to="/dashboard/submit-feedback" prefetchData={() => prefetchRatingDay(code)} className={cn(btn, "w-full sm:w-auto")}>
+          {next.codeKnown ? "Start rating" : "Enter the code"}
+        </TLink>
+      );
+      break;
+    case "book": {
+      const t = next.speech.type!;
+      const name = speechName(next.speech.name);
+      title = `Book your ${name}`;
+      text = (
+        <>
+          <span className="tnum">{plural(t.open_slots, "open slot")}</span>
+          {t.closes_at ? (
+            <>
+              . Booking closes <span className="tnum font-semibold text-foreground">{formatWhen(t.closes_at)}</span>.
+            </>
+          ) : (
+            "."
+          )}
+        </>
+      );
+      action = (
+        <TLink
+          to={`/dashboard/book-slot?type=${next.speech.id}`}
+          prefetchData={() => prefetchBook(next.speech.id)}
+          aria-label={`Book a slot for your ${name}`}
+          className={cn(btn, "w-full sm:w-auto")}
+        >
+          Book a slot
+        </TLink>
+      );
+      break;
+    }
+    case "feedback": {
+      const name = speechName(next.speech.name);
+      title = "Read your new feedback";
+      text = `${plural(next.speech.newCount, "new rating")} on your ${name}.`;
+      // Reading is not urgent, so it is the quieter button: crimson means "needs you now".
+      action = (
+        <TLink
+          to={`/dashboard/feedback?type=${next.speech.id}`}
+          prefetchData={() => prefetchStudent("feedback")}
+          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full sm:w-auto")}
+        >
+          Read feedback
+        </TLink>
+      );
+      break;
+    }
+    default:
+      title = "Nothing is due right now";
+      text = "Your speeches are booked and today is counted. New feedback shows up below as classmates rate you.";
+  }
   return (
-    <div className="flex-none sm:max-w-[360px] xl:w-[260px]">
-      <TLink
-        to="/dashboard/submit-feedback"
-        prefetchData={() => prefetchRatingDay(code)}
-        className={buttonVariants({ variant: "primary", size: "lg", block: true })}
-      >
-        Rate today’s presenters
-      </TLink>
-      <p className="mt-2.5 text-small text-ink-2">
-        {classToday && closesAt ? (
-          <>
-            Rate one presenter <span className="tnum font-semibold text-foreground">{closesPhrase(closesAt)}</span> to count today.
-          </>
-        ) : score >= REQUIRED_DAYS ? (
-          "You have full credit. Rating still helps your classmates."
-        ) : (
-          "You need the code shown in class."
-        )}
-      </p>
-      {avatars}
+    <div className="min-w-0">
+      <p className="text-label text-ink-2">What to do now</p>
+      <h1 id="now-h" className="mt-1 font-display text-[26px] leading-[32px] tracking-[-0.02em] sm:text-[32px] sm:leading-[38px] lg:text-[38px] lg:leading-[44px]">
+        {title}
+      </h1>
+      <p className="mt-2 max-w-[48ch] text-small text-ink-2 sm:text-body">{text}</p>
+      {action ? <div className="mt-5">{action}</div> : null}
     </div>
   );
 }
 
 /* ---------- Your speeches ---------- */
 
-type SpeechRow = {
-  id: string;
-  name: string;
-  type?: PickerType;
-  booking?: Booking;
-  feedback: FeedbackItem[];
-};
+const ctl = buttonVariants({ variant: "secondary", size: "md" });
 
-function buildRows(types: PickerType[], items: FeedbackItem[]): SpeechRow[] {
-  const rows = new Map<string, SpeechRow>();
-  for (const t of types) {
-    const booking = t.my_bookings.find((b) => b.status === "active");
-    if (t.is_makeup && !booking) continue; // make-up shows only once booked
-    rows.set(t.speech_type_id, { id: t.speech_type_id, name: t.name, type: t, booking, feedback: [] });
+function speechRow(s: Speech, sid: string): { mark: SpeechMark; meta: ReactNode; control?: ReactNode } {
+  const name = speechName(s.name);
+  const { type, booking, feedback } = s;
+  const slot = booking ? `${formatDate(booking.slot_date)}, slot ${booking.slot_number}` : "";
+  if (feedback.length) {
+    return {
+      mark: "done",
+      meta: `${booking ? `${slot}. ` : ""}${plural(feedback.length, "classmate")} ${feedback.length === 1 ? "has" : "have"} rated this speech so far.`,
+      control: (
+        <TLink
+          to={`/dashboard/feedback?type=${s.id}`}
+          prefetchData={() => prefetchStudent("feedback")}
+          onClick={() => markFeedbackSeen(sid, s.id)}
+          aria-label={`Read feedback on your ${name}`}
+          className={ctl}
+        >
+          Read
+        </TLink>
+      ),
+    };
   }
-  for (const f of items) {
-    const row = rows.get(f.speech_type_id) ?? { id: f.speech_type_id, name: f.speech_type, feedback: [] };
-    row.feedback.push(f);
-    rows.set(f.speech_type_id, row);
+  if (booking) {
+    const canChange = type?.state !== "closed" && type?.state !== "upcoming";
+    return {
+      mark: "booked",
+      meta: `${slot}. Feedback appears here as classmates rate it.`,
+      control: canChange ? (
+        <TLink
+          to={`/dashboard/book-slot?type=${s.id}&move=1`}
+          prefetchData={() => prefetchBook(s.id)}
+          aria-label={`Change slot for your ${name}`}
+          className={ctl}
+        >
+          Change slot
+        </TLink>
+      ) : undefined,
+    };
   }
-  // Timeline order: what needs you (open to book) first, then booked, then done (feedback).
-  const rank = (r: SpeechRow) => (r.feedback.length ? 2 : r.booking ? 1 : 0);
-  const latest = (r: SpeechRow) => Math.max(0, ...r.feedback.map((f) => Date.parse(f.released_at)));
-  return [...rows.values()].sort((a, b) => rank(a) - rank(b) || latest(b) - latest(a));
+  switch (type?.state) {
+    case "open":
+      return {
+        mark: "open",
+        meta: `Not booked yet. ${plural(type.open_slots, "open slot")}${type.closes_at ? `, closes ${formatWhen(type.closes_at)}` : ""}.`,
+        control: (
+          <TLink to={`/dashboard/book-slot?type=${s.id}`} prefetchData={() => prefetchBook(s.id)} aria-label={`Book a slot for your ${name}`} className={ctl}>
+            Book a slot
+          </TLink>
+        ),
+      };
+    case "full":
+      return {
+        mark: "open",
+        meta: "Not booked yet. Every slot is taken; you can join a waitlist.",
+        control: (
+          <TLink to={`/dashboard/book-slot?type=${s.id}`} prefetchData={() => prefetchBook(s.id)} aria-label={`See dates for your ${name}`} className={ctl}>
+            See dates
+          </TLink>
+        ),
+      };
+    case "upcoming":
+      return { mark: "idle", meta: type.opens_at ? `Booking opens ${formatWhen(type.opens_at)}.` : "Booking opens soon." };
+    case "closed":
+      return { mark: "idle", meta: "Booking closed. Your instructor assigns you one of the open slots." };
+    default:
+      return { mark: "idle", meta: "No ratings yet." };
+  }
 }
 
-function Speeches({ sid }: { sid: string }) {
-  const picker = useBookingPicker();
-  const feedback = useStudentFeedback();
-  const loading = picker.isPending || feedback.isPending;
-  const rows = buildRows(picker.data?.types ?? [], feedback.data?.items ?? []);
-  const seen = getFeedbackSeen(sid);
-
+function Speeches({
+  sid,
+  speeches,
+  loading,
+  pickerFailed,
+  feedbackFailed,
+  onRetry,
+}: {
+  sid: string;
+  speeches: Speech[];
+  loading: boolean;
+  pickerFailed: boolean;
+  feedbackFailed: boolean;
+  onRetry: () => unknown;
+}) {
   return (
     <section aria-labelledby="sp-h" className="min-w-0" aria-busy={loading || undefined}>
       <h2 id="sp-h" className="border-b border-rule-strong pb-2.5 font-display text-h2">
@@ -304,169 +356,51 @@ function Speeches({ sid }: { sid: string }) {
           <span role="status" className="sr-only">
             Loading your speeches…
           </span>
-          <div aria-hidden="true" className="flex flex-col">
+          <ul aria-hidden="true">
             {[0, 1, 2].map((k) => (
-              <div key={k} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-4 border-b border-border py-5">
-                <Skeleton className="h-6 w-6 rounded-full" />
+              <li key={k} className="grid min-h-[68px] grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border py-3.5 last:border-b-0">
+                <Skeleton className="h-6 w-6 self-start rounded-full" />
                 <span className="flex flex-col gap-2">
-                  <Skeleton className="h-5 w-48" />
-                  <Skeleton className="h-4 w-72 max-w-full" />
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-64 max-w-full" />
                 </span>
-              </div>
+                <Skeleton className="h-11 w-24" />
+              </li>
             ))}
-          </div>
+          </ul>
         </>
-      ) : picker.isError && feedback.isError ? (
-        <ErrorState onRetry={() => Promise.all([picker.refetch(), feedback.refetch()])}>
-          Couldn’t load your speeches. Check your connection and try again.
-        </ErrorState>
-      ) : rows.length === 0 ? (
+      ) : pickerFailed && feedbackFailed ? (
+        <ErrorState onRetry={onRetry}>Couldn’t load your speeches. Check your connection and try again.</ErrorState>
+      ) : speeches.length === 0 ? (
         <p className="mt-4 text-small text-ink-2">No speeches yet. Booking opens here when your instructor sets the dates.</p>
       ) : (
-        <ol role="list" className="relative fade-in">
-          {/* The timeline rail behind the status rings. */}
-          <span aria-hidden="true" className="absolute bottom-8 left-[11px] top-8 w-px bg-border" />
-          {rows.map((r) => (
-            <SpeechItem key={r.id} sid={sid} row={r} newCount={countNew(r.feedback, seen[r.id])} />
-          ))}
-        </ol>
+        <ul role="list" className="pf-stagger">
+          {speeches.map((s, k) => {
+            const r = speechRow(s, sid);
+            return (
+              <SpeechRow
+                key={s.id}
+                style={i(k)}
+                mark={r.mark}
+                title={speechName(s.name)}
+                badge={s.newCount > 0 && s.feedback.length ? <span className="tnum text-small font-semibold text-ink-2">{s.newCount} new</span> : null}
+                meta={r.meta}
+                control={r.control}
+              />
+            );
+          })}
+        </ul>
       )}
-      {!loading && picker.isError !== feedback.isError ? (
-        <ErrorState onRetry={() => (picker.isError ? picker.refetch() : feedback.refetch())}>
-          {picker.isError ? "Couldn’t load booking details." : "Couldn’t load released feedback."} Check your connection and try again.
+      {!loading && pickerFailed !== feedbackFailed ? (
+        <ErrorState onRetry={onRetry}>
+          {pickerFailed ? "Couldn’t load booking details." : "Couldn’t load your feedback."} Check your connection and try again.
         </ErrorState>
       ) : null}
     </section>
   );
 }
 
-const linkCls = "inline-flex min-h-11 items-center text-small font-semibold underline decoration-1 underline-offset-[3px]";
-
-/** A small notched ticket for a booked slot: date and slot, then the code on the stub. */
-function MiniTicket({ booking }: { booking: Booking }) {
-  return (
-    <div className="pf-seat mt-3 flex w-full max-w-[340px] items-stretch rounded-lg bg-paper-2 [--notch-y:50%] [--notch:6px]">
-      <span className="min-w-0 flex-1 px-4 py-2.5">
-        <span className="block font-display text-[19px] leading-6">{formatSlotDate(booking.slot_date)}</span>
-        <span className="tnum block text-small text-ink-2">Slot {booking.slot_number}</span>
-      </span>
-      <span className="flex flex-col justify-center border-l border-dashed border-input px-4 py-2.5">
-        <span className="block text-caption text-ink-2">Code</span>
-        <span className="mono block text-small font-semibold">{booking.confirmation_code}</span>
-      </span>
-    </div>
-  );
-}
-
-function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCount: number }) {
-  const name = speechName(row.name);
-  const { type, booking, feedback } = row;
-  let meta: ReactNode;
-  let action: ReactNode = null;
-  let extra: ReactNode = null;
-  let node: "done" | "booked" | "open" | "idle" = "idle";
-  const bookHref = `/dashboard/book-slot?type=${row.id}`;
-
-  if (feedback.length) {
-    node = "done";
-    const released = feedback.reduce((m, f) => (f.released_at > m ? f.released_at : m), feedback[0].released_at);
-    meta = `Feedback released ${formatShortDate(released)}. ${plural(feedback.length, "rating")}.`;
-    action = (
-      <TLink
-        to={`/dashboard/feedback?type=${row.id}`}
-        prefetchData={() => prefetchStudent("feedback")}
-        onClick={() => markFeedbackSeen(sid, row.id)}
-        aria-label={`Read ${name} feedback`}
-        className={linkCls}
-      >
-        Read
-      </TLink>
-    );
-  } else if (booking) {
-    node = "booked";
-    meta = "Booked. Bring your confirmation code if your instructor asks for it.";
-    extra = <MiniTicket booking={booking} />;
-    if (type?.state !== "closed")
-      action = (
-        <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} aria-label={`Change your ${name} booking`} className={linkCls}>
-          Change
-        </TLink>
-      );
-  } else if (type) {
-    switch (type.state) {
-      case "open":
-        node = "open";
-        meta = (
-          <>
-            Not booked yet.{" "}
-            <span className="tnum">
-              {type.closes_at ? `Booking closes ${formatWhen(type.closes_at)}, ` : ""}
-              <span className="font-semibold text-foreground">{type.open_slots} open</span>
-            </span>
-          </>
-        );
-        action = (
-          <TLink
-            to={bookHref}
-            prefetchData={() => prefetchBook(row.id)}
-            aria-label={`Book a slot for your ${name}`}
-            className={buttonVariants({ variant: "secondary", size: "md" })}
-          >
-            Book a slot
-          </TLink>
-        );
-        break;
-      case "upcoming":
-        meta = type.opens_at ? `Booking opens ${formatWhen(type.opens_at)}.` : "Booking opens soon.";
-        break;
-      case "full":
-        node = "open";
-        meta = "Every slot is taken. You can join the waitlist for a full day.";
-        action = (
-          <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} aria-label={`See dates for your ${name}`} className={linkCls}>
-            See dates
-          </TLink>
-        );
-        break;
-      case "closed":
-        meta = "Booking closed. Your instructor assigns you one of the open slots.";
-        break;
-      default:
-        meta = "Booked.";
-    }
-  }
-
-  return (
-    <li className="relative grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-x-4 border-b border-border py-5 last:border-b-0">
-      <span
-        aria-hidden="true"
-        className={cn(
-          "relative z-[1] mt-0.5 grid h-6 w-6 place-items-center rounded-full border-2 bg-background",
-          node === "done"
-            ? "border-success text-success"
-            : node === "booked"
-              ? "border-foreground bg-foreground text-background"
-              : node === "open"
-                ? "border-primary"
-                : "border-input",
-        )}
-      >
-        {node === "done" || node === "booked" ? <Icon name="check" size={14} /> : null}
-      </span>
-      <div className="min-w-0">
-        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-[17px] font-semibold leading-6">
-          <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
-          {feedback.length && newCount > 0 ? <span className="tnum text-small font-semibold text-ink-2">{newCount} new</span> : null}
-        </p>
-        <p className="mt-1 text-small text-ink-2 [text-wrap:pretty]">{meta}</p>
-        {extra}
-      </div>
-      {action ? <span className="-mt-2">{action}</span> : <span />}
-    </li>
-  );
-}
-
-/* ---------- Recent activity ---------- */
+/* ---------- Updates (notifications) ---------- */
 
 type Event = { id: string; at: string; title: string; detail?: string; unread?: boolean };
 
@@ -478,7 +412,7 @@ function notificationEvent(n: Notification): Event {
         id: n.id,
         at: n.created_at,
         title: "You moved off the waitlist into a slot",
-        detail: typeof p.date === "string" ? `${formatSlotDate(p.date)}${p.slot_number ? `, slot ${p.slot_number}` : ""}` : undefined,
+        detail: typeof p.date === "string" ? `${formatDate(p.date)}${p.slot_number ? `, slot ${p.slot_number}` : ""}` : undefined,
         unread: !n.read_at,
       };
     case "failed_logins":
@@ -494,30 +428,13 @@ function notificationEvent(n: Notification): Event {
   }
 }
 
-function feedbackEvents(items: FeedbackItem[]): Event[] {
-  const groups = new Map<string, { name: string; at: string; n: number }>();
-  for (const f of items) {
-    const k = `${f.speech_type_id}:${f.released_at.slice(0, 10)}`;
-    const g = groups.get(k) ?? { name: f.speech_type, at: f.released_at, n: 0 };
-    g.n += 1;
-    groups.set(k, g);
-  }
-  return [...groups.entries()].map(([k, g]) => ({
-    id: `fb:${k}`,
-    at: g.at,
-    title: `Feedback released for your ${speechName(g.name)}`,
-    detail: `${plural(g.n, "classmate")} rated it`,
-  }));
-}
-
-function Activity({ sid }: { sid: string }) {
+function Updates({ sid }: { sid: string }) {
   const qc = useQueryClient();
   const notifications = useNotifications();
-  const feedback = useStudentFeedback();
   const unread = notifications.data?.unread_count ?? 0;
   const marked = useRef(false);
 
-  // Seeing Home counts as reading the activity: clear the badge once, keep the "New" marks on screen.
+  // Seeing Home counts as reading the updates: clear the badge once, keep the "New" marks on screen.
   useEffect(() => {
     if (!unread || marked.current) return;
     marked.current = true;
@@ -534,32 +451,33 @@ function Activity({ sid }: { sid: string }) {
     return () => clearTimeout(t);
   }, [unread, qc, sid]);
 
-  const events = [...(notifications.data?.notifications ?? []).map(notificationEvent), ...feedbackEvents(feedback.data?.items ?? [])]
+  const events = (notifications.data?.notifications ?? [])
+    .map(notificationEvent)
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
     .slice(0, 5);
   const loading = notifications.isPending;
 
   return (
-    <section aria-labelledby="rec-h" className="min-w-0" aria-busy={loading || undefined}>
-      <h2 id="rec-h" className="border-b border-rule-strong pb-2.5 font-display text-h2">
-        Recent activity
+    <section aria-labelledby="up-h" className="min-w-0" aria-busy={loading || undefined}>
+      <h2 id="up-h" className="border-b border-rule-strong pb-2.5 font-display text-h2">
+        Updates
       </h2>
       {loading ? (
         <>
           <span role="status" className="sr-only">
-            Loading recent activity…
+            Loading updates…
           </span>
-          <div aria-hidden="true" className="flex flex-col gap-4 pt-4">
-            <Skeleton className="h-10" />
-            <Skeleton className="h-10" />
+          <div aria-hidden="true" className="flex flex-col gap-3 pt-3.5">
+            <Skeleton className="h-11" />
+            <Skeleton className="h-11" />
           </div>
         </>
       ) : notifications.isError ? (
-        <ErrorState onRetry={() => notifications.refetch()}>Couldn’t load recent activity. Check your connection and try again.</ErrorState>
+        <ErrorState onRetry={() => notifications.refetch()}>Couldn’t load updates. Check your connection and try again.</ErrorState>
       ) : events.length === 0 ? (
-        <p className="mt-4 text-small text-ink-2">Nothing yet. Released feedback and booking changes show up here.</p>
+        <p className="mt-3 text-small text-ink-2">No updates. Waitlist moves and account notices show up here.</p>
       ) : (
-        <ol role="list" className="fade-in">
+        <ol role="list">
           {events.map((e) => (
             <li key={e.id} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 border-b border-border py-3.5 text-small last:border-b-0">
               <time dateTime={e.at} className="tnum pt-px text-caption text-ink-2">

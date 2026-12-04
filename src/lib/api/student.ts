@@ -73,7 +73,6 @@ export type Slot = {
 
 export type Booking = {
   booking_id: string;
-  confirmation_code: string;
   status: "active" | "cancelled";
   speech_type_id: string;
   speech_type: string;
@@ -117,8 +116,8 @@ export type SlotsResult = {
   waitlist_counts?: Record<string, number>;
 };
 
-/** book / book_makeup. `confirmation_code` is also returned at the top level. */
-export type BookResult = { ok: true; booking: Booking; booking_id: string; confirmation_code?: string };
+/** book / book_makeup. Bookings have no confirmation code; a booking is its speech, date and slot. */
+export type BookResult = { ok: true; booking: Booking; booking_id: string; server_now?: string };
 
 export type Waitlist = {
   waitlist_id: string;
@@ -212,7 +211,6 @@ export const studentBooking = {
   cancel: (t: Tok, booking_id: string) => bk<{ ok: true }>("cancel", t, { booking_id }),
   reschedule: (t: Tok, booking_id: string, new_slot_id: string) => bk<{ ok: true; booking: Booking }>("reschedule", t, { booking_id, new_slot_id }),
   myBookings: (t: Tok) => bk<{ active: Booking[]; cancelled: Booking[] }>("get_my_bookings", t),
-  lookup: (t: Tok, confirmation_code: string) => bk<{ booking: Booking }>("lookup", t, { confirmation_code }),
   joinWaitlist: (t: Tok, speech_type_id: string, desired_date: string) =>
     bk<{ ok: true; waitlist_id: string; position?: number }>("join_waitlist", t, { speech_type_id, desired_date }),
   leaveWaitlist: (t: Tok, waitlist_id: string) => bk<{ ok: true }>("leave_waitlist", t, { waitlist_id }),

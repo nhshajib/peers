@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { PinInput } from "@/components/ui/PinInput";
-import { toast } from "@/components/ui/Toast";
+import { SuccessSheet } from "@/components/ui/SuccessSheet";
 import { accountLinks, useSignOut } from "./AccountSheet";
 
 /**
@@ -121,6 +121,8 @@ function ChangePin() {
   const [again, setAgain] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
+  const [changed, setChanged] = useState(false);
+  const pinHeading = useRef<HTMLHeadingElement>(null);
   // Remount the PIN inputs after a change so they start empty.
   const [round, setRound] = useState(0);
   // A rejected new PIN also empties the repeat, so the two are typed fresh together.
@@ -161,7 +163,7 @@ function ChangePin() {
       setNext("");
       setAgain("");
       setRound((r) => r + 1);
-      toast({ message: "Changed your PIN. Other devices were signed out; this one stays signed in." });
+      setChanged(true);
     } catch (err) {
       const mapped = changePinError(err);
       show(mapped);
@@ -175,9 +177,16 @@ function ChangePin() {
 
   return (
     <section aria-labelledby="pin-h" className="mt-10" style={{ ["--i" as string]: 2 }}>
-      <h2 id="pin-h" className="border-b border-rule-strong pb-2 font-display text-h2">
+      <h2 id="pin-h" ref={pinHeading} tabIndex={-1} className="border-b border-rule-strong pb-2 font-display text-h2 outline-none">
         Change PIN
       </h2>
+      <SuccessSheet
+        open={changed}
+        onOpenChange={setChanged}
+        returnFocus={pinHeading}
+        title="PIN changed"
+        description="Use your new PIN next time you sign in. Other devices were signed out; this one stays signed in."
+      />
       <p className="mt-3 text-small text-ink-2">
         Use 4 digits that are hard to guess. {WEAK_PIN_RULE} Changing it signs you out everywhere else.
       </p>

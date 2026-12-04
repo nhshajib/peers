@@ -48,6 +48,10 @@
     --radius-sm: 4px;
     --radius: 6px;
     --radius-lg: 8px;
+    /* Sheets and the ink band only. */
+    --radius-xl: 12px;
+    /* The one raised object per screen (a ticket, the hold card). */
+    --elev-raised: 0 1px 2px hsl(40 6% 10% / 0.06), 0 10px 24px -14px hsl(40 6% 10% / 0.24);
     --elev-sticky: 0 -1px 0 hsl(var(--border)), 0 -8px 24px -12px hsl(40 6% 10% / 0.18);
     --elev-overlay: 0 1px 2px hsl(40 6% 10% / 0.08), 0 12px 32px -8px hsl(40 6% 10% / 0.24);
 
@@ -102,6 +106,7 @@
     --success-soft: 145.3 29.2% 12.7%;
     --warning-soft: 42.9 43.8% 12.5%;
     --destructive-soft: 348.8 38.1% 16.5%;
+    --elev-raised: 0 1px 2px hsl(0 0% 0% / 0.3), 0 10px 24px -14px hsl(0 0% 0% / 0.6);
     --elev-sticky: 0 -1px 0 hsl(var(--border)), 0 -8px 24px -12px hsl(0 0% 0% / 0.6);
     --elev-overlay: 0 1px 2px hsl(0 0% 0% / 0.4), 0 12px 32px -8px hsl(0 0% 0% / 0.7);
   }
@@ -259,32 +264,22 @@
 .pf-live-dot { animation: pf-live 2.4s ease-in-out infinite; }
 
 
-/* The confirmation ticket: a perforated stub edge. Two notches cut into the sides
-   (circles in the surrounding colour) and a dashed tear line between them. */
-.pf-ticket { --notch: 10px; position: relative; overflow: hidden; }
+/* The ticket: a dashed tear line between the event half and the stub, inset from the
+   edges. No notches: the shape stays a clean rectangle in every surface and theme. */
+.pf-ticket { position: relative; overflow: hidden; }
 .pf-ticket-perf {
   position: relative;
   height: 0;
   border-top: 2px dashed hsl(var(--input) / 0.55);
-  margin-inline: calc(var(--notch) + 8px);
+  margin-inline: 20px;
 }
-.pf-ticket-perf::before, .pf-ticket-perf::after {
-  content: "";
-  position: absolute;
-  top: calc(-1 * var(--notch) - 1px);
-  width: calc(var(--notch) * 2);
-  height: calc(var(--notch) * 2);
-  border-radius: 9999px;
-  border: 1px solid hsl(var(--border));
-  background: var(--pf-notch-bg, hsl(var(--background)));
-}
-.pf-ticket-perf::before { left: calc(-2 * var(--notch) - 8px - 1px); }
-.pf-ticket-perf::after { right: calc(-2 * var(--notch) - 8px - 1px); }
 
 /* The deep-ink band (home hero, dashboard hero). The same ink in
    both themes; in the dark theme it steps up one surface so it still reads as a band. */
 .bg-band { background-color: hsl(36 9% 9%); }
 :root[data-theme="dark"] .bg-band { background-color: hsl(45 7.7% 10.6%); }
+/* Student dashboard band: in the dark theme a hairline and one more surface step separate it from the page. */
+:root[data-theme="dark"] .pf-band-edge { background-color: hsl(45 7% 12.5%); box-shadow: inset 0 0 0 1px hsl(40 6% 24%); }
 
 /* The home hero's product moment on the ink band in the dark theme: one surface step up,
    so the cards still separate from the band without glows. The ticket's shadow follows
@@ -337,3 +332,34 @@
   .pf-seat-wrap[data-lift] { transform: none; }
   .pf-tear { animation: pf-fade-out var(--dur-2) linear both !important; }
 }
+
+/* ---------- Student feedback moments: the success check, the printed ticket ----------
+   Transform and opacity only, the one ease-out curve. Reduced motion: the global rule above
+   ends every animation at its final frame, so the check and the ticket simply appear. */
+
+/* The check: a ring that settles in, then two strokes that draw (scaleX from their start). */
+@keyframes pf-check-ring { from { opacity: 0; transform: scale(0.6); } }
+@keyframes pf-check-leg { from { transform: scaleX(0); } }
+.pf-check { animation: pf-check-ring var(--dur-2) var(--ease-out) both; }
+.pf-check-leg { position: absolute; height: 4px; transform-origin: 0 50%; }
+.pf-check-leg > span { display: block; height: 100%; border-radius: 2px; background: currentColor; transform-origin: 0 50%; }
+.pf-check-leg.is-a > span { animation: pf-check-leg var(--dur-1) var(--ease-out) 160ms both; }
+.pf-check-leg.is-b > span { animation: pf-check-leg var(--dur-2) var(--ease-out) 270ms both; }
+
+/* The ticket prints: it feeds out from under the ink slot in three steps (about 280 ms each). */
+@keyframes pf-print {
+  0% { transform: translate3d(0, -100%, 0); }
+  30% { transform: translate3d(0, -64%, 0); }
+  36% { transform: translate3d(0, -64%, 0); }
+  64% { transform: translate3d(0, -28%, 0); }
+  70% { transform: translate3d(0, -28%, 0); }
+  100% { transform: translate3d(0, 0, 0); }
+}
+.pf-printer { position: relative; overflow: hidden; }
+.pf-print { animation: pf-print 900ms var(--ease-out) 320ms both; }
+
+/* Cards and rows that arrive after the page loaded (a booking appears, a cancel lands in history). */
+.pf-item-in { animation: pf-rise-in var(--dur-3) var(--ease-out) both; }
+
+/* Speech ticket rows on Home: the trailing control sits on a stub behind a dashed tear line. */
+.pf-stub { position: relative; border-left: 2px dashed hsl(var(--input) / 0.5); }

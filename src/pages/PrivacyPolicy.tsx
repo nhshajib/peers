@@ -81,8 +81,8 @@ const sections: LegalSection[] = [
       <>
         <ul>
           <li>
-            <strong>Presenters</strong> see the ratings and comments written about their own speeches, and only after
-            the instructor releases them. Comments are anonymous to the presenter: the author’s name is never shown.
+            <strong>Presenters</strong> see the ratings and comments written about their own speeches, as soon as
+            a classmate submits them. The instructor can hide a comment. Comments are anonymous to the presenter: the author’s name is never shown.
           </li>
           <li>
             <strong>Your instructor</strong> sees the roster, every rating and comment with the name of the person who

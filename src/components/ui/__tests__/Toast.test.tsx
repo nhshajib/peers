@@ -25,12 +25,12 @@ describe("Toast", () => {
     expect(screen.queryByText(/Released Monday/)).toBeNull();
   });
 
-  it("auto-dismisses after 8 s", () => {
+  it("auto-dismisses after 5 s", () => {
     render(<ToastProvider />);
     act(() => {
       toast({ message: "Saved." });
     });
-    act(() => vi.advanceTimersByTime(7900));
+    act(() => vi.advanceTimersByTime(4900));
     expect(screen.getByText("Saved.")).not.toBeNull();
     act(() => vi.advanceTimersByTime(300));
     expect(screen.queryByText("Saved.")).toBeNull();

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { isApiError } from "@/lib/api/http";
 import { studentApi, type FeedbackItem, type PickerType, type Ratings } from "@/lib/api/student";
-import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
+import { REQUIRED_DAYS } from "@/lib/dayBasedGrade";
 import { getFeedbackSeen, markFeedbackSeen } from "@/lib/feedbackSeen";
 import { formatShortDate, formatSlotDate, formatWhen, plural, speechName } from "@/lib/format";
 import { prefetchBook, sk, useBookingPicker, useStudentFeedback } from "@/lib/queries/student";
@@ -12,7 +12,9 @@ import { cn } from "@/lib/utils";
 import { TLink } from "@/components/nav/TLink";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/Dialog";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { daysCountedLine } from "@/components/progress/DaysCounted";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { FieldError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -24,10 +26,11 @@ import { StatusLabel } from "@/components/ui/StatusLabel";
 import { toast } from "@/components/ui/Toast";
 
 /**
- * `/dashboard/feedback` (design/final/feedback.html). Released ratings and comments
+ * `/dashboard/feedback` (design/final/feedback.html). Ratings and comments
  * from classmates, grouped by speech: the newest speech open with criteria averages and
  * every response (comment plus a compact five-criterion scale, "New" since the last
- * visit, Report), older speeches collapsed, speeches with nothing released said in words.
+ * visit, Report), older speeches collapsed, speeches with no ratings yet said in words.
+ * Feedback appears the moment a classmate submits it.
  * Locked until the student has rated a classmate once.
  */
 
@@ -100,10 +103,10 @@ export default function MyFeedbackPage() {
   return (
     <div className="px-5 pt-5 lg:px-0 lg:pt-8">
       <div className="max-w-[720px] lg:max-w-[1000px]">
-        <h1 className="text-h1 lg:text-title">My feedback</h1>
-        <p className="mt-1 text-[15px] leading-[22px] text-ink-2">
-          Ratings and comments from classmates, shown after your instructor releases them. Names are never shown.
-        </p>
+        <PageHeader
+          title="My feedback"
+          lede="Ratings and comments from classmates, shown as soon as they submit them. Names are never shown."
+        />
 
         {feedback.isPending ? (
           <FeedbackSkeleton />
@@ -134,10 +137,10 @@ export default function MyFeedbackPage() {
             {groups.length === 0 && filter === "all" ? (
               <section aria-labelledby="none-h" className="mt-7 border-t border-foreground pt-4" style={stagger(2)}>
                 <h2 id="none-h" className="font-display text-h2">
-                  Nothing released yet
+                  No ratings yet
                 </h2>
                 <p className="mt-1 max-w-[60ch] text-small text-ink-2">
-                  Your instructor releases feedback after each speech day. It shows up here, and Home tells you how many are new.
+                  Feedback appears here as soon as a classmate rates one of your speeches, and Home tells you how many are new.
                 </p>
               </section>
             ) : null}
@@ -197,7 +200,7 @@ function Locked() {
         Classmates’ ratings of your speeches open after you rate your first presenter. Everyone who reads feedback has given some.
       </p>
       <p className="mt-1 max-w-[60ch] text-small text-ink-2">
-        Rate one presenter with the code shown in class. Your released feedback appears here right away, and that day counts toward your{" "}
+        Rate one presenter with the code shown in class. Feedback on your speeches appears here right away, and that day counts toward your{" "}
         {REQUIRED_DAYS} days.
       </p>
       <TLink
@@ -210,28 +213,12 @@ function Locked() {
   );
 }
 
-/** Days counted, as ten small cells and a sentence. */
+/** Participation in one line; the full drawing (DaysCounted) lives on Home only. */
 function Participation({ days, rated, style }: { days: number; rated: number; style?: CSSProperties }) {
-  const score = participationScore(days);
-  const togo = REQUIRED_DAYS - score;
   return (
-    <section aria-labelledby="part-h" style={style} className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg bg-paper-2 px-4 py-3.5">
-      <h2 id="part-h" className="sr-only">
-        Participation
-      </h2>
-      <span aria-hidden="true" className="grid grid-cols-10 gap-1">
-        {Array.from({ length: REQUIRED_DAYS }, (_, k) => (
-          <span key={k} className={cn("h-5 w-3.5 rounded-[3px] border", k < score ? "border-foreground bg-foreground" : "border-input bg-card")} />
-        ))}
-      </span>
-      <p className="min-w-0 text-small text-ink-2">
-        <span className="tnum font-semibold text-foreground">
-          {score} of {REQUIRED_DAYS} days counted.
-        </span>{" "}
-        {togo > 0 ? `${plural(togo, "more day")} for full credit.` : "Full participation credit."}{" "}
-        <span className="tnum">You have rated {plural(rated, "presenter")}.</span>
-      </p>
-    </section>
+    <p style={style} className="tnum mt-4 text-small text-ink-2">
+      {daysCountedLine(days)} You have rated {plural(rated, "presenter")}.
+    </p>
   );
 }
 
@@ -241,9 +228,9 @@ function NotReleased({ type, style }: { type: PickerType; style?: CSSProperties 
   let text: string;
   let action: ReactNode = null;
   if (booking) {
-    text = `Nothing released yet. You speak on ${formatSlotDate(booking.slot_date)}, slot ${booking.slot_number}. Feedback appears here after your instructor releases it.`;
+    text = `No ratings yet. You speak on ${formatSlotDate(booking.slot_date)}, slot ${booking.slot_number}. Feedback appears here as classmates submit it.`;
   } else if (type.state === "open" || type.state === "full") {
-    text = `Nothing released yet. You have not booked this speech.${type.closes_at ? ` Booking closes ${formatWhen(type.closes_at)}.` : ""}`;
+    text = `No ratings yet. You have not booked this speech.${type.closes_at ? ` Booking closes ${formatWhen(type.closes_at)}.` : ""}`;
     action = (
       <TLink
         to={`/dashboard/book-slot?type=${type.speech_type_id}`}
@@ -255,9 +242,9 @@ function NotReleased({ type, style }: { type: PickerType; style?: CSSProperties 
       </TLink>
     );
   } else if (type.state === "upcoming") {
-    text = `Nothing released yet. Booking opens ${type.opens_at ? formatWhen(type.opens_at) : "soon"}.`;
+    text = `No ratings yet. Booking opens ${type.opens_at ? formatWhen(type.opens_at) : "soon"}.`;
   } else {
-    text = "Nothing released yet.";
+    text = "No ratings yet.";
   }
   return (
     <section aria-labelledby={`nr-${type.speech_type_id}`} style={style} className="mt-7 border-t border-foreground py-4">
@@ -277,7 +264,8 @@ function isNew(f: FeedbackItem, seenAt: string | undefined) {
 }
 
 function groupMeta(g: Group) {
-  return `Released ${formatShortDate(g.latest)}. ${plural(g.items.length, "classmate")} rated it.`;
+  const n = g.items.length;
+  return `${plural(n, "classmate")} ${n === 1 ? "has" : "have"} rated this speech so far. Latest ${formatShortDate(g.latest)}.`;
 }
 
 function SpeechFeedback({ sid, group, seenAt, style }: { sid: string; group: Group; seenAt: string | undefined; style?: CSSProperties }) {
@@ -454,7 +442,7 @@ function Response({ item, n, speech, fresh, groupLatest }: { item: FeedbackItem;
       <div className="mt-1 flex items-center justify-between gap-3">
         {/* The group header already says when; only an earlier release gets its own date. */}
         <span className="text-label text-muted-foreground">
-          {formatShortDate(item.released_at) !== formatShortDate(groupLatest) ? `Released ${formatShortDate(item.released_at)}` : ""}
+          {formatShortDate(item.released_at) !== formatShortDate(groupLatest) ? formatShortDate(item.released_at) : ""}
         </span>
         {item.reported ? (
           <StatusLabel tone="quiet" icon="flag">
@@ -489,12 +477,11 @@ function ReportDialog({ item, onClose }: { item: FeedbackItem; onClose: () => vo
   const session = useStudentSession();
   const sid = session?.student.id ?? "none";
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const reasonId = useId();
 
+  /** Resolves false on failure, so the shared dialog stays open with the error inside. */
   const submit = async () => {
-    setBusy(true);
     setError(null);
     try {
       const r = reason.trim();
@@ -503,22 +490,26 @@ function ReportDialog({ item, onClose }: { item: FeedbackItem; onClose: () => vo
         old ? { ...old, items: old.items.map((f) => (f.id === item.id ? { ...f, reported: true } : f)) } : old,
       );
       toast({ message: "Reported the response. Your instructor will review it." });
-      onClose();
+      return true;
     } catch (e) {
       setError(reportError(e));
       if (isApiError(e, "feedback_not_found")) void qc.invalidateQueries({ queryKey: sk.feedback(sid) });
-    } finally {
-      setBusy(false);
+      return false;
     }
   };
 
   return (
-    <Dialog open onOpenChange={(o) => !o && !busy && onClose()}>
-      <DialogContent>
-        <DialogTitle>Report this response?</DialogTitle>
-        <DialogDescription>
-          Your instructor reviews it and can hide it. The classmate who wrote it is not told that you reported it.
-        </DialogDescription>
+    <ConfirmDialog
+      open
+      tone="primary"
+      onOpenChange={(o) => !o && onClose()}
+      title="Report this response?"
+      description="Your instructor reviews it and can hide it. The classmate who wrote it is not told that you reported it."
+      confirmLabel="Report response"
+      pendingLabel="Reporting…"
+      cancelLabel="Keep it"
+      onConfirm={submit}
+    >
         <div className="mt-4">
           <label htmlFor={reasonId} className="mb-1.5 block text-small font-semibold">
             What is wrong with it? <span className="font-normal text-ink-2">(optional)</span>
@@ -537,15 +528,6 @@ function ReportDialog({ item, onClose }: { item: FeedbackItem; onClose: () => vo
           </p>
         </div>
         {error ? <FieldError>{error}</FieldError> : null}
-        <DialogFooter>
-          <Button variant="secondary" onClick={onClose} disabled={busy}>
-            Keep it
-          </Button>
-          <Button variant="primary" onClick={submit} loading={busy} loadingLabel="Reporting…">
-            Report response
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    </ConfirmDialog>
   );
 }

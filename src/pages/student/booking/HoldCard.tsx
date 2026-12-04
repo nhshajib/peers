@@ -81,7 +81,7 @@ export function HoldCard({
       data-stage={stage}
       className={cn(
         "pf-rise sticky z-20 -mx-5 mt-8 bg-card px-5 pb-3 pt-1 shadow-sticky",
-        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 rounded-t-[14px] border-x border-t border-border lg:mx-0 lg:-mb-16 lg:px-6",
+        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 rounded-t-xl border-x border-t border-border lg:mx-0 lg:-mb-16 lg:px-6",
       )}
     >
       <div className="flex items-center justify-between gap-3">
@@ -131,7 +131,7 @@ export function HoldCard({
           }}
         />
       </div>
-      <p className="sr-only">No one else can take this slot until the timer ends.</p>
+      <p className="mt-2 text-caption text-ink-2">No one else can take this slot until the timer ends. Confirm to book it, or it opens again.</p>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
       </p>
