@@ -23,20 +23,19 @@ import { getStudentToken, useStudentSession } from "@/lib/session/studentSession
 import { cn } from "@/lib/utils";
 import { TLink } from "@/components/nav/TLink";
 import { DaysRing } from "@/components/progress/DaysRing";
-import { Badge } from "@/components/ui/Badge";
 import { buttonVariants } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
-import { Icon, type IconName } from "@/components/ui/Icon";
+import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 /**
- * `/dashboard`: the days-counted ring with what it means for the grade, today's card
- * (rate presenters, or the counted state), your speeches as a timeline of tickets and
- * feedback, quick actions and recent activity. Desktop uses two columns.
+ * `/dashboard`: a deep-ink hero band (same in both themes) with the ten-day ring, one
+ * Source Serif statement ("6 of 10 days. 4 to go.") and the single next action as the
+ * one crimson button. Below, two asymmetric columns without cards: your speeches as a
+ * timeline with status rings (2/3) and recent activity (1/3), hairlines between rows.
  */
 
 const i = (n: number) => ({ ["--i" as string]: n }) as CSSProperties;
-const card = "rounded-[14px] border border-border bg-card";
 
 export default function DashboardHome() {
   const session = useStudentSession();
@@ -60,87 +59,99 @@ export default function DashboardHome() {
   const classToday = !!code;
 
   return (
-    <div className="px-5 pb-6 pt-5 lg:px-0 lg:pt-8">
-      <div className="pf-stagger grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,300px)] lg:gap-8">
-        <div className="flex min-w-0 flex-col gap-5">
-          <section aria-labelledby="score-h" style={i(0)} className={cn(card, "p-5 sm:p-6")}>
-            <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
-            {statsFailed ? (
-              <>
-                <h1 id="score-h" className="mt-1.5 text-h1">
-                  Days counted
-                </h1>
-                <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
-              </>
-            ) : (
-              <div className="mt-4 flex flex-row items-center gap-5 sm:gap-7">
+    <div className="pb-6 lg:pt-8">
+      <div className="pf-stagger">
+        <section
+          data-theme="dark"
+          aria-labelledby="score-h"
+          style={i(0)}
+          className="bg-band px-5 pb-7 pt-6 text-foreground sm:px-8 lg:rounded-[16px] lg:border lg:border-border lg:px-10 lg:py-9"
+        >
+          <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
+          {statsFailed ? (
+            <>
+              <h1 id="score-h" className="mt-2 font-display text-[28px] leading-[34px]">
+                Days counted
+              </h1>
+              <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
+            </>
+          ) : (
+            <div className="mt-4 flex flex-col gap-7 lg:mt-3 xl:flex-row xl:items-center xl:gap-10">
+              <div className="flex min-w-0 flex-1 items-center gap-5 sm:gap-8 lg:gap-10">
                 <ScoreRing score={score} pending={stats.isPending} countedToday={countedToday} classToday={classToday} />
                 <div className="min-w-0">
-                  <h1 id="score-h" className="text-[22px] leading-7 tracking-[-0.015em] sm:text-title">
+                  <h1 id="score-h" className="font-display text-[26px] leading-[32px] tracking-[-0.02em] sm:text-[34px] sm:leading-[40px] xl:text-[40px] xl:leading-[46px]">
                     {stats.isPending ? (
                       <>
                         <span className="sr-only" role="status">
                           Loading your days counted…
                         </span>
-                        <Skeleton className="h-8 w-56" />
+                        <Skeleton className="h-10 w-64 max-w-full" />
                       </>
                     ) : (
-                      <>
-                        <span className="tnum">{score}</span> of {REQUIRED_DAYS} days counted
-                      </>
+                      <Statement score={score} />
                     )}
                   </h1>
-                  <p className="mt-1.5 max-w-[46ch] text-ink-2">
-                    {stats.isPending
-                      ? " "
-                      : score >= REQUIRED_DAYS
-                        ? "You have full participation credit. Rating more still helps your classmates."
-                        : `${plural(REQUIRED_DAYS - score, "more counted day")} for full participation credit.`}
-                  </p>
-                  <p className="mt-3 text-small text-muted-foreground">
-                    A day counts when you rate at least one presenter. {REQUIRED_DAYS} of the 11 class days is full credit.
+                  <p className="mt-2 max-w-[42ch] text-small text-ink-2 sm:text-body">
+                    A day counts when you rate at least one presenter. {REQUIRED_DAYS} of the 11 class days is full participation credit.
                   </p>
                 </div>
               </div>
-            )}
-          </section>
+              <NextAction
+                classToday={classToday}
+                countedToday={countedToday}
+                ratedToday={ratedToday}
+                totalToday={totalToday}
+                allRated={allRated}
+                left={left}
+                closesAt={code?.expiresAt}
+                score={score}
+                code={code?.code}
+              />
+            </div>
+          )}
+        </section>
 
-          <TodayCard
-            style={i(1)}
-            classToday={classToday}
-            countedToday={countedToday}
-            ratedToday={ratedToday}
-            totalToday={totalToday}
-            allRated={allRated}
-            left={left}
-            closesAt={code?.expiresAt}
-            score={score}
-            code={code?.code}
-          />
-
-          <Speeches sid={sid} style={i(2)} />
-        </div>
-
-        <aside className="flex min-w-0 flex-col gap-5" aria-label="Shortcuts and activity" style={i(3)}>
-          <QuickActions code={code?.code} />
+        <div style={i(1)} className="mt-9 grid gap-12 px-5 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14 lg:px-0">
+          <Speeches sid={sid} />
           <Activity sid={sid} />
-        </aside>
+        </div>
       </div>
     </div>
   );
 }
 
+/** "6 of 10 days. 4 to go." */
+function Statement({ score }: { score: number }) {
+  const togo = REQUIRED_DAYS - score;
+  return (
+    <>
+      <span aria-hidden="true">
+        <span className="tnum">{score}</span> of {REQUIRED_DAYS} days. {togo > 0 ? `${togo} to go.` : "Full credit."}
+      </span>
+      <span className="sr-only">
+        {score} of {REQUIRED_DAYS} days counted. {togo > 0 ? `${plural(togo, "more day")} for full participation credit.` : "You have full participation credit."}
+      </span>
+    </>
+  );
+}
+
+/** One ring, sized by CSS (112 / 168 / 220 px), with the one count-up in its centre. */
 function ScoreRing({ score, pending, countedToday, classToday }: { score: number; pending: boolean; countedToday: boolean; classToday: boolean }) {
   const n = useCountUp(pending ? 0 : score, 800);
   // Today's segment: the next one to count when there is class today and it isn't counted yet.
   const todayIndex = classToday && !countedToday && score < REQUIRED_DAYS ? score : -1;
   return (
-    <DaysRing score={pending ? 0 : score} todayIndex={todayIndex} size={128} stroke={11} animate={!pending}>
-      <span className="tnum block font-display text-[44px] leading-[44px] tracking-[-0.03em]" aria-hidden="true">
-        {pending ? " " : n}
-      </span>
-      <span className="block text-caption text-ink-2" aria-hidden="true">
-        of {REQUIRED_DAYS}
+    <DaysRing
+      score={pending ? 0 : score}
+      todayIndex={todayIndex}
+      stroke={10}
+      animate={!pending}
+      className="h-[112px] w-[112px] sm:h-[168px] sm:w-[168px] xl:h-[220px] xl:w-[220px]"
+    >
+      <span className="block text-center" aria-hidden="true">
+        <span className="tnum block font-display text-[34px] leading-none sm:text-[48px] xl:text-[64px]">{pending ? " " : n}</span>
+        <span className="mt-1 block text-caption text-ink-2 xl:text-small">of {REQUIRED_DAYS}</span>
       </span>
     </DaysRing>
   );
@@ -151,8 +162,8 @@ function closesPhrase(iso: string) {
   return t.startsWith("12:00") && t.endsWith("AM") ? "before midnight tonight" : `before the code closes at ${t}`;
 }
 
-function TodayCard({
-  style,
+/** The single next action: the one crimson button, or the counted state. */
+function NextAction({
   classToday,
   countedToday,
   ratedToday,
@@ -163,7 +174,6 @@ function TodayCard({
   score,
   code,
 }: {
-  style: CSSProperties;
   classToday: boolean;
   countedToday: boolean;
   ratedToday: number;
@@ -174,115 +184,78 @@ function TodayCard({
   score: number;
   code: string | undefined;
 }) {
-  let icon: IconName = "info";
-  let text: ReactNode;
-  if (countedToday) {
-    icon = "check-circle";
-    text =
-      allRated && totalToday !== undefined
-        ? `Today is counted. You rated all ${plural(totalToday, "presenter")}.`
-        : totalToday !== undefined
-          ? `Today is counted. You rated ${ratedToday} of ${plural(totalToday, "presenter")}.`
-          : `Today is counted. You rated ${plural(ratedToday, "presenter")}.`;
-  } else if (classToday && closesAt) {
-    icon = "clock";
-    text = (
-      <>
-        Today isn’t counted yet. Rate one presenter <b className="tnum font-semibold">{closesPhrase(closesAt)}</b>.
-      </>
-    );
-  } else if (score >= REQUIRED_DAYS) {
-    icon = "check-circle";
-    text = "You have full credit. Rating more still helps your classmates.";
-  } else {
-    text = "On a class day with speeches, enter the code shown in class and rate one presenter to count the day.";
-  }
-
   const shown = (left ?? []).slice(0, 5);
-  return (
-    <section aria-labelledby="today-h" style={style} className={cn(card, "p-5 sm:p-6", countedToday && "border-success/40")}>
-      <div className="flex items-center justify-between gap-3">
-        <h2 id="today-h" className="font-display text-h2">
-          Today
-        </h2>
-        {countedToday ? (
-          <span className="inline-flex items-center gap-1.5 text-small font-semibold text-success">
-            <Icon name="check" size={16} />
-            Counted
-          </span>
-        ) : null}
+  const avatars =
+    shown.length > 0 ? (
+      <div className="mt-4 flex items-center gap-3">
+        <ul role="list" aria-label="Still to rate today" className="flex -space-x-2">
+          {shown.map((p) => (
+            <li
+              key={p.presenter_id}
+              title={p.display_name}
+              className="grid h-9 w-9 place-items-center rounded-full border-2 border-[hsl(36_9%_9%)] bg-paper-2 text-caption font-semibold text-foreground"
+            >
+              <span aria-hidden="true">{initials(p.display_name)}</span>
+              <span className="sr-only">{p.display_name}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="min-w-0 text-small text-ink-2">
+          {countedToday
+            ? `${plural(left?.length ?? 0, "presenter")} still to rate`
+            : `Up first: ${firstName(shown[0].display_name)}${left && left.length > 1 ? `, then ${left.length - 1} more` : ""}`}
+        </p>
       </div>
-      <p className="mt-2 flex items-start gap-2.5 text-[15px] leading-[22px]">
-        <Icon name={icon} size={20} className={cn("mt-px", countedToday ? "text-success" : "text-ink-2")} />
-        <span className="min-w-0">{text}</span>
-      </p>
+    ) : null;
 
-      {shown.length > 0 ? (
-        <div className="mt-4 flex items-center gap-3">
-          <ul role="list" aria-label="Still to rate today" className="flex -space-x-2">
-            {shown.map((p) => (
-              <li
-                key={p.presenter_id}
-                title={p.display_name}
-                className="grid h-10 w-10 place-items-center rounded-full border-2 border-card bg-paper-2 text-label font-semibold text-foreground"
-              >
-                <span aria-hidden="true">{initials(p.display_name)}</span>
-                <span className="sr-only">{p.display_name}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="min-w-0 text-small text-ink-2">
-            {left && left.length > shown.length ? `and ${left.length - shown.length} more ` : ""}
-            {countedToday ? `${plural(left?.length ?? 0, "presenter")} still to rate` : `Up first: ${firstName(shown[0].display_name)}`}
-          </p>
-        </div>
-      ) : null}
-
-      <div className="mt-5 sm:max-w-[360px]">
+  if (countedToday) {
+    const text =
+      allRated && totalToday !== undefined
+        ? `You rated all ${plural(totalToday, "presenter")}.`
+        : totalToday !== undefined
+          ? `You rated ${ratedToday} of ${plural(totalToday, "presenter")}.`
+          : `You rated ${plural(ratedToday, "presenter")}.`;
+    return (
+      <div className="flex-none sm:max-w-[360px] xl:w-[260px]">
+        <p className="flex items-center gap-2 text-[19px] font-semibold leading-7 text-success">
+          <Icon name="check-circle" size={22} />
+          Today is counted
+        </p>
+        <p className="mt-1 text-small text-ink-2">{text}</p>
         <TLink
           to="/dashboard/submit-feedback"
           prefetchData={() => prefetchRatingDay(code)}
-          className={buttonVariants({ variant: countedToday ? "secondary" : "primary", size: "lg", block: true })}
+          className="mt-2 inline-flex min-h-11 items-center text-small font-semibold underline decoration-1 underline-offset-[3px]"
         >
-          {allRated ? "See today’s ratings" : countedToday ? "Rate more presenters" : "Rate today’s presenters"}
+          {allRated ? "See today’s ratings" : "Rate more presenters"}
         </TLink>
-        {!classToday ? <p className="mt-2 text-small text-muted-foreground">You need the code shown in class</p> : null}
+        {avatars}
       </div>
-    </section>
-  );
-}
+    );
+  }
 
-/* ---------- Quick actions ---------- */
-
-function QuickActions({ code }: { code: string | undefined }) {
-  const items: { to: string; label: string; detail: string; icon: IconName; prefetch: () => void }[] = [
-    { to: "/dashboard/submit-feedback", label: "Rate presenters", detail: "With today’s class code", icon: "rate", prefetch: () => prefetchRatingDay(code) },
-    { to: "/dashboard/book-slot", label: "Book a slot", detail: "Pick your speaking slot", icon: "calendar", prefetch: () => prefetchBook() },
-    { to: "/dashboard/feedback", label: "Read feedback", detail: "Released by your instructor", icon: "inbox", prefetch: () => prefetchStudent("feedback") },
-  ];
   return (
-    <nav aria-label="Quick actions" className={cn(card, "p-2")}>
-      <ul role="list">
-        {items.map((it) => (
-          <li key={it.to}>
-            <TLink
-              to={it.to}
-              prefetchData={it.prefetch}
-              className="flex min-h-14 items-center gap-3 rounded-[10px] px-3 py-2 no-underline transition-[background-color] duration-1 ease-out hover:bg-accent"
-            >
-              <span className="grid h-9 w-9 flex-none place-items-center rounded-lg bg-paper-2 text-ink-2">
-                <Icon name={it.icon} size={18} />
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold leading-5">{it.label}</span>
-                <span className="block truncate text-small text-ink-2">{it.detail}</span>
-              </span>
-              <Icon name="chevron-right" size={18} className="text-muted-foreground" />
-            </TLink>
-          </li>
-        ))}
-      </ul>
-    </nav>
+    <div className="flex-none sm:max-w-[360px] xl:w-[260px]">
+      <TLink
+        to="/dashboard/submit-feedback"
+        prefetchData={() => prefetchRatingDay(code)}
+        className={buttonVariants({ variant: "primary", size: "lg", block: true })}
+      >
+        Rate today’s presenters
+      </TLink>
+      <p className="mt-2.5 text-small text-ink-2">
+        {classToday && closesAt ? (
+          <>
+            Rate one presenter <span className="tnum font-semibold text-foreground">{closesPhrase(closesAt)}</span> to count today.
+          </>
+        ) : score >= REQUIRED_DAYS ? (
+          "You have full credit. Rating still helps your classmates."
+        ) : (
+          "You need the code shown in class."
+        )}
+      </p>
+      {avatars}
+    </div>
   );
 }
 
@@ -314,7 +287,7 @@ function buildRows(types: PickerType[], items: FeedbackItem[]): SpeechRow[] {
   return [...rows.values()].sort((a, b) => rank(a) - rank(b) || latest(b) - latest(a));
 }
 
-function Speeches({ sid, style }: { sid: string; style: CSSProperties }) {
+function Speeches({ sid }: { sid: string }) {
   const picker = useBookingPicker();
   const feedback = useStudentFeedback();
   const loading = picker.isPending || feedback.isPending;
@@ -322,8 +295,8 @@ function Speeches({ sid, style }: { sid: string; style: CSSProperties }) {
   const seen = getFeedbackSeen(sid);
 
   return (
-    <section aria-labelledby="sp-h" className="min-w-0 pt-3" style={style} aria-busy={loading || undefined}>
-      <h2 id="sp-h" className="font-display text-h2">
+    <section aria-labelledby="sp-h" className="min-w-0" aria-busy={loading || undefined}>
+      <h2 id="sp-h" className="border-b border-rule-strong pb-2.5 font-display text-h2">
         Your speeches
       </h2>
       {loading ? (
@@ -331,9 +304,16 @@ function Speeches({ sid, style }: { sid: string; style: CSSProperties }) {
           <span role="status" className="sr-only">
             Loading your speeches…
           </span>
-          <div aria-hidden="true" className="mt-3 flex flex-col gap-3">
-            <Skeleton className="h-[92px] rounded-[14px]" />
-            <Skeleton className="h-[92px] rounded-[14px]" />
+          <div aria-hidden="true" className="flex flex-col">
+            {[0, 1, 2].map((k) => (
+              <div key={k} className="grid grid-cols-[24px_minmax(0,1fr)] gap-x-4 border-b border-border py-5">
+                <Skeleton className="h-6 w-6 rounded-full" />
+                <span className="flex flex-col gap-2">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-4 w-72 max-w-full" />
+                </span>
+              </div>
+            ))}
           </div>
         </>
       ) : picker.isError && feedback.isError ? (
@@ -341,9 +321,11 @@ function Speeches({ sid, style }: { sid: string; style: CSSProperties }) {
           Couldn’t load your speeches. Check your connection and try again.
         </ErrorState>
       ) : rows.length === 0 ? (
-        <p className={cn(card, "mt-3 p-5 text-small text-ink-2")}>No speeches yet. Booking opens here when your instructor sets the dates.</p>
+        <p className="mt-4 text-small text-ink-2">No speeches yet. Booking opens here when your instructor sets the dates.</p>
       ) : (
-        <ol role="list" className="relative mt-3 flex flex-col gap-3 fade-in">
+        <ol role="list" className="relative fade-in">
+          {/* The timeline rail behind the status rings. */}
+          <span aria-hidden="true" className="absolute bottom-8 left-[11px] top-8 w-px bg-border" />
           {rows.map((r) => (
             <SpeechItem key={r.id} sid={sid} row={r} newCount={countNew(r.feedback, seen[r.id])} />
           ))}
@@ -358,20 +340,37 @@ function Speeches({ sid, style }: { sid: string; style: CSSProperties }) {
   );
 }
 
-const linkCls = "inline-flex min-h-11 items-center gap-1 text-small font-semibold underline decoration-1 underline-offset-[3px]";
+const linkCls = "inline-flex min-h-11 items-center text-small font-semibold underline decoration-1 underline-offset-[3px]";
+
+/** A small notched ticket for a booked slot: date and slot, then the code on the stub. */
+function MiniTicket({ booking }: { booking: Booking }) {
+  return (
+    <div className="pf-seat mt-3 flex w-full max-w-[340px] items-stretch rounded-lg bg-paper-2 [--notch-y:50%] [--notch:6px]">
+      <span className="min-w-0 flex-1 px-4 py-2.5">
+        <span className="block font-display text-[19px] leading-6">{formatSlotDate(booking.slot_date)}</span>
+        <span className="tnum block text-small text-ink-2">Slot {booking.slot_number}</span>
+      </span>
+      <span className="flex flex-col justify-center border-l border-dashed border-input px-4 py-2.5">
+        <span className="block text-caption text-ink-2">Code</span>
+        <span className="mono block text-small font-semibold">{booking.confirmation_code}</span>
+      </span>
+    </div>
+  );
+}
 
 function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCount: number }) {
   const name = speechName(row.name);
   const { type, booking, feedback } = row;
-  let status: { icon: IconName; text: string; tone: string };
-  let body: ReactNode = null;
+  let meta: ReactNode;
   let action: ReactNode = null;
+  let extra: ReactNode = null;
+  let node: "done" | "booked" | "open" | "idle" = "idle";
   const bookHref = `/dashboard/book-slot?type=${row.id}`;
 
   if (feedback.length) {
+    node = "done";
     const released = feedback.reduce((m, f) => (f.released_at > m ? f.released_at : m), feedback[0].released_at);
-    status = { icon: "inbox", text: "Feedback released", tone: "text-success" };
-    body = `Released ${formatShortDate(released)}. ${plural(feedback.length, "rating")}.`;
+    meta = `Feedback released ${formatShortDate(released)}. ${plural(feedback.length, "rating")}.`;
     action = (
       <TLink
         to={`/dashboard/feedback?type=${row.id}`}
@@ -384,17 +383,9 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
       </TLink>
     );
   } else if (booking) {
-    status = { icon: "check-circle", text: "Booked", tone: "text-success" };
-    body = (
-      <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="tnum font-semibold text-foreground">
-          {formatSlotDate(booking.slot_date)}, slot {booking.slot_number}
-        </span>
-        <span>
-          Code <span className="mono font-semibold text-foreground">{booking.confirmation_code}</span>
-        </span>
-      </span>
-    );
+    node = "booked";
+    meta = "Booked. Bring your confirmation code if your instructor asks for it.";
+    extra = <MiniTicket booking={booking} />;
     if (type?.state !== "closed")
       action = (
         <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} aria-label={`Change your ${name} booking`} className={linkCls}>
@@ -404,8 +395,16 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
   } else if (type) {
     switch (type.state) {
       case "open":
-        status = { icon: "calendar", text: "Not booked", tone: "text-foreground" };
-        body = type.closes_at ? `Booking closes ${formatWhen(type.closes_at)}. ${plural(type.open_slots, "open slot")}.` : "Booking is open.";
+        node = "open";
+        meta = (
+          <>
+            Not booked yet.{" "}
+            <span className="tnum">
+              {type.closes_at ? `Booking closes ${formatWhen(type.closes_at)}, ` : ""}
+              <span className="font-semibold text-foreground">{type.open_slots} open</span>
+            </span>
+          </>
+        );
         action = (
           <TLink
             to={bookHref}
@@ -418,45 +417,51 @@ function SpeechItem({ sid, row, newCount }: { sid: string; row: SpeechRow; newCo
         );
         break;
       case "upcoming":
-        status = { icon: "clock", text: "Booking not open yet", tone: "text-ink-2" };
-        body = type.opens_at ? `Booking opens ${formatWhen(type.opens_at)}.` : "Booking opens soon.";
+        meta = type.opens_at ? `Booking opens ${formatWhen(type.opens_at)}.` : "Booking opens soon.";
         break;
       case "full":
-        status = { icon: "users", text: "Full", tone: "text-foreground" };
-        body = "Every slot is taken. You can join the waitlist for a full day.";
+        node = "open";
+        meta = "Every slot is taken. You can join the waitlist for a full day.";
         action = (
-          <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} className={linkCls}>
+          <TLink to={bookHref} prefetchData={() => prefetchBook(row.id)} aria-label={`See dates for your ${name}`} className={linkCls}>
             See dates
           </TLink>
         );
         break;
       case "closed":
-        status = { icon: "info", text: "Booking closed", tone: "text-ink-2" };
-        body = "Your instructor assigns you one of the open slots.";
+        meta = "Booking closed. Your instructor assigns you one of the open slots.";
         break;
       default:
-        status = { icon: "check-circle", text: "Booked", tone: "text-success" };
+        meta = "Booked.";
     }
-  } else {
-    status = { icon: "info", text: "", tone: "text-ink-2" };
   }
 
   return (
-    <li className={cn(card, "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-5 py-4")}>
-      <span className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="text-h3 [overflow-wrap:anywhere]">{name}</span>
-        {feedback.length && newCount > 0 ? <Badge>{newCount} new</Badge> : null}
+    <li className="relative grid grid-cols-[24px_minmax(0,1fr)_auto] items-start gap-x-4 border-b border-border py-5 last:border-b-0">
+      <span
+        aria-hidden="true"
+        className={cn(
+          "relative z-[1] mt-0.5 grid h-6 w-6 place-items-center rounded-full border-2 bg-background",
+          node === "done"
+            ? "border-success text-success"
+            : node === "booked"
+              ? "border-foreground bg-foreground text-background"
+              : node === "open"
+                ? "border-primary"
+                : "border-input",
+        )}
+      >
+        {node === "done" || node === "booked" ? <Icon name="check" size={14} /> : null}
       </span>
-      <span className="col-start-1 flex flex-col gap-1 text-small text-ink-2">
-        {status.text ? (
-          <span className={cn("inline-flex items-center gap-1.5 font-medium", status.tone)}>
-            <Icon name={status.icon} size={16} />
-            {status.text}
-          </span>
-        ) : null}
-        {body ? <span className="[text-wrap:balance]">{body}</span> : null}
-      </span>
-      {action ? <span className="col-start-2 row-span-2 row-start-1">{action}</span> : null}
+      <div className="min-w-0">
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-3 text-[17px] font-semibold leading-6">
+          <span className="min-w-0 [overflow-wrap:anywhere]">{name}</span>
+          {feedback.length && newCount > 0 ? <span className="tnum text-small font-semibold text-ink-2">{newCount} new</span> : null}
+        </p>
+        <p className="mt-1 text-small text-ink-2 [text-wrap:pretty]">{meta}</p>
+        {extra}
+      </div>
+      {action ? <span className="-mt-2">{action}</span> : <span />}
     </li>
   );
 }
@@ -535,8 +540,8 @@ function Activity({ sid }: { sid: string }) {
   const loading = notifications.isPending;
 
   return (
-    <section aria-labelledby="rec-h" className={cn(card, "min-w-0 p-5")} aria-busy={loading || undefined}>
-      <h2 id="rec-h" className="font-display text-h2">
+    <section aria-labelledby="rec-h" className="min-w-0" aria-busy={loading || undefined}>
+      <h2 id="rec-h" className="border-b border-rule-strong pb-2.5 font-display text-h2">
         Recent activity
       </h2>
       {loading ? (
@@ -544,7 +549,7 @@ function Activity({ sid }: { sid: string }) {
           <span role="status" className="sr-only">
             Loading recent activity…
           </span>
-          <div aria-hidden="true" className="mt-4 flex flex-col gap-4">
+          <div aria-hidden="true" className="flex flex-col gap-4 pt-4">
             <Skeleton className="h-10" />
             <Skeleton className="h-10" />
           </div>
@@ -552,27 +557,20 @@ function Activity({ sid }: { sid: string }) {
       ) : notifications.isError ? (
         <ErrorState onRetry={() => notifications.refetch()}>Couldn’t load recent activity. Check your connection and try again.</ErrorState>
       ) : events.length === 0 ? (
-        <p className="mt-2 text-small text-ink-2">Nothing yet. Released feedback and booking changes show up here.</p>
+        <p className="mt-4 text-small text-ink-2">Nothing yet. Released feedback and booking changes show up here.</p>
       ) : (
-        <ol role="list" className="mt-3 fade-in">
-          {events.map((e, n) => (
-            <li key={e.id} className="relative grid grid-cols-[12px_minmax(0,1fr)] gap-3 pb-4 last:pb-0">
-              {/* Timeline rail: a dot per event joined by a hairline. */}
-              <span aria-hidden="true" className="relative flex justify-center">
-                <span className={cn("mt-[7px] h-2 w-2 rounded-full", e.unread ? "bg-foreground" : "bg-input")} />
-                {n < events.length - 1 ? <span className="absolute bottom-[-4px] top-[19px] w-px bg-border" /> : null}
-              </span>
-              <div className="min-w-0 text-small">
-                <p className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+        <ol role="list" className="fade-in">
+          {events.map((e) => (
+            <li key={e.id} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 border-b border-border py-3.5 text-small last:border-b-0">
+              <time dateTime={e.at} className="tnum pt-px text-caption text-ink-2">
+                {formatShortDate(e.at)}
+              </time>
+              <div className="min-w-0">
+                <p className="font-medium text-foreground">
                   {e.title}
-                  {e.unread ? <Badge>New</Badge> : null}
+                  {e.unread ? <span className="ml-2 font-semibold text-ink-2">New</span> : null}
                 </p>
-                <p className="text-ink-2">
-                  <time dateTime={e.at} className="tnum">
-                    {formatShortDate(e.at)}
-                  </time>
-                  {e.detail ? `, ${e.detail}` : null}
-                </p>
+                {e.detail ? <p className="text-ink-2">{e.detail}</p> : null}
               </div>
             </li>
           ))}

@@ -88,7 +88,7 @@ export default function StudentLayout() {
     <ToastProvider>
       <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
         <SkipLink />
-        <div className="mx-auto max-w-[430px] lg:max-w-6xl lg:px-8">
+        <div className="mx-auto max-w-[430px] lg:max-w-[1240px] lg:px-8">
           <header className="box-content flex h-14 items-center gap-3 border-b border-border pl-5 pr-3 pt-[env(safe-area-inset-top)] lg:px-0">
             <TLink to="/dashboard" aria-label="PeerFeedback home" className="inline-flex min-h-11 items-center no-underline">
               <Wordmark />

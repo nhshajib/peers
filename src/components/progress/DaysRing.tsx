@@ -18,7 +18,7 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
 export function DaysRing({
   score,
   todayIndex = -1,
-  size = 168,
+  size,
   stroke = 12,
   animate = true,
   children,
@@ -27,6 +27,7 @@ export function DaysRing({
   score: number;
   /** Segment to mark as today (not yet counted); -1 for none. */
   todayIndex?: number;
+  /** Pixel size; leave it out to size the ring with `className` (one ring, responsive). */
   size?: number;
   stroke?: number;
   animate?: boolean;
@@ -37,8 +38,8 @@ export function DaysRing({
   const r = 60 - stroke / 2 - 1;
   const step = 360 / SEGMENTS;
   return (
-    <div className={cn("relative grid flex-none place-items-center", className)} style={{ width: size, height: size }}>
-      <svg viewBox="0 0 120 120" width={size} height={size} aria-hidden="true" focusable="false" className="absolute inset-0">
+    <div className={cn("relative grid flex-none place-items-center", className)} style={size ? { width: size, height: size } : undefined}>
+      <svg viewBox="0 0 120 120" width={size ?? "100%"} height={size ?? "100%"} aria-hidden="true" focusable="false" className="absolute inset-0">
         {Array.from({ length: SEGMENTS }, (_, i) => {
           const on = i < score;
           const today = i === todayIndex && !on;
