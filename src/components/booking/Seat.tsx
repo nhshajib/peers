@@ -1,14 +1,18 @@
-import type { ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { cn } from "@/lib/utils";
-import { Icon } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 
 /**
- * One speaking slot drawn as a seat in the running order. Used by the booking page
- * (as a button) and by the landing demo (as a plain box). State is always said in
- * words under the number; colour is never the only signal.
+ * One speaking slot drawn as a ticket stub: the slot number above a perforation, the
+ * state in words on the stub below it (colour is never the only signal). Used by the
+ * booking page (inside a button) and by the landing previews (static).
+ *
+ * open: free; held: a classmate holds it (it may free up); taken: booked by a classmate;
+ * mine: your booking; hold: your hold.
  */
 export type SeatState = "open" | "held" | "taken" | "mine" | "hold";
 
+/** The one set of words, shared by the seats and the legend. */
 export const seatWord: Record<SeatState, string> = {
   open: "Open",
   held: "Held",
@@ -17,79 +21,103 @@ export const seatWord: Record<SeatState, string> = {
   hold: "Your hold",
 };
 
-export function seatClasses(state: SeatState, interactive = false) {
+const seatIcon: Partial<Record<SeatState, IconName>> = { held: "clock", hold: "clock", mine: "check" };
+
+const face: Record<SeatState, string> = {
+  open: "bg-card text-foreground shadow-[inset_0_0_0_1px_hsl(var(--input))]",
+  held: "bg-paper-2 text-ink-2 shadow-[inset_0_0_0_1px_hsl(var(--border))]",
+  taken: "bg-paper-2 text-muted-foreground",
+  mine: "bg-foreground text-background",
+  hold: "bg-primary-soft text-foreground shadow-[inset_0_0_0_2px_hsl(var(--primary))]",
+};
+
+export type SeatSize = "lg" | "sm";
+
+export function seatClasses(state: SeatState, { size = "lg", interactive = false }: { size?: SeatSize; interactive?: boolean } = {}) {
   return cn(
-    "relative flex h-[68px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border text-center",
-    "transition-[background-color,border-color,color,transform] duration-1 ease-out",
-    state === "open" && "border-input bg-card text-foreground",
-    state === "open" && interactive && "hover:border-foreground hover:bg-accent active:scale-[0.97]",
-    state === "held" && "pf-hatch border-border bg-paper-2 text-muted-foreground",
-    state === "taken" && "border-transparent bg-muted text-muted-foreground",
-    state === "mine" && "border-foreground bg-foreground text-background",
-    state === "hold" && "border-2 border-primary bg-primary-soft text-foreground",
+    "pf-seat relative flex w-full min-w-0 select-none flex-col justify-start overflow-hidden text-left",
+    "transition-[background-color,color,box-shadow] duration-2 ease-out",
+    size === "lg" ? "h-[88px] rounded-[8px] lg:h-[96px]" : "h-[60px] rounded-[6px] [--notch:4.5px] [--notch-y:58%]",
+    face[state],
+    interactive &&
+      state === "open" &&
+      "cursor-pointer hover:bg-accent hover:shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))] disabled:cursor-not-allowed disabled:hover:bg-card",
   );
 }
 
-export function SeatFace({ number, state, extra }: { number: number; state: SeatState; extra?: ReactNode }) {
+/** The inside of a seat. `stubRef` lets the booking page tear the stub off on confirm. */
+export function SeatFace({
+  number,
+  state,
+  size = "lg",
+  stubClassName,
+}: {
+  number: number;
+  state: SeatState;
+  size?: SeatSize;
+  stubClassName?: string;
+}) {
+  const icon = seatIcon[state];
+  const lg = size === "lg";
   return (
     <>
-      <span className={cn("tnum text-[20px] font-semibold leading-6", state === "taken" && "line-through decoration-1")}>{number}</span>
+      {/* Pattern on the top part only, so the word on the stub keeps full contrast. */}
+      {state === "taken" || state === "held" ? (
+        <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-[var(--notch-y)]", state === "taken" ? "pf-hatch" : "pf-dots")} />
+      ) : null}
+      <span className={cn("relative flex h-[var(--notch-y)] flex-none flex-col justify-center", lg ? "px-3.5" : "px-2.5")}>
+        {lg ? <span className={cn("block text-caption", state === "mine" ? "text-background" : "text-ink-2")}>Slot</span> : null}
+        <span className={cn("tnum block font-display leading-none", lg ? "text-[30px]" : "text-[19px]")}>{number}</span>
+      </span>
+      <span aria-hidden="true" className="pf-seat-perf" />
       <span
         className={cn(
-          "inline-flex items-center gap-1 text-caption font-medium",
-          state === "hold" ? "text-primary" : state === "mine" ? "text-background" : "text-muted-foreground",
-          state === "open" && "text-ink-2",
+          "absolute inset-x-0 bottom-0 flex h-[calc(100%-var(--notch-y))] items-center gap-1 font-medium",
+          lg ? "px-3.5 text-caption" : "px-2.5 text-[11px] leading-4",
+          state === "hold" ? "text-primary" : state === "mine" ? "text-background" : state === "open" ? "text-ink-2" : "text-muted-foreground",
+          stubClassName,
         )}
       >
-        {state === "mine" ? <Icon name="check" size={14} /> : null}
+        {icon ? <Icon name={icon} size={14} /> : null}
         {seatWord[state]}
       </span>
-      {extra}
     </>
   );
 }
 
-/** Static seat (landing demo, legend). */
-export function Seat({ number, state, flip, className }: { number: number; state: SeatState; flip?: boolean; className?: string }) {
+/** Static seat (landing previews, 404). */
+export function Seat({
+  number,
+  state,
+  size = "sm",
+  className,
+  style,
+}: {
+  number: number;
+  state: SeatState;
+  size?: SeatSize;
+  className?: string;
+  style?: CSSProperties;
+}) {
   return (
-    <div className={cn(seatClasses(state), flip && "pf-seat-flip", className)}>
-      <SeatFace number={number} state={state} />
-    </div>
+    <span className={cn(seatClasses(state, { size }), className)} data-seat={state} style={style}>
+      <SeatFace number={number} state={state} size={size} />
+    </span>
   );
 }
 
-/** The legend under a seat map: a small swatch per state with its word. */
+/** The legend: a small stub per state with the same word the seats use. */
 export function SeatLegend({ states = ["open", "held", "taken", "mine", "hold"], className }: { states?: SeatState[]; className?: string }) {
   return (
     <ul role="list" aria-label="Seat legend" className={cn("flex flex-wrap gap-x-4 gap-y-2 text-small text-ink-2", className)}>
       {states.map((s) => (
-        <li key={s} className="inline-flex items-center gap-2">
-          <span
-            aria-hidden="true"
-            className={cn(
-              "h-4 w-4 rounded-sm border",
-              s === "open" && "border-input bg-card",
-              s === "held" && "pf-hatch border-border bg-paper-2",
-              s === "taken" && "border-transparent bg-muted",
-              s === "mine" && "border-foreground bg-foreground",
-              s === "hold" && "border-2 border-primary bg-primary-soft",
-            )}
-          />
-          {s === "held" ? "Held by someone" : s === "taken" ? "Booked" : seatWord[s]}
+        <li key={s} className="inline-flex items-center gap-2 whitespace-nowrap">
+          <span aria-hidden="true" className={cn("relative block h-4 w-6 flex-none overflow-hidden rounded-[3px]", face[s])}>
+            {s === "taken" ? <span className="pf-hatch absolute inset-0" /> : s === "held" ? <span className="pf-dots absolute inset-0" /> : null}
+          </span>
+          {seatWord[s]}
         </li>
       ))}
     </ul>
-  );
-}
-
-/** The "front of the room" line above a seat map: the podium the order runs from. */
-export function Podium({ label = "Podium" }: { label?: string }) {
-  return (
-    <div aria-hidden="true" className="mb-4 flex flex-col items-center gap-1.5">
-      <svg viewBox="0 0 300 14" preserveAspectRatio="none" className="h-3 w-4/5 text-input">
-        <path d="M2 12 Q150 -4 298 12" stroke="currentColor" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <span className="text-caption font-medium text-muted-foreground">{label}</span>
-    </div>
   );
 }

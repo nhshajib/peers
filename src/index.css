@@ -19,6 +19,9 @@
     --popover-foreground: 40 6.1% 9.6%;
     --primary: 12.6 74.5% 40%;
     --primary-foreground: 0 0% 100%;
+    /* Filled crimson (buttons). Same as primary in light; one step deeper than the text crimson in dark. */
+    --primary-fill: 12.6 74.5% 40%;
+    --primary-fill-foreground: 0 0% 100%;
     --secondary: 42 20.8% 90.6%;
     --secondary-foreground: 40 6.1% 9.6%;
     --muted: 42 20.8% 90.6%;
@@ -71,8 +74,12 @@
     --card-foreground: 40 24% 90.2%;
     --popover: 48 7.9% 12.4%;
     --popover-foreground: 40 24% 90.2%;
-    --primary: 15.2 80.7% 65.5%;
-    --primary-foreground: 15.7 69.7% 6.5%;
+    /* Lifted crimson (not salmon): text and marks 4.67:1 or more on every dark surface. */
+    --primary: 11 68% 57%;
+    --primary-foreground: 11 70% 7%;
+    /* Filled crimson with white text (5.06:1); 3.6:1 against the page as a shape. */
+    --primary-fill: 11 64% 46%;
+    --primary-fill-foreground: 0 0% 100%;
     --secondary: 40 8.3% 14.1%;
     --secondary-foreground: 40 24% 90.2%;
     --muted: 40 8.3% 14.1%;
@@ -91,7 +98,7 @@
     --paper-2: 48 8.8% 11.2%;
     --rule-strong: 38.6 6.2% 44.3%;
     --ink-2: 40 11.8% 75.1%;
-    --primary-soft: 16.2 46.8% 15.5%;
+    --primary-soft: 10 42% 11%;
     --success-soft: 145.3 29.2% 12.7%;
     --warning-soft: 42.9 43.8% 12.5%;
     --destructive-soft: 348.8 38.1% 16.5%;
@@ -224,24 +231,26 @@
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 
-/* ---------- Redesign: motion primitives (120/200/280 ms, one ease-out curve) ---------- */
+/* ---------- Redesign: motion primitives ----------
+   One curve (ease-out), three durations (120 / 200 / 280 ms), transform and opacity only.
+   Reduced motion: movement becomes a crossfade or nothing (see the block at the end). */
 
 @keyframes pf-rise-in { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
 @keyframes pf-step-in { from { opacity: 0; transform: translate3d(24px, 0, 0); } }
 @keyframes pf-step-in-back { from { opacity: 0; transform: translate3d(-24px, 0, 0); } }
 @keyframes pf-pop { 0% { transform: scale(0.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
-@keyframes pf-seat-flip { 0% { transform: scale(0.9); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
 @keyframes pf-ticket-in { from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); } }
+@keyframes pf-note-in { from { opacity: 0; transform: translate3d(0, -4px, 0); } }
 @keyframes pf-live { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@keyframes pf-seg { from { opacity: 0.12; } }
 
 /* Stagger: children of .pf-stagger rise in one after another (set --i on each child). */
 .pf-stagger > * { animation: pf-rise-in var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
 .pf-step-in { animation: pf-step-in var(--dur-3) var(--ease-out) both; }
 .pf-step-in-back { animation: pf-step-in-back var(--dur-3) var(--ease-out) both; }
 .pf-pop { animation: pf-pop var(--dur-2) var(--ease-out) both; }
-.pf-seat-flip { animation: pf-seat-flip var(--dur-3) var(--ease-out) both; }
 .pf-ticket-in { animation: pf-ticket-in var(--dur-3) var(--ease-out) both; }
-@keyframes pf-seg { from { opacity: 0.12; } }
+.pf-note-in { animation: pf-note-in var(--dur-2) var(--ease-out) both; }
 .pf-seg { animation: pf-seg var(--dur-3) var(--ease-out) both; }
 /* The one looping motion: a live-connection dot. */
 .pf-live-dot { animation: pf-live 2.4s ease-in-out infinite; }
@@ -250,9 +259,8 @@
 .js-reveal [data-reveal] { opacity: 0; transform: translate3d(0, 16px, 0); transition: opacity var(--dur-3) var(--ease-out), transform var(--dur-3) var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
 .js-reveal [data-reveal][data-shown] { opacity: 1; transform: none; }
 
-/* The ticket: a perforated stub edge (the product's one signature detail).
-   Two notches cut into the sides (circles in the surrounding colour, clipped by the
-   ticket) and a dashed tear line between them. */
+/* The confirmation ticket: a perforated stub edge. Two notches cut into the sides
+   (circles in the surrounding colour) and a dashed tear line between them. */
 .pf-ticket { --notch: 10px; position: relative; overflow: hidden; }
 .pf-ticket-perf {
   position: relative;
@@ -273,21 +281,46 @@
 .pf-ticket-perf::before { left: calc(-2 * var(--notch) - 8px - 1px); }
 .pf-ticket-perf::after { right: calc(-2 * var(--notch) - 8px - 1px); }
 
-/* The deep-ink band behind the landing hero and the sign-in brand panel. In the dark
-   theme it steps up one surface so it still reads as a band. */
+/* The deep-ink band (landing hero, sign-in brand panel, dashboard hero). The same ink in
+   both themes; in the dark theme it steps up one surface so it still reads as a band. */
 .bg-band { background-color: hsl(36 9% 9%); }
 :root[data-theme="dark"] .bg-band { background-color: hsl(45 7.7% 10.6%); }
 
-/* Seat held by someone else: hatched, so it reads without colour. */
-.pf-hatch { background-image: repeating-linear-gradient(135deg, hsl(var(--border)) 0 2px, transparent 2px 7px); }
+/* ---------- Seats: slots drawn as ticket stubs ----------
+   Two notches cut into the sides at the tear line (mask), a dashed perforation, the stub
+   below it says the state in words. Borders are inset shadows so the mask keeps them. */
+.pf-seat {
+  --notch: 6px;
+  --notch-y: 62%;
+  -webkit-mask: radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-y), #0000 96%, #000) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle var(--notch) at 0 var(--notch-y), #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--notch-y), #0000 96%, #000) right / 51% 100% no-repeat;
+}
+.pf-seat-perf { position: absolute; left: calc(var(--notch) + 4px); right: calc(var(--notch) + 4px); top: var(--notch-y); border-top: 1.5px dashed currentColor; opacity: 0.35; }
+/* Taken: diagonal hatch on the top part only, so the word on the stub keeps full contrast. */
+.pf-hatch { background-image: repeating-linear-gradient(135deg, hsl(var(--input) / 0.38) 0 1px, transparent 1px 7px); }
+/* Held by someone: a dot screen (temporary, it may free up). */
+.pf-dots { background-image: radial-gradient(hsl(var(--input) / 0.5) 1px, transparent 1.5px); background-size: 6px 6px; }
 
+/* A tapped seat lifts (the wrapper carries the shadow, which follows the notched shape). */
+.pf-seat-wrap { transition: transform var(--dur-2) var(--ease-out), filter var(--dur-2) var(--ease-out); }
+.pf-seat-wrap[data-lift] { transform: translate3d(0, -2px, 0); filter: drop-shadow(0 6px 10px hsl(40 6% 10% / 0.18)); }
+:root[data-theme="dark"] .pf-seat-wrap[data-lift] { filter: drop-shadow(0 6px 12px hsl(0 0% 0% / 0.55)); }
 
-/* Horizontal strip that scrolls without a visible bar on touch, keeps focus visible. */
-.pf-strip { scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; }
+/* Confirm: the stub of the held seat tears off as the ticket appears. */
+@keyframes pf-tear { to { opacity: 0; transform: translate3d(4px, 14px, 0) rotate(5deg); } }
+.pf-tear { animation: pf-tear var(--dur-3) var(--ease-out) both; transform-origin: 0 0; }
+
+/* Horizontal strip that scrolls without a visible bar on touch, keeps focus visible. The
+   scroll padding keeps the first and the snapped tile inset from the screen edge. */
+.pf-strip { scrollbar-width: none; scroll-snap-type: x proximity; overscroll-behavior-x: contain; scroll-padding-inline: 20px; }
 .pf-strip::-webkit-scrollbar { display: none; }
 .pf-strip > * { scroll-snap-align: start; }
 
 @media (prefers-reduced-motion: reduce) {
   .js-reveal [data-reveal] { opacity: 1; transform: none; }
   .pf-live-dot { animation: none; }
+  .pf-seat-wrap[data-lift] { transform: none; }
+  .pf-tear { animation: pf-fade-out var(--dur-2) linear both !important; }
 }

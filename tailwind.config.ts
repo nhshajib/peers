@@ -18,6 +18,7 @@ export default {
         background: token("background"),
         foreground: token("foreground"),
         primary: pair("primary"),
+        "primary-fill": pair("primary-fill"),
         secondary: pair("secondary"),
         muted: pair("muted"),
         accent: pair("accent"),

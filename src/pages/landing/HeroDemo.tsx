@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { prefersReducedMotion } from "@/lib/motion";
 import { useResolvedTheme } from "@/lib/theme";
-import { Podium, Seat, type SeatState } from "@/components/booking/Seat";
+import { Seat, type SeatState } from "@/components/booking/Seat";
 import { Ticket } from "@/components/booking/Ticket";
 import { Icon } from "@/components/ui/Icon";
 
@@ -320,10 +320,10 @@ function BookScene({ step, secs }: { step: number; secs: number }) {
       </div>
 
       <div className={cn("relative mt-4 transition-opacity duration-3 ease-out", ticket && "opacity-0")}>
-        <Podium label="Speaking order" />
+        
         <div className="grid grid-cols-4 gap-2">
           {seats.map((st, i) => (
-            <Seat key={`${i}-${st}`} number={i + 1} state={st} flip={step > 0 && (i === 4 || i === 2)} />
+            <Seat key={`${i}-${st}`} number={i + 1} state={st} />
           ))}
         </div>
         <div className={cn("mt-3 flex h-7 items-center gap-2 text-small text-ink-2 transition-opacity duration-2 ease-out", notice ? "opacity-100" : "opacity-0")}>

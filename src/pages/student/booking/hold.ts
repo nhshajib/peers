@@ -2,13 +2,15 @@ import { useEffect, useState } from "react";
 import { holdSecondsLeft } from "@/lib/bookingWindowTimer";
 import { serverNow } from "@/lib/serverClock";
 
-/** Hold card stages (DESIGN-SYSTEM.md "Hold card"). */
-export type HoldStage = "ok" | "warn" | "urgent" | "ended";
+/**
+ * Hold card stages (DESIGN-SYSTEM.md "Hold card"). Calm until the last 30 seconds: only
+ * then does the amber warning appear, so a fresh 2-minute hold never starts in warning.
+ */
+export type HoldStage = "ok" | "warn" | "ended";
 
 export function holdStage(secondsLeft: number): HoldStage {
   if (secondsLeft <= 0) return "ended";
-  if (secondsLeft <= 30) return "urgent";
-  if (secondsLeft <= 120) return "warn";
+  if (secondsLeft <= 30) return "warn";
   return "ok";
 }
 
@@ -70,8 +72,7 @@ export function holdAnnouncement(
   const minute = Math.ceil(secondsLeft / 60);
   if (!prev) return `Slot held for you on ${where}. ${formatSpoken(secondsLeft)} left to confirm.`;
   if (stage !== prev.stage) {
-    if (stage === "warn") return `Under 2 minutes left on your hold for ${where}.`;
-    if (stage === "urgent") return `30 seconds left. Confirm now to keep ${where}.`;
+    if (stage === "warn") return `30 seconds left. Confirm now to keep ${where}.`;
     if (stage === "ended") return `Your hold ended. The slot on ${where} is open to others again.`;
   }
   if (stage !== "ended" && minute !== prev.minute && secondsLeft > 0) {

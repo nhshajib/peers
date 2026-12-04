@@ -82,13 +82,17 @@ async function connect(name: string, onEvent: (e: SlotEvent) => void, onStatus: 
 
 /**
  * Subscribes while `channel` is set; unsubscribes on change and on leave. Events go to
- * `onEvent` (latest closure, no resubscribe). Returns the connection status, so the page
- * can fall back to polling and say "Live updates paused".
+ * `onEvent` (latest closure, no resubscribe). `onLive` runs every time the channel becomes
+ * live (the first subscribe and every reconnect): broadcasts sent before that moment were
+ * missed, so the caller refetches. Returns the connection status, so the page can fall
+ * back to polling and say "Live updates paused".
  */
-export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) => void): LiveStatus {
+export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) => void, onLive?: () => void): LiveStatus {
   const [status, setStatus] = useState<LiveStatus>("connecting");
   const cb = useRef(onEvent);
   cb.current = onEvent;
+  const liveCb = useRef(onLive);
+  liveCb.current = onLive;
   useEffect(() => {
     if (!channel) return;
     let cancelled = false;
@@ -99,7 +103,11 @@ export function useSlotRealtime(channel: string | null, onEvent: (e: SlotEvent) 
     connect(
       channel,
       (e) => !cancelled && cb.current(e),
-      (s) => !cancelled && setStatus(s),
+      (s) => {
+        if (cancelled) return;
+        setStatus(s);
+        if (s === "live") liveCb.current?.();
+      },
     )
       .then((o) => {
         if (cancelled) o();

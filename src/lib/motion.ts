@@ -92,3 +92,22 @@ export function animate(el: Element | null, keyframes: Keyframe[], ms = 200) {
   if (!el || prefersReducedMotion() || typeof (el as HTMLElement).animate !== "function") return;
   (el as HTMLElement).animate(keyframes, { duration: ms, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
 }
+
+/**
+ * A seat that changed because of someone else: it flips over on its top edge (rotateX,
+ * 240 ms, the one ease-out curve). Reduced motion: a short crossfade instead.
+ */
+export function flipSeat(el: Element | null) {
+  if (!el || typeof (el as HTMLElement).animate !== "function") return;
+  if (prefersReducedMotion()) {
+    (el as HTMLElement).animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200, easing: "linear" });
+    return;
+  }
+  (el as HTMLElement).animate(
+    [
+      { transform: "perspective(520px) rotateX(-80deg)", opacity: 0.5 },
+      { transform: "perspective(520px) rotateX(0deg)", opacity: 1 },
+    ],
+    { duration: 240, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" },
+  );
+}

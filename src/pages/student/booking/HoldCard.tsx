@@ -17,14 +17,15 @@ export type Hold = {
 
 const stages: Record<HoldStage, { label: string; icon: IconName; text: string; bar: string }> = {
   ok: { label: "Held for you", icon: "clock", text: "text-foreground", bar: "bg-foreground" },
-  warn: { label: "Under 2 minutes left", icon: "warning", text: "text-warning", bar: "bg-warning" },
-  urgent: { label: "Under 30 seconds left", icon: "alert", text: "text-destructive", bar: "bg-destructive" },
+  warn: { label: "Under 30 seconds left", icon: "warning", text: "text-warning", bar: "bg-warning" },
   ended: { label: "Hold ended", icon: "alert", text: "text-destructive", bar: "bg-destructive" },
 };
 
 /**
- * Sticky above the tab bar, in the thumb zone (book.html). The digits never change
- * colour; the stage colour goes on the label, its icon and the drain bar only.
+ * The checkout sheet: sticky above the tab bar, in the thumb zone, and compact (about
+ * 160 px on a phone) so the held seat stays in view above it. Stage label and Release
+ * on top, the countdown next to Confirm, a drain bar. The digits never change colour;
+ * the stage colour goes on the label, its icon and the drain bar only.
  */
 export function HoldCard({
   hold,
@@ -79,67 +80,61 @@ export function HoldCard({
       aria-labelledby="hold-lab"
       data-stage={stage}
       className={cn(
-        "pf-rise sticky z-20 -mx-5 mt-8 bg-card px-5 pb-1 pt-3.5 shadow-sticky",
-        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 rounded-t-[14px] border-x border-t border-border lg:mx-0 lg:-mb-16",
+        "pf-rise sticky z-20 -mx-5 mt-8 bg-card px-5 pb-3 pt-1 shadow-sticky",
+        "bottom-[calc(var(--pf-bottom-bar)+env(safe-area-inset-bottom))] -mb-8 rounded-t-[14px] border-x border-t border-border lg:mx-0 lg:-mb-16 lg:px-6",
       )}
     >
-      <p id="hold-lab" className={cn("flex items-center gap-1.5 text-small font-semibold transition-colors ease-out [transition-duration:320ms]", s.text)}>
-        <Icon name={s.icon} size={16} />
-        {pending ? "Holding…" : s.label}
-      </p>
-      <div className="mt-0.5 flex items-end justify-between gap-4">
-        <span role="timer" aria-live="off" aria-label="Time left on your hold" className="tnum text-timer text-foreground">
-          {formatClock(left)}
-        </span>
-        <span className="min-w-0 pb-1.5 text-right">
-          <b className="block text-[17px] font-semibold leading-[22px]">{formatSlotDate(hold.date)}</b>
-          <span className="tnum block text-small text-ink-2">
-            Slot {hold.slotNumber} of {hold.slotsInDay}
+      <div className="flex items-center justify-between gap-3">
+        <p id="hold-lab" className={cn("flex min-w-0 items-center gap-1.5 text-small font-semibold transition-colors duration-3 ease-out", s.text)}>
+          <Icon name={s.icon} size={16} />
+          {pending ? "Holding…" : s.label}
+        </p>
+        <Button variant="link" onClick={onRelease} disabled={confirming} className="text-small">
+          {expired ? "Close" : "Release hold"}
+        </Button>
+      </div>
+      {children ? <div className="mb-2">{children}</div> : null}
+      <div className="flex items-center gap-4">
+        <span className="min-w-0">
+          <span role="timer" aria-live="off" aria-label="Time left on your hold" className="tnum block text-[40px] font-semibold leading-[44px] tracking-[-0.03em] text-foreground">
+            {formatClock(left)}
+          </span>
+          <span className="tnum block truncate text-small text-ink-2">
+            {expired ? `Slot ${hold.slotNumber} is open again` : `${formatSlotDate(hold.date)}, slot ${hold.slotNumber} of ${hold.slotsInDay}`}
           </span>
         </span>
+        {expired ? (
+          <Button variant="primary" size="lg" className="min-w-0 flex-1 lg:ml-auto lg:w-[300px] lg:flex-none" onClick={onHoldAgain} loading={confirming} loadingLabel="Holding…">
+            Hold again
+          </Button>
+        ) : (
+          <Button
+            variant="primary"
+            size="lg"
+            className="min-w-0 flex-1 lg:ml-auto lg:w-[300px] lg:flex-none"
+            onClick={onConfirm}
+            loading={confirming}
+            loadingLabel="Booking…"
+            disabled={pending}
+          >
+            Confirm booking
+          </Button>
+        )}
       </div>
-      <div className="mt-2.5 h-1 overflow-hidden rounded-[2px] bg-border" aria-hidden="true">
+      <div className="mt-3 h-1 overflow-hidden rounded-[2px] bg-border" aria-hidden="true">
         <span
           data-testid="drain"
           className={cn("block h-full origin-left transition-[transform,background-color] ease-linear", s.bar)}
           style={{
             transform: `scaleX(${Math.max(0, Math.min(1, left / Math.max(1, totalSeconds)))})`,
-            transitionDuration: "1000ms, 320ms",
+            transitionDuration: "1000ms, 280ms",
           }}
         />
       </div>
-      <p className="mt-2.5 text-small text-ink-2">
-        {expired
-          ? `Slot ${hold.slotNumber} is open to others again. Hold it again if it is still free.`
-          : "No one else can take this slot until the timer ends"}
-      </p>
+      <p className="sr-only">No one else can take this slot until the timer ends.</p>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
       </p>
-      {children}
-      {expired ? (
-        <Button variant="primary" size="lg" block className="mt-3" onClick={onHoldAgain} loading={confirming} loadingLabel="Holding…">
-          Hold again
-        </Button>
-      ) : (
-        <Button
-          variant="primary"
-          size="lg"
-          block
-          className="mt-3"
-          onClick={onConfirm}
-          loading={confirming}
-          loadingLabel="Booking…"
-          disabled={pending}
-        >
-          Confirm booking
-        </Button>
-      )}
-      <div className="flex justify-center">
-        <Button variant="link" onClick={onRelease} disabled={confirming}>
-          {expired ? "Close" : "Release hold"}
-        </Button>
-      </div>
     </section>
   );
 }
