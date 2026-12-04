@@ -42,7 +42,17 @@ export function useHoldCountdown(expiresAt: string | null): number {
       t = setTimeout(tick, ms + 5);
     };
     tick();
-    return () => clearTimeout(t);
+    // Background tabs throttle timers: re-read the server clock when the page shows again.
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      clearTimeout(t);
+      tick();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearTimeout(t);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [expiresAt]);
   return left;
 }

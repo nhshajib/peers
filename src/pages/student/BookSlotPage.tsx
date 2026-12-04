@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/http";
 import { studentBooking, type Booking, type PickerType, type Slot } from "@/lib/api/student";
 import { armBookingCloseTimer } from "@/lib/bookingWindowTimer";
 import { isPastCourseDate } from "@/lib/dateOnly";
 import { formatSlotDate, formatWhen, plural, speechName } from "@/lib/format";
-import { sk, useBookingPicker, useMyWaitlists, useSlots } from "@/lib/queries/student";
+import { sk, studentQueries, useBookingPicker, useMyWaitlists } from "@/lib/queries/student";
 import { serverNow } from "@/lib/serverClock";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
@@ -18,7 +18,7 @@ import { FieldError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton, SkeletonRows } from "@/components/ui/Skeleton";
 import { StatusLabel } from "@/components/ui/StatusLabel";
-import { toast } from "@/components/ui/Toast";
+import { dismissToast, toast, type ToastOptions } from "@/components/ui/Toast";
 import { HoldCard, type Hold } from "./booking/HoldCard";
 import { bookingError } from "./booking/errors";
 
@@ -149,7 +149,14 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
   const qc = useQueryClient();
   const session = useStudentSession();
   const sid = session?.student.id ?? "";
-  const slotsQ = useSlots(type.speech_type_id);
+  const windowShut = type.state === "closed" || type.state === "upcoming";
+  // Other students book all the time: refresh the dates every 20 s while the page is visible.
+  const slotsQ = useQuery({
+    ...studentQueries.slots(sid, type.speech_type_id),
+    enabled: !!session,
+    refetchInterval: (q) => (windowShut || isApiError(q.state.error, "booking_closed") ? false : 20_000),
+    refetchIntervalInBackground: false,
+  });
   const waitlistsQ = useMyWaitlists();
   const name = speechName(type.name);
 
@@ -161,13 +168,20 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
   const [holdError, setHoldError] = useState<string | null>(null);
   const [moving, setMoving] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
-  const [justBooked, setJustBooked] = useState<string | null>(null); // booking id
+  const [justBooked, setJustBooked] = useState<{ id: string; moved: boolean } | null>(null);
   const [original, setOriginal] = useState<string | null>(null);
   const bookingHeading = useRef<HTMLHeadingElement>(null);
   const datesHeading = useRef<HTMLHeadingElement>(null);
   const errorRef = useRef<HTMLDivElement>(null);
-  const holdRef = useRef<Hold | null>(null);
-  holdRef.current = hold;
+  const waitRef = useRef<HTMLDivElement>(null);
+  // True once this page asked for a hold, even one still in flight, so leaving always releases it.
+  const hadHold = useRef(false);
+  const lastToast = useRef<number | null>(null);
+  // A new booking toast replaces the last one, so an old "Moved… Undo" never sits above "Cancelled…".
+  const say = (o: ToastOptions) => {
+    if (lastToast.current !== null) dismissToast(lastToast.current);
+    lastToast.current = toast(o);
+  };
 
   const data = slotsQ.data;
   const config = data?.config;
@@ -208,10 +222,15 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type.state, type.opens_at, type.closes_at]);
 
-  // Leaving the page releases any hold, so the slot does not sit locked for nobody.
+  useEffect(() => {
+    if (hold) hadHold.current = true;
+  }, [hold]);
+
+  // Leaving the page (or the tab) releases any hold, so the slot does not sit locked for
+  // nobody. keepalive lets the request finish while the page unloads.
   useEffect(() => {
     const release = () => {
-      if (holdRef.current?.expiresAt) void studentBooking.unlockAll(tok()).catch(() => undefined);
+      if (hadHold.current) void studentBooking.unlockAll({ ...tok(), keepalive: true }).catch(() => undefined);
     };
     window.addEventListener("pagehide", release);
     return () => {
@@ -238,6 +257,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setJustBooked(null);
     // Optimistic: the card rises at once; Confirm unlocks when the server answers.
     const previous = hold;
+    hadHold.current = true;
     setHold({ slotId: slot.id, date: day.date, slotNumber: slot.slot_number, slotsInDay: day.slots.length, expiresAt: null });
     setBusy(day.date);
     try {
@@ -298,7 +318,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
         ? await studentBooking.bookMakeup(tok(), hold.slotId, original as string)
         : await studentBooking.book(tok(), hold.slotId);
       setHold(null);
-      setJustBooked(r.booking.booking_id);
+      setJustBooked({ id: r.booking.booking_id, moved: false });
       // Show the booking at once; the refetch confirms it.
       qc.setQueryData(sk.slots(sid, type.speech_type_id), (old: typeof data) =>
         old
@@ -333,17 +353,18 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       // No hold first: the server refuses holds at the maximum, and reschedule is atomic.
       const r = await studentBooking.reschedule(tok(), from.booking_id, slot.id);
       setMoving(false);
+      setJustBooked({ id: r.booking.booking_id, moved: true });
       qc.setQueryData(sk.slots(sid, type.speech_type_id), (old: typeof data) =>
         old ? { ...old, my_bookings: old.my_bookings.map((b) => (b.booking_id === r.booking.booking_id ? r.booking : b)) } : old,
       );
       refresh();
       void qc.invalidateQueries({ queryKey: sk.bookings(sid) });
-      toast({
+      say({
         message: `Moved your ${name} to ${formatSlotDate(r.booking.slot_date)}, slot ${r.booking.slot_number}.`,
         undo: () => {
           studentBooking
             .reschedule(tok(), from.booking_id, from.slot_id)
-            .then(() => toast({ message: `Moved your ${name} back to ${formatSlotDate(from.slot_date)}, slot ${from.slot_number}.` }))
+            .then(() => say({ message: `Moved your ${name} back to ${formatSlotDate(from.slot_date)}, slot ${from.slot_number}.` }))
             .catch((e) => {
               if (isApiError(e, "slot_taken")) {
                 setError(`Your old slot on ${formatSlotDate(from.slot_date)} was taken in the meantime, so your booking stays on the new date.`);
@@ -370,7 +391,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
       qc.setQueryData(sk.slots(sid, type.speech_type_id), (old: typeof data) =>
         old ? { ...old, my_bookings: old.my_bookings.filter((b) => b.booking_id !== booking.booking_id) } : old,
       );
-      toast({ message: `Cancelled your ${name} booking for ${formatSlotDate(booking.slot_date)}.` });
+      say({ message: `Cancelled your ${name} booking for ${formatSlotDate(booking.slot_date)}.` });
       refresh();
       void qc.invalidateQueries({ queryKey: sk.bookings(sid) });
       requestAnimationFrame(() => datesHeading.current?.focus());
@@ -384,11 +405,10 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setBusy(day.date);
     setError(null);
     try {
-      const r = await studentBooking.joinWaitlist(tok(), type.speech_type_id, day.date);
-      toast({
-        message: `Joined the waitlist for ${formatSlotDate(day.date)}${r.position ? `. You are number ${r.position}` : ""}.`,
-      });
-      void qc.invalidateQueries({ queryKey: sk.waitlists(sid) });
+      await studentBooking.joinWaitlist(tok(), type.speech_type_id, day.date);
+      // The callout above the dates says where you stand; it reads from my_waitlists.
+      await qc.invalidateQueries({ queryKey: sk.waitlists(sid) });
+      requestAnimationFrame(() => waitRef.current?.focus());
     } catch (e) {
       showError(e);
     } finally {
@@ -400,7 +420,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     setBusy(date);
     try {
       await studentBooking.leaveWaitlist(tok(), waitlistId);
-      toast({ message: `Left the waitlist for ${formatSlotDate(date)}.` });
+      say({ message: `Left the waitlist for ${formatSlotDate(date)}.` });
       void qc.invalidateQueries({ queryKey: sk.waitlists(sid) });
     } catch (e) {
       showError(e);
@@ -409,13 +429,15 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
     }
   };
 
+  // Red is for what needs the student. Once a hold or booking exists, the hold card and
+  // Confirm carry it, and the window close steps back to ink-2.
   const deadline =
     type.state === "upcoming" && type.opens_at
       ? { text: `Booking opens ${formatWhen(type.opens_at)}`, tone: "muted" as const }
       : closed
         ? { text: "Booking is closed", tone: "muted" as const }
         : type.closes_at
-          ? { text: `Booking closes ${formatWhen(type.closes_at)}`, tone: "primary" as const }
+          ? { text: `Booking closes ${formatWhen(type.closes_at)}`, tone: hold || booking ? ("quiet" as const) : ("primary" as const) }
           : null;
 
   return (
@@ -450,17 +472,45 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
           headingRef={bookingHeading}
           booking={booking}
           name={name}
-          confirmed={justBooked === booking.booking_id}
+          perDay={perDay}
+          highlight={justBooked?.id === booking.booking_id ? (justBooked.moved ? "moved" : "booked") : null}
           editable={!closed}
           moving={moving}
           onMove={() => {
-            setMoving((m) => !m);
+            const next = !moving;
+            setMoving(next);
             setError(null);
-            if (!moving) requestAnimationFrame(() => datesHeading.current?.focus());
+            // Into move mode: the dates heading now reads "Move to another date".
+            if (next) requestAnimationFrame(() => datesHeading.current?.focus());
           }}
           onCancel={() => setCancelOpen(true)}
         />
       ) : null}
+
+      <div ref={waitRef} tabIndex={-1} className="outline-none">
+        {myWaits.map((w) => (
+          <Callout
+            key={w.waitlist_id}
+            icon="check-circle"
+            className="mt-5"
+            action={
+              <Button
+                variant="link"
+                onClick={() => leaveWaitlist(w.waitlist_id, w.desired_date)}
+                loading={busy === w.desired_date}
+                loadingLabel="Leaving…"
+                aria-label={`Leave the waitlist for ${formatSlotDate(w.desired_date)}`}
+                className="h-auto min-h-6 text-small"
+              >
+                Leave waitlist
+              </Button>
+            }
+          >
+            You are on the waitlist for {formatSlotDate(w.desired_date)}, number {w.position}.{" "}
+            {booking ? "If a slot opens, your booking moves there." : "If a slot opens, it is booked for you and shows on Home."}
+          </Callout>
+        ))}
+      </div>
 
       <section aria-labelledby="d-h" className="pt-7" aria-busy={slotsQ.isPending || undefined}>
         <div className="flex items-baseline justify-between gap-3">
@@ -479,7 +529,7 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
         ) : canHoldMore && !closed && !multi ? (
           <p className="mt-2.5 flex items-center gap-2 text-small text-ink-2">
             <Icon name="info" size={16} />
-            Holding another date releases this one.
+            Holding another date releases this one
           </p>
         ) : null}
 
@@ -511,9 +561,15 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
               let status: ReactNode;
               let action: ReactNode = null;
               if (d.mineBooked) {
-                status = <span className="font-medium text-success">Your slot {d.mineBooked.slot_number}</span>;
+                status = (
+                  <span className="inline-flex items-center gap-1.5 font-medium text-success">
+                    <Icon name="check-circle" size={16} />
+                    Your booking, slot {d.mineBooked.slot_number}
+                  </span>
+                );
               } else if (heldHere && !moving) {
-                status = <span className="font-medium text-primary">You are holding slot {hold?.slotNumber}</span>;
+                // Ink, not red: the 2 px marker and the hold card already carry the red.
+                status = <span className="font-medium text-foreground">You are holding slot {hold?.slotNumber}</span>;
               } else if (d.open.length > 0) {
                 status = `${open} of ${d.slots.length} open`;
                 if (moving) {
@@ -531,23 +587,13 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
                 }
               } else {
                 status = wait ? (
-                  <span className="text-foreground">Full. You are number {wait.position} on the waitlist.</span>
+                  <span className="text-foreground">Full. You are number {wait.position} on the waitlist</span>
                 ) : (
                   <span className="text-foreground">Full</span>
                 );
-                if (!moving)
-                  action = wait ? (
-                    <Button
-                      variant="link"
-                      onClick={() => leaveWaitlist(wait.waitlist_id, d.date)}
-                      loading={busy === d.date}
-                      loadingLabel="Leaving…"
-                      aria-label={`Leave the waitlist for ${formatSlotDate(d.date)}`}
-                      className="text-small"
-                    >
-                      Leave waitlist
-                    </Button>
-                  ) : (
+                // Leaving the waitlist lives in the callout above the dates.
+                if (!moving && !wait)
+                  action = (
                     <Button
                       onClick={() => joinWaitlist(d)}
                       loading={busy === d.date}
@@ -608,8 +654,8 @@ function TypeBooking({ type, canChange, onChangeType }: { type: PickerType; canC
         <ConfirmDialog
           open={cancelOpen}
           onOpenChange={setCancelOpen}
-          title={`Cancel your ${name} booking?`}
-          description={`Your slot on ${formatSlotDate(booking.slot_date)} goes to the waitlist or opens to others. You can book again while booking is open.`}
+          title={`Cancel your ${name} booking on ${formatSlotDate(booking.slot_date)}?`}
+          description="Your slot opens to classmates, and the first person on the waitlist gets it. You can book again while booking is open."
           confirmLabel="Cancel booking"
           pendingLabel="Cancelling…"
           cancelLabel="Keep booking"
@@ -624,7 +670,8 @@ function BookingSummary({
   headingRef,
   booking,
   name,
-  confirmed,
+  perDay,
+  highlight,
   editable,
   moving,
   onMove,
@@ -633,37 +680,63 @@ function BookingSummary({
   headingRef: React.RefObject<HTMLHeadingElement>;
   booking: Booking;
   name: string;
-  confirmed: boolean;
+  perDay: number;
+  highlight: "booked" | "moved" | null;
   editable: boolean;
   moving: boolean;
   onMove: () => void;
   onCancel: () => void;
 }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(booking.confirmation_code);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+  const date = formatSlotDate(booking.slot_date);
   return (
-    <section aria-labelledby="bk-h" className={cn("mt-6 rounded px-4 py-4", confirmed ? "bg-success-soft" : "bg-paper-2")}>
-      <h2 id="bk-h" ref={headingRef} tabIndex={-1} className="flex items-center gap-2 text-h3 outline-none">
-        <Icon name="check-circle" size={20} className="text-success" />
-        {confirmed ? "Booking confirmed" : "Your booking"}
-      </h2>
-      <p className="mt-1.5" role={confirmed ? "status" : undefined}>
-        {name} on <b className="font-semibold">{formatSlotDate(booking.slot_date)}</b>, slot {booking.slot_number}.
+    <section aria-labelledby="bk-h" className="pt-7">
+      <div className={cn("border-b pb-2", highlight ? "border-foreground" : "border-border")}>
+        {highlight ? (
+          <p role="status">
+            <StatusLabel tone="success">{highlight === "moved" ? "Booking moved" : "Booking confirmed"}</StatusLabel>
+          </p>
+        ) : null}
+        <h2 id="bk-h" ref={headingRef} tabIndex={-1} className={cn("font-display text-h2 outline-none", highlight && "mt-1")}>
+          {highlight ? `${name} on ${date}` : "Your booking"}
+        </h2>
+      </div>
+      <p className="tnum pt-3 text-small text-ink-2">
+        {highlight ? null : <b className="block text-h3 text-foreground">{date}</b>}
+        Slot {booking.slot_number}
+        {perDay ? ` of ${perDay}` : ""}
+        {booking.missed_speech_types?.length ? `, make-up for ${booking.missed_speech_types.map(speechName).join(", ")}` : ""}
       </p>
-      <p className="mt-1 text-small text-ink-2">
-        Confirmation code <span className="mono text-body font-semibold text-foreground">{booking.confirmation_code}</span>
-      </p>
-      {booking.missed_speech_types?.length ? (
-        <p className="mt-1 text-small text-ink-2">Make-up for {booking.missed_speech_types.map(speechName).join(", ")}.</p>
-      ) : null}
+      <div className="mt-3 flex items-center justify-between gap-3 rounded bg-paper-2 py-2.5 pl-3.5 pr-1.5">
+        <span className="min-w-0">
+          <span className="block text-label text-ink-2">Confirmation code</span>
+          <span className={cn("mono block font-semibold", highlight ? "text-[28px] leading-9" : "text-h3")}>{booking.confirmation_code}</span>
+        </span>
+        <Button variant="ghost" onClick={copy} aria-label={copied ? "Confirmation code copied" : `Copy confirmation code ${booking.confirmation_code}`}>
+          <Icon name={copied ? "check" : "copy"} size={16} />
+          {copied ? "Copied" : "Copy"}
+        </Button>
+      </div>
       {editable ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1">
           <Button onClick={onMove} aria-expanded={moving}>
             {moving ? "Keep this date" : "Move to another date"}
           </Button>
-          <Button variant="ghost" onClick={onCancel} className="text-destructive hover:text-destructive">
+          <Button variant="link" onClick={onCancel}>
             Cancel booking
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <p className="mt-3 text-small text-ink-2">Booking has closed, so this date is final. Ask your instructor to change it.</p>
+      )}
     </section>
   );
 }

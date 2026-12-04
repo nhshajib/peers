@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/http";
 import { _resetServerClock, serverNow } from "@/lib/serverClock";
 import { _resetStudentSessionForTests } from "@/lib/session/studentSession";
 import { clearToasts } from "@/components/ui/Toast";
+import { formatSlotDate } from "@/lib/format";
 import { renderPage, signInForTest, stubMatchMedia } from "./harness";
 
 const bk = vi.hoisted(() => ({
@@ -134,6 +135,29 @@ describe("hold countdown", () => {
     expect(onExpire).toHaveBeenCalledTimes(1);
   });
 
+  it("re-reads the server clock when a throttled tab becomes visible again", () => {
+    vi.useFakeTimers();
+    const expiresAt = new Date(serverNow() + 100_000).toISOString();
+    render(
+      <HoldCard
+        hold={{ slotId: "s", date: day(2), slotNumber: 3, slotsInDay: 6, expiresAt }}
+        totalSeconds={120}
+        confirming={false}
+        onConfirm={() => undefined}
+        onRelease={() => undefined}
+        onHoldAgain={() => undefined}
+      />,
+    );
+    expect(screen.getByRole("timer").textContent).toBe("1:40");
+    // 40 s pass in the background without any timer firing (throttled tab).
+    vi.setSystemTime(Date.now() + 40_000);
+    expect(screen.getByRole("timer").textContent).toBe("1:40");
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(screen.getByRole("timer").textContent).toBe("1:00");
+  });
+
   it("going from pending to held never flashes Hold ended or fires expiry", () => {
     const onExpire = vi.fn();
     const props = {
@@ -188,8 +212,12 @@ describe("booking page", () => {
     const confirm = await screen.findByRole("button", { name: "Confirm booking" });
     await waitFor(() => expect((confirm as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(confirm);
-    expect(await screen.findByRole("heading", { name: "Booking confirmed" })).toBeTruthy();
+    // B's hierarchy: a success label, then the speech and date as the heading, focused.
+    const heading = await screen.findByRole("heading", { name: `Persuasive speech on ${formatSlotDate(day(2))}` });
+    expect(screen.getByText("Booking confirmed")).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(heading));
     expect(screen.getByText("8NVVK9AR")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Copy confirmation code 8NVVK9AR" })).toBeTruthy();
   });
 
   it("reschedule moves the booking directly and never takes a hold first", async () => {
@@ -231,7 +259,7 @@ describe("booking page", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Cancel booking" }));
     expect(bk.cancel).not.toHaveBeenCalled();
     const dialog = await screen.findByRole("dialog");
-    expect(dialog.textContent).toMatch("Cancel your Persuasive speech booking?");
+    expect(dialog.textContent).toMatch(`Cancel your Persuasive speech booking on ${formatSlotDate(day(3))}?`);
     fireEvent.click(screen.getAllByRole("button", { name: "Cancel booking" }).at(-1)!);
     await waitFor(() => expect(bk.cancel).toHaveBeenCalledWith(expect.anything(), "b1"));
     expect(await screen.findByText(/^Cancelled your Persuasive speech booking/)).toBeTruthy();
@@ -246,5 +274,39 @@ describe("booking page", () => {
     await waitFor(() => expect((screen.getByRole("button", { name: "Confirm booking" }) as HTMLButtonElement).disabled).toBe(false));
     unmount();
     expect(bk.unlockAll).toHaveBeenCalledTimes(1);
+    expect(bk.unlockAll).toHaveBeenCalledWith(expect.objectContaining({ keepalive: true }));
+  });
+
+  it("still releases on leave when the hold request is in flight", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s2", day(2), 1, "available")]));
+    bk.lock.mockReturnValue(new Promise(() => undefined)); // never answers before the student leaves
+    const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    fireEvent.click(await screen.findByRole("button", { name: /^Hold a slot on/ }));
+    expect(bk.lock).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(bk.unlockAll).toHaveBeenCalledWith(expect.objectContaining({ keepalive: true }));
+  });
+
+  it("does not release anything on leave when no hold was asked for", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType()] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s2", day(2), 1, "available")]));
+    const { unmount } = renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    await screen.findByRole("button", { name: /^Hold a slot on/ });
+    unmount();
+    expect(bk.unlockAll).not.toHaveBeenCalled();
+  });
+
+  it("shows the waitlist place in a callout with Leave waitlist", async () => {
+    bk.picker.mockResolvedValue({ types: [pickerType({ state: "full" })] });
+    bk.slots.mockResolvedValue(slotsResult([slot("s9", day(2), 1, "booked")]));
+    bk.myWaitlists.mockResolvedValue({
+      waitlists: [{ waitlist_id: "w1", speech_type_id: TYPE, speech_type: "Persuasive", desired_date: day(2), current_booking_id: null, created_at: "", position: 1 }],
+    });
+    bk.leaveWaitlist.mockResolvedValue({ ok: true });
+    renderPage(<BookSlotPage />, { path: "/dashboard/book-slot", route: "/dashboard/book-slot" });
+    expect(await screen.findByText(new RegExp(`You are on the waitlist for ${formatSlotDate(day(2))}, number 1`))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: `Leave the waitlist for ${formatSlotDate(day(2))}` }));
+    await waitFor(() => expect(bk.leaveWaitlist).toHaveBeenCalledWith(expect.anything(), "w1"));
   });
 });
