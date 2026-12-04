@@ -159,7 +159,7 @@ export function useStudentSessionKeeper() {
 
   useEffect(() => {
     const toSignIn = () =>
-      navigate("/signin", { replace: true, state: { reason: "session_expired", from: location.pathname + location.search } });
+      navigate("/", { replace: true, state: { reason: "session_expired", from: location.pathname + location.search } });
     const off = onUnauthorized((_err, fn) => {
       if (fn === "student-api" || fn === "student-booking") {
         signOutStudentLocal();

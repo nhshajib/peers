@@ -46,10 +46,10 @@ export default function NotFound() {
             </p>
             <div style={{ ["--i" as string]: 3 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
               <TLink to={signedIn ? "/dashboard" : "/"} className={buttonVariants({ variant: "primary", size: "lg" })}>
-                {signedIn ? "Go to your dashboard" : "Go to the home page"}
+                {signedIn ? "Go to your dashboard" : "Go to the home page and sign in"}
               </TLink>
-              <TLink to={signedIn ? "/" : "/signin"} className={buttonVariants({ variant: "secondary", size: "lg" })}>
-                {signedIn ? "Home page" : "Student sign in"}
+              <TLink to={signedIn ? "/" : "/instructor"} className={buttonVariants({ variant: "secondary", size: "lg" })}>
+                {signedIn ? "Home page" : "Instructor sign in"}
               </TLink>
             </div>
           </div>

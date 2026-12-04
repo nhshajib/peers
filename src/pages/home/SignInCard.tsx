@@ -1,35 +1,38 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/http";
 import { studentAuth, type RosterName, type StudentAuthResult } from "@/lib/api/student";
 import { sk, usePublicSections, useRosterNames } from "@/lib/queries/student";
-import { getStudentSession, setStudentSession } from "@/lib/session/studentSession";
+import { setStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
 import { signInError } from "./signInErrors";
-import { TLink } from "@/components/nav/TLink";
 import { withViewTransition } from "@/components/nav/transition";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/Dialog";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Field, FieldError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
-import { Input, Textarea } from "@/components/ui/Input";
+import { Input } from "@/components/ui/Input";
 import { PinInput } from "@/components/ui/PinInput";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { SkipLink } from "@/components/ui/SkipLink";
 import { StatusLabel } from "@/components/ui/StatusLabel";
-import { Wordmark } from "@/components/brand/Logo";
-import { DaysRing } from "@/components/progress/DaysRing";
-import { prefersReducedMotion, useCountUp } from "@/lib/motion";
+import { prefersReducedMotion } from "@/lib/motion";
+
+// Opened rarely: its code loads the first time a student asks for a name fix.
+const NameFixDialog = lazy(() => import("./NameFixDialog"));
 
 /**
- * `/signin`: the student sign-in wizard. Desktop: a deep-ink brand panel beside the form.
- * Phone: one focused column. Steps slide in from the side they come from.
- * Step 1 section, step 2 name, step 3 PIN. A claimed account signs in with its PIN;
- * an unclaimed one chooses a PIN twice (and enters a claim code after a reset).
+ * The student sign-in wizard, embedded in the home page (`/`). Steps slide in from the
+ * side they come from: 1 section, 2 name, 3 PIN. A claimed account signs in with its
+ * PIN; an unclaimed one chooses a PIN twice (and enters a claim code after a reset).
+ * A remembered student (this browser signed in before) starts at the PIN step.
+ * `location.state.from` (set by the dashboard guard and the session keeper) is where
+ * the student lands after signing in; `state.reason` shows the session-ended note.
+ *
+ * The page owns the one h1; each step's title is an h2 that takes focus when the step
+ * changes (not on page load, so the page still reads from its top).
  */
 
 type Section = { id: string; name: string };
@@ -62,13 +65,11 @@ function writeLast(v: LastStudent) {
 const fold = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 
-export default function SignIn() {
+export function SignInCard() {
   const location = useLocation();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const state = (location.state ?? {}) as { from?: string; reason?: string };
-  // Already signed in: go straight to the dashboard (checked once, not after signing in here).
-  const [signedIn] = useState(() => !!getStudentSession());
 
   const [last] = useState(readLast);
   const [step, setStep] = useState<Step>(last ? "pin" : "section");
@@ -76,23 +77,28 @@ export default function SignIn() {
   const [section, setSection] = useState<Section | null>(last?.section ?? null);
   const [student, setStudent] = useState<RosterName | null>(last?.student ?? null);
   const [success, setSuccess] = useState(false);
+  // False until the student moves between steps: nothing grabs focus on page load.
+  const [moved, setMoved] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const firstRender = useRef(true);
+  const rootRef = useRef<HTMLDivElement>(null);
 
   // Focus follows the step: the new heading, so screen readers start at the top of it.
+  // The PIN step focuses its own field (so the keyboard opens on phones). On phones the
+  // form also rises to the top of the screen once the student is past step 1, so the
+  // name list and the PIN cells have the room above the keyboard.
   useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false;
-      return;
+    if (!moved) return;
+    if (step !== "pin") headingRef.current?.focus({ preventScroll: true });
+    const el = rootRef.current;
+    if (el && step !== "section" && window.innerWidth < 1024 && el.getBoundingClientRect().top > 8) {
+      el.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" });
     }
-    if (step !== "pin") headingRef.current?.focus();
-  }, [step]);
-
-  if (signedIn) return <Navigate to="/dashboard" replace />;
+  }, [step, moved]);
 
   // Steps slide in from the side they come from (transform and opacity, 280 ms).
   const go = (next: Step, back = false) => {
+    setMoved(true);
     setDir(back ? "back" : "forward");
     setStep(next);
   };
@@ -111,84 +117,57 @@ export default function SignIn() {
   const stepNo = step === "section" ? 1 : step === "name" ? 2 : 3;
 
   return (
-    <div className="min-h-dvh pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      <SkipLink />
-      <BrandPanel />
+    // data-rise: the page gives the form a full screen of room on phones (see Landing).
+    <div ref={rootRef} data-rise={moved || undefined} className="scroll-mt-3">
+      {state.reason === "session_expired" ? (
+        <Callout className="mb-5" icon="clock">
+          Your session ended. Sign in again to pick up where you left off.
+        </Callout>
+      ) : null}
 
-      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col lg:max-w-[520px] lg:justify-center lg:py-10">
-        <header className="box-content flex h-14 items-center gap-2 border-b border-border pl-5 pr-3 pt-[env(safe-area-inset-top)] lg:border-b-0 lg:px-0">
-          {step !== "section" ? (
-            <IconButton
-              icon="chevron-left"
-              aria-label={step === "name" ? "Back to section" : "Back to name"}
-              className="-ml-3"
-              onClick={() => go(step === "pin" ? "name" : "section", true)}
+      <Progress
+        step={stepNo}
+        onBack={step !== "section" ? () => go(step === "pin" ? "name" : "section", true) : undefined}
+        backLabel={step === "name" ? "Back to section" : "Back to name"}
+      />
+
+      <div className="overflow-x-clip">
+        <div key={step} className={cn(dir === "forward" && "pf-step-in", dir === "back" && "pf-step-in-back")}>
+          {step === "section" ? (
+            <SectionStep
+              headingRef={headingRef}
+              value={section}
+              onContinue={(s) => {
+                if (s.id !== section?.id) setStudent(null);
+                setSection(s);
+                go("name");
+              }}
             />
-          ) : null}
-          <TLink to="/" aria-label="PeerFeedback home" className="inline-flex min-h-11 items-center no-underline lg:hidden">
-            <Wordmark />
-          </TLink>
-          <span className="mr-auto truncate pl-1 text-small text-muted-foreground lg:hidden">COMM 1100</span>
-        </header>
-
-        <main id="main" tabIndex={-1} className="flex-1 overflow-x-clip focus:outline-none lg:flex-none">
-          {state.reason === "session_expired" ? (
-            <Callout className="mx-5 mt-5 lg:mx-0" icon="clock">
-              Your session ended. Sign in again to pick up where you left off.
-            </Callout>
-          ) : null}
-
-          <div className="px-5 pb-4 pt-6 lg:px-0">
-            <Progress step={stepNo} />
-            <div
-              key={step}
-              className={cn(dir === "forward" && "pf-step-in", dir === "back" && "pf-step-in-back")}
-            >
-              {step === "section" ? (
-                <SectionStep
-                  headingRef={headingRef}
-                  value={section}
-                  onContinue={(s) => {
-                    if (s.id !== section?.id) setStudent(null);
-                    setSection(s);
-                    go("name");
-                  }}
-                />
-              ) : step === "name" && section ? (
-                <NameStep
-                  headingRef={headingRef}
-                  section={section}
-                  onChangeSection={() => go("section", true)}
-                  onPick={(s) => {
-                    setStudent(s);
-                    go("pin");
-                  }}
-                />
-              ) : section && student ? (
-                <PinStep
-                  key={student.id}
-                  section={section}
-                  student={student}
-                  success={success}
-                  onChangeSection={() => go("section", true)}
-                  onChangeName={() => go("name", true)}
-                  onSignedIn={onSignedIn}
-                />
-              ) : (
-                <SectionStep headingRef={headingRef} value={section} onContinue={(s) => { setSection(s); go("name"); }} />
-              )}
-            </div>
-          </div>
-        </main>
-
-        <footer className="mx-5 mt-10 flex items-center justify-between gap-3 border-t border-border pb-6 pt-3 text-small lg:mx-0">
-          <TLink to="/instructor" className="inline-flex min-h-11 items-center underline-offset-[3px]">
-            Instructor sign-in
-          </TLink>
-          <TLink to="/privacy" className="inline-flex min-h-11 items-center underline-offset-[3px]">
-            Privacy
-          </TLink>
-        </footer>
+          ) : step === "name" && section ? (
+            <NameStep
+              headingRef={headingRef}
+              section={section}
+              onChangeSection={() => go("section", true)}
+              onPick={(s) => {
+                setStudent(s);
+                go("pin");
+              }}
+            />
+          ) : section && student ? (
+            <PinStep
+              key={student.id}
+              section={section}
+              student={student}
+              success={success}
+              focusOnArrival={moved}
+              onChangeSection={() => go("section", true)}
+              onChangeName={() => go("name", true)}
+              onSignedIn={onSignedIn}
+            />
+          ) : (
+            <SectionStep headingRef={headingRef} value={section} onContinue={(s) => { setSection(s); go("name"); }} />
+          )}
+        </div>
       </div>
     </div>
   );
@@ -196,14 +175,21 @@ export default function SignIn() {
 
 const STEP_NAMES = ["Section", "Name", "PIN"];
 
-/** "Step 2 of 3" (and the step's name for screen readers) above three segments; the current one fills (transform only). */
-function Progress({ step }: { step: number }) {
+/**
+ * "Student sign in" with a back button once past step 1, "Step 2 of 3" (and the step's
+ * name for screen readers) and three segments; the current one fills (transform only).
+ */
+function Progress({ step, onBack, backLabel }: { step: number; onBack?: () => void; backLabel: string }) {
   return (
-    <div className="mb-4">
-      <p className="tnum text-label font-medium text-ink-2">
-        Step {step} of 3<span className="sr-only">, {STEP_NAMES[step - 1]}</span>
-      </p>
-      <div className="mt-2 grid grid-cols-3 gap-1.5" aria-hidden="true">
+    <div className="mb-5">
+      <div className="flex min-h-11 items-center gap-1">
+        {onBack ? <IconButton icon="chevron-left" aria-label={backLabel} className="-ml-3" onClick={onBack} /> : null}
+        <p className="text-small font-semibold">Student sign in</p>
+        <p className="tnum ml-auto text-label font-medium text-ink-2">
+          Step {step} of 3<span className="sr-only">, {STEP_NAMES[step - 1]}</span>
+        </p>
+      </div>
+      <div className="mt-1.5 grid grid-cols-3 gap-1.5" aria-hidden="true">
         {[1, 2, 3].map((i) => (
           <span key={i} className="h-1 overflow-hidden rounded-[2px] bg-border">
             <span
@@ -214,41 +200,6 @@ function Progress({ step }: { step: number }) {
         ))}
       </div>
     </div>
-  );
-}
-
-/**
- * Desktop only: the deep-ink brand panel. One calm moment: the ten-day ring fills
- * once (opacity, staggered) next to what signing in gives you.
- */
-function BrandPanel() {
-  const n = useCountUp(7, 900);
-  return (
-    <aside data-theme="dark" aria-label="About PeerFeedback" className="sticky top-0 hidden h-dvh flex-col bg-band px-12 py-10 text-foreground lg:flex xl:px-16">
-      <TLink to="/" aria-label="PeerFeedback home" className="inline-flex min-h-11 w-fit items-center no-underline">
-        <Wordmark />
-      </TLink>
-      <div className="my-auto max-w-[440px]">
-        <DaysRing score={7} todayIndex={7} size={200} stroke={13}>
-          <span className="tnum block font-display text-[56px] leading-[56px] tracking-[-0.03em]">{n}</span>
-          <span className="block text-small text-ink-2">of 10 days</span>
-        </DaysRing>
-        <p className="mt-10 font-display text-display-s">One PIN for your whole course</p>
-        <ul className="mt-5 flex flex-col gap-3 text-ink-2">
-          {[
-            "Rate classmates with the code shown in class",
-            "Watch your counted days add up to full credit",
-            "Book your speaking slot and read your feedback",
-          ].map((t) => (
-            <li key={t} className="flex items-start gap-3">
-              <Icon name="check" size={20} className="mt-0.5 text-success" />
-              {t}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <p className="text-small text-muted-foreground">COMM 1100 public speaking</p>
-    </aside>
   );
 }
 
@@ -280,14 +231,10 @@ function SectionStep({
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className="text-h1 outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h1 outline-none">
         Choose your section
-      </h1>
-      <p className="mt-2 text-ink-2">
-        Rate classmates’ speeches, book your presentation slot and read the feedback your instructor releases to you.
-      </p>
-
-      <form onSubmit={submit} className="mt-6" noValidate>
+      </h2>
+      <form onSubmit={submit} className="mt-4" noValidate>
         <div aria-busy={sections.isPending || undefined}>
           {sections.isPending ? (
             <>
@@ -397,6 +344,8 @@ function NameStep({
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<RosterName[] | null>(null);
   const [correction, setCorrection] = useState(false);
+  const asked = useRef(false);
+  if (correction) asked.current = true;
   const [sent, setSent] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
 
@@ -435,9 +384,9 @@ function NameStep({
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className="text-h1 outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h1 outline-none">
         Find your name
-      </h1>
+      </h2>
       <DoneList items={[{ k: "Section", v: section.name, change: onChangeSection, changeLabel: "Change section" }]} />
 
       <div className="mt-6">
@@ -481,6 +430,7 @@ function NameStep({
             <button
               type="button"
               onClick={() => setCorrection(true)}
+              onPointerEnter={() => void import("./NameFixDialog")}
               className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-[3px]"
             >
               Tell your instructor
@@ -532,105 +482,22 @@ function NameStep({
         )}
       </div>
 
-      <NameCorrectionDialog
-        open={correction}
-        onOpenChange={setCorrection}
-        section={section}
-        typed={query.trim()}
-        onSent={() => {
-          setCorrection(false);
-          setSent(true);
-        }}
-      />
+      {/* Mounted from the first open on, so it can animate closed. */}
+      {asked ? (
+        <Suspense fallback={null}>
+          <NameFixDialog
+            open={correction}
+            onOpenChange={setCorrection}
+            section={section}
+            typed={query.trim()}
+            onSent={() => {
+              setCorrection(false);
+              setSent(true);
+            }}
+          />
+        </Suspense>
+      ) : null}
     </>
-  );
-}
-
-function NameCorrectionDialog({
-  open,
-  onOpenChange,
-  section,
-  typed,
-  onSent,
-}: {
-  open: boolean;
-  onOpenChange: (o: boolean) => void;
-  section: Section;
-  typed: string;
-  onSent: () => void;
-}) {
-  const parts = typed.split(/\s+/).filter(Boolean);
-  const [first, setFirst] = useState("");
-  const [lastName, setLast] = useState("");
-  const [reason, setReason] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
-  const [prevOpen, setPrevOpen] = useState(open);
-  if (prevOpen !== open) {
-    setPrevOpen(open);
-    if (open) {
-      setFirst(parts[0] ?? "");
-      setLast(parts.slice(1).join(" "));
-      setReason("");
-      setError(null);
-    }
-  }
-
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!first.trim() || !lastName.trim()) {
-      setError("Enter your first and last name.");
-      return;
-    }
-    setPending(true);
-    setError(null);
-    try {
-      await studentAuth.submitNameCorrection({
-        section_id: section.id,
-        typed_name: typed || `${first.trim()} ${lastName.trim()}`,
-        requested_first: first.trim(),
-        requested_last: lastName.trim(),
-        ...(reason.trim() ? { reason: reason.trim() } : {}),
-      });
-      onSent();
-    } catch (err) {
-      setError(
-        isApiError(err, "rate_limited")
-          ? "You sent several requests already. Wait an hour, or ask your instructor in class."
-          : "Couldn’t send the request. Check your connection and try again.",
-      );
-    } finally {
-      setPending(false);
-    }
-  };
-
-  return (
-    <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
-      <DialogContent>
-        <DialogTitle>Ask for a name fix</DialogTitle>
-        <DialogDescription>Your instructor adds you to {section.name} or corrects your name. Then you sign in here.</DialogDescription>
-        <form onSubmit={submit} noValidate className="mt-5 flex flex-col gap-4">
-          <Field label="First name">
-            <Input value={first} onChange={(e) => setFirst(e.target.value)} autoComplete="given-name" maxLength={60} />
-          </Field>
-          <Field label="Last name">
-            <Input value={lastName} onChange={(e) => setLast(e.target.value)} autoComplete="family-name" maxLength={60} />
-          </Field>
-          <Field label="What is wrong (optional)">
-            <Textarea value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} className="min-h-20" />
-          </Field>
-          {error ? <FieldError>{error}</FieldError> : null}
-          <DialogFooter className="mt-2">
-            <Button onClick={() => onOpenChange(false)} disabled={pending}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" loading={pending} loadingLabel="Sending…">
-              Send request
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 
@@ -662,6 +529,7 @@ function PinStep({
   onChangeName,
   onSignedIn,
   success = false,
+  focusOnArrival = true,
 }: {
   section: Section;
   student: RosterName;
@@ -669,6 +537,8 @@ function PinStep({
   onChangeName: () => void;
   onSignedIn: (r: StudentAuthResult) => void;
   success?: boolean;
+  /** False when the page opens at this step (a remembered student): no focus grab on load. */
+  focusOnArrival?: boolean;
 }) {
   // The roster is the truth for claimed or not (a PIN reset makes an account unclaimed again).
   const roster = useRosterNames(section.id);
@@ -693,8 +563,14 @@ function PinStep({
   const codeRef = useRef<HTMLInputElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
 
-  // Focus: the PIN field (or claim code) on arrival and on each mode change, so the keyboard opens on phones.
+  // Focus: the PIN field (or claim code) on arrival and on each mode change, so the keyboard
+  // opens on phones. Not on page load: the home page then reads from its headline.
+  const arrived = useRef(focusOnArrival);
   useEffect(() => {
+    if (!arrived.current) {
+      arrived.current = true;
+      return;
+    }
     if (mode === "claim-code") codeRef.current?.focus();
     else pinRef.current?.focus();
   }, [mode]);
@@ -818,9 +694,9 @@ function PinStep({
 
   return (
     <>
-      <h1 ref={headingRef} tabIndex={-1} className="text-h1 outline-none">
+      <h2 ref={headingRef} tabIndex={-1} className="font-display text-h1 outline-none">
         {title}
-      </h1>
+      </h2>
       <DoneList
         items={[
           { k: "Section", v: section.name, change: onChangeSection, changeLabel: "Change section" },
@@ -918,10 +794,10 @@ function PinReset({ studentId, emphasise }: { studentId: string; emphasise: bool
     }
   };
   return (
-    <section aria-labelledby="forgot-h" className="mt-9 border-t border-border pb-8 pt-4">
-      <h2 id="forgot-h" className="text-h3">
+    <section aria-labelledby="forgot-h" className="mt-8 border-t border-border pt-4">
+      <h3 id="forgot-h" className="text-h3">
         Forgot your PIN?
-      </h2>
+      </h3>
       <p className="mb-3 mt-1 text-small text-ink-2">
         Send a reset request to your instructor. Once they reset it, you choose a new PIN here.
       </p>

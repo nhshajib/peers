@@ -73,7 +73,7 @@ export default function StudentLayout() {
   if (!session) {
     return (
       <Navigate
-        to="/signin"
+        to="/"
         replace
         state={{ from: pathname + location.search, reason: hadSession.current ? "session_expired" : undefined }}
       />

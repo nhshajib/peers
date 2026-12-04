@@ -230,7 +230,7 @@ One curve, three durations, transform and opacity only.
 Rules:
 
 - Motion answers something: a person's action (hold, confirm, step), a live change by
-  someone else, or one orchestrated moment per page (the landing hero demo, the
+  someone else, or one orchestrated moment per page (the home hero moment, the
   dashboard ring). No decorative loops; the only loop is the live-connection dot.
 - Never `transition: all`; never animate width, height, top or left.
 - Booking (the reference set):
@@ -244,11 +244,12 @@ Rules:
     fading, 280 ms) as the ticket rises in (16 px and opacity, 280 ms).
   - The checkout sheet rises from below (280 ms); the drain bar moves linearly, 1 s per tick.
 - Pages: stagger-in on load (12 px rise and fade, 50 ms apart); route changes use View
-  Transitions (fade out 120 ms, rise in 200 ms). Landing: the hero demo plays once
-  (about 9 s) with Pause / Replay and pauses off screen; the timeline rule draws on
-  scroll; a small scroll depth on the hero layers only on wide screens with a fine pointer.
+  Transitions (fade out 120 ms, rise in 200 ms). Home (`/`, one screen): the hero
+  moment plays once in about 3.4 s (under 5 s, so no pause control): the rating card
+  fills one criterion per 240 ms, then the slot ticket feeds out from under the ink band
+  in three 280 ms steps. Sign-in steps slide in from the side they come from (280 ms).
 - `prefers-reduced-motion: reduce`: movement becomes a crossfade (seat flips, the tear)
-  or nothing; the landing demo shows its finished frame and never plays by itself; the
+  or nothing; the home hero moment shows its finished frame and never plays by itself; the
   ring and counts show their final values. The countdown digits and labels still update.
 - Rating success is shown in under 100 ms (optimistic), per blueprint 7.2.
 

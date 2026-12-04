@@ -4,7 +4,6 @@
  */
 const loaders = {
   landing: () => import("@/pages/Landing"),
-  signin: () => import("@/pages/SignIn"),
   studentLayout: () => import("@/pages/student/StudentLayout"),
   studentHome: () => import("@/pages/student/DashboardHome"),
   submitFeedback: () => import("@/pages/SubmitFeedback"),
@@ -52,7 +51,7 @@ export function routeKeyForPath(path: string): RouteKey | null {
   const p = path.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
   const table: Array<[RegExp, RouteKey]> = [
     [/^\/$/, "landing"],
-    [/^\/signin$/, "signin"],
+    [/^\/signin$/, "landing"],
     [/^\/dashboard$/, "studentHome"],
     [/^\/dashboard\/submit-feedback$/, "submitFeedback"],
     [/^\/dashboard\/feedback$/, "myFeedback"],
