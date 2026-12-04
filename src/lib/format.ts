@@ -1,4 +1,4 @@
-import { COURSE_TZ, courseDateOnly, formatCourseDate } from "./dateOnly";
+import { COURSE_TZ, courseDateOnly, formatCourseDate, parseDateOnly } from "./dateOnly";
 import { serverNow } from "./serverClock";
 
 /**
@@ -69,4 +69,12 @@ export const firstName = (displayName: string) => displayName.trim().split(/\s+/
 export function listJoin(items: string[]): string {
   if (items.length <= 1) return items.join("");
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+}
+
+/** "Thursday, 10 December 2026" for a course date-only string (booking tickets). */
+export function formatFullDate(dateOnly: string): string {
+  const d = parseDateOnly(dateOnly);
+  const weekday = d.toLocaleDateString("en-US", { weekday: "long" });
+  const month = d.toLocaleDateString("en-US", { month: "long" });
+  return `${weekday}, ${d.getDate()} ${month} ${d.getFullYear()}`;
 }
