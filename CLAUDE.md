@@ -11,14 +11,24 @@ Overlap groups:
 
 | Area | Skills / agents to use together |
 |---|---|
-| Visual design direction | `frontend-design`, `premium-web-design`, `unslop` (plugin), `scroll-experience` (when motion or scroll fits), `ui-ux-designer` agent |
+| Visual design direction | `frontend-design`, `premium-web-design`, `unslop` (plugin), `scroll-experience` (when motion or scroll fits), `ui-ux-designer` agent, DESIGN.md method (below) |
 | UX and user flows | `ux-researcher-designer`, `ui-ux-designer` agent |
 | Frontend build | `senior-frontend`, `frontend-developer` agent, `fullstack-developer` agent |
 | Backend design and build | `senior-backend`, `backend-architect` agent, `backend-developer` agent |
 | Security | `vulnerability-scanner`, `security-engineer` agent |
 
 Audit with: `web-design-guidelines`, `code-reviewer` agent, `test-engineer` agent,
-and a check in a real browser (desktop and phone width).
+the DESIGN.md method, and a check in a real browser (desktop and phone width).
+
+DESIGN.md method (from https://github.com/VoltAgent/awesome-claude-design, a catalogue
+of reference DESIGN.md files on getdesign.md; it is a reference, not an installable
+skill or agent): describe the visual language in 9 sections (theme and atmosphere,
+color roles, typography, components with states, layout, depth and elevation, do's and
+don'ts, responsive behavior, agent prompt guide), keeping token, rule and rationale
+together. Our file is `DESIGN.md` at the repo root; every UI change follows it and
+every audit checks screens against it. Closest references for this product: Notion
+(warm paper canvas, one structural accent) and Cal.com (scheduling). Borrow their
+method and structure only, never another brand's colours, fonts or logos.
 
 Where to apply it: at decision points and key pieces (design direction, the
 homepage and other main pages, shared components, API and database design, auth,
