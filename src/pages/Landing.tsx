@@ -103,7 +103,7 @@ function Hero({ signedIn }: { signedIn: boolean }) {
           <h1
             id="hero-h"
             style={{ ["--i" as string]: 0 }}
-            className="max-w-[14ch] text-[clamp(40px,5.2vw,72px)] leading-[1.03] tracking-[-0.026em]"
+            className="pf-lcp max-w-[14ch] text-[clamp(40px,5.2vw,72px)] leading-[1.03] tracking-[-0.026em]"
           >
             Speeches rated by the room. Slots booked like seats.
           </h1>

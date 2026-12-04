@@ -246,6 +246,9 @@
 
 /* Stagger: children of .pf-stagger rise in one after another (set --i on each child). */
 .pf-stagger > * { animation: pf-rise-in var(--dur-3) var(--ease-out) both; animation-delay: calc(var(--i, 0) * 50ms); }
+/* The page's LCP text moves in but never starts invisible, so it paints (and counts) at once. */
+@keyframes pf-slide-in { from { transform: translate3d(0, 12px, 0); } }
+.pf-stagger > .pf-lcp { animation-name: pf-slide-in; }
 .pf-step-in { animation: pf-step-in var(--dur-3) var(--ease-out) both; }
 .pf-step-in-back { animation: pf-step-in-back var(--dur-3) var(--ease-out) both; }
 .pf-pop { animation: pf-pop var(--dur-2) var(--ease-out) both; }

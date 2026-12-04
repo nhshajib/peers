@@ -60,11 +60,8 @@ export default function NotFound() {
             <div className="pf-ticket relative rounded-[10px] border border-border bg-card shadow-overlay">
               <div className="px-6 pb-5 pt-5">
                 <p className="text-small font-medium text-ink-2">Persuasive speech</p>
-                <p className="mt-3 flex items-baseline gap-3">
-                  <span className="text-small text-ink-2">Slot</span>
-                  <span className="font-display text-[72px] leading-[72px] tracking-[-0.03em]">?</span>
-                </p>
-                <p className="mt-2 text-small text-ink-2">Not on today’s running order</p>
+                <p className="mt-2 font-display text-[44px] leading-[48px] tracking-[-0.02em]">Slot ?</p>
+                <p className="mt-1 text-small text-ink-2">Not on today’s running order</p>
               </div>
               <div className="pf-ticket-perf" />
               <div className="flex items-center justify-between px-6 py-4">

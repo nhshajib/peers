@@ -109,10 +109,10 @@ export function Seat({
 /** The legend: a small stub per state with the same word the seats use. */
 export function SeatLegend({ states = ["open", "held", "taken", "mine", "hold"], className }: { states?: SeatState[]; className?: string }) {
   return (
-    <ul role="list" aria-label="Seat legend" className={cn("flex flex-wrap gap-x-4 gap-y-2 text-small text-ink-2", className)}>
+    <ul role="list" aria-label="Seat legend" className={cn("flex flex-wrap gap-x-3 gap-y-2 text-caption text-ink-2 sm:gap-x-4 sm:text-small", className)}>
       {states.map((s) => (
-        <li key={s} className="inline-flex items-center gap-2 whitespace-nowrap">
-          <span aria-hidden="true" className={cn("relative block h-4 w-6 flex-none overflow-hidden rounded-[3px]", face[s])}>
+        <li key={s} className="inline-flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
+          <span aria-hidden="true" className={cn("relative block h-3.5 w-5 flex-none overflow-hidden rounded-[3px] sm:h-4 sm:w-6", face[s])}>
             {s === "taken" ? <span className="pf-hatch absolute inset-0" /> : s === "held" ? <span className="pf-dots absolute inset-0" /> : null}
           </span>
           {seatWord[s]}
