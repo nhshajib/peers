@@ -1,0 +1,171 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { instructorApi } from "@/lib/api/instructor";
+import { ik, useInstructorAuth, useSectionData } from "@/lib/queries/instructor";
+
+/** Rows of presenters_list (one student in one (speech type, date) lineup). */
+export type PresenterRow = {
+  id: string;
+  student_id: string;
+  display_name: string;
+  speech_type_id: string;
+  speech_type: string;
+  scheduled_date: string;
+  presentation_order: number;
+  published_at: string | null;
+};
+
+/** Rows of codes_list. `active` is already false once `expires_at` has passed. */
+export type CodeRow = {
+  id: string;
+  code: string;
+  speech_type_id: string;
+  speech_type: string;
+  valid_on: string;
+  expires_at: string;
+  active: boolean;
+};
+
+export type RosterStudent = {
+  id: string;
+  first_name: string;
+  last_name: string;
+  display_name: string;
+  is_active: boolean;
+};
+
+export type SaveLineup = {
+  speech_type_id: string;
+  scheduled_date: string;
+  /** Student ids in running order. */
+  order: string[];
+  /** presenter_schedule ids already saved for this (type, date). */
+  existingIds: string[];
+};
+
+/** The whole schedule area: the section's lineups, codes and roster, plus every write. */
+export function useScheduleData(sid: string | undefined) {
+  return {
+    presenters: useSectionData<{ rows: PresenterRow[] }>("presenters", sid),
+    codes: useSectionData<{ codes: CodeRow[] }>("codes", sid),
+    students: useSectionData<{ students: RosterStudent[] }>("students", sid),
+  };
+}
+
+export function useScheduleActions(sid: string | undefined) {
+  const qc = useQueryClient();
+  const uid = useInstructorAuth().session?.user.id ?? "none";
+  const section = sid ?? "";
+  const refresh = (...what: Array<"presenters" | "codes" | "init">) =>
+    Promise.all(
+      what.map((w) =>
+        w === "init" ? qc.invalidateQueries({ queryKey: ik.init(uid) }) : qc.invalidateQueries({ queryKey: ik.section(uid, section, w) }),
+      ),
+    );
+
+  /**
+   * presenters_save replaces every lineup it names, so a shorter list drops the
+   * removed students. An emptied lineup has nothing to name: delete its rows instead.
+   */
+  const saveLineup = useMutation({
+    mutationFn: async (l: SaveLineup) => {
+      if (l.order.length === 0) {
+        if (l.existingIds.length) await instructorApi("presenters_delete", { section_id: section, ids: l.existingIds });
+        return { saved: 0 };
+      }
+      return instructorApi<{ saved: number }>("presenters_save", {
+        section_id: section,
+        rows: l.order.map((student_id, i) => ({
+          student_id,
+          speech_type_id: l.speech_type_id,
+          scheduled_date: l.scheduled_date,
+          presentation_order: i + 1,
+        })),
+      });
+    },
+    onSettled: () => refresh("presenters"),
+  });
+
+  const deleteRows = useMutation({
+    mutationFn: (ids: string[]) => instructorApi<{ deleted: number }>("presenters_delete", { section_id: section, ids }),
+    onSettled: () => refresh("presenters"),
+  });
+
+  const publish = useMutation({
+    mutationFn: (speech_type_id?: string) =>
+      instructorApi<{ published: number; codes: { created: number } }>(
+        "schedule_publish",
+        speech_type_id ? { section_id: section, speech_type_id } : { section_id: section },
+      ),
+    onSettled: () => refresh("presenters", "codes", "init"),
+  });
+
+  const codesFromSchedule = useMutation({
+    mutationFn: () => instructorApi<{ created: number }>("generate_submit_codes_from_schedule", { section_id: section }),
+    onSettled: () => refresh("codes"),
+  });
+
+  const generateCode = useMutation({
+    mutationFn: (v: { speech_type_id: string; valid_on: string }) =>
+      instructorApi<{ ok: true }>("codes_generate", { section_id: section, ...v }),
+    onSettled: () => refresh("codes"),
+  });
+
+  const regenerateCode = useMutation({
+    mutationFn: (code_id: string) => instructorApi<{ ok: true; code: string }>("codes_regenerate", { code_id }),
+    onSettled: () => refresh("codes"),
+  });
+
+  const deactivateCode = useMutation({
+    mutationFn: (code_id: string) => instructorApi<{ ok: true }>("codes_deactivate", { code_id }),
+    onSettled: () => refresh("codes"),
+  });
+
+  return { saveLineup, deleteRows, publish, codesFromSchedule, generateCode, regenerateCode, deactivateCode };
+}
+
+/* ---------- pure helpers (unit tested) ---------- */
+
+export type Lineup = {
+  key: string;
+  speech_type_id: string;
+  speech_type: string;
+  date: string;
+  rows: PresenterRow[];
+  published: boolean;
+};
+
+export const lineupKey = (date: string, typeId: string) => `${date}|${typeId}`;
+
+/** Group presenters_list rows into one lineup per (date, speech type), rows in running order. */
+export function groupLineups(rows: ReadonlyArray<PresenterRow>): Lineup[] {
+  const map = new Map<string, Lineup>();
+  for (const r of rows) {
+    const key = lineupKey(r.scheduled_date, r.speech_type_id);
+    let l = map.get(key);
+    if (!l) {
+      l = { key, speech_type_id: r.speech_type_id, speech_type: r.speech_type, date: r.scheduled_date, rows: [], published: true };
+      map.set(key, l);
+    }
+    l.rows.push(r);
+    if (!r.published_at) l.published = false;
+  }
+  for (const l of map.values()) l.rows.sort((a, b) => a.presentation_order - b.presentation_order);
+  return [...map.values()].sort((a, b) => a.date.localeCompare(b.date) || a.speech_type.localeCompare(b.speech_type));
+}
+
+/** Move one item from `from` to `to` (both indexes in the original list). */
+export function moveItem<T>(list: ReadonlyArray<T>, from: number, to: number): T[] {
+  const next = list.slice();
+  if (from < 0 || from >= next.length || to < 0 || to >= next.length || from === to) return next;
+  const [item] = next.splice(from, 1);
+  next.splice(to, 0, item);
+  return next;
+}
+
+/** Same students in the same order. */
+export const sameOrder = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) => a.length === b.length && a.every((x, i) => x === b[i]);
+
+/** Draft lineups a publish of this speech type would reach (schedule_publish has no date filter). */
+export function draftsFor(lineups: ReadonlyArray<Lineup>, typeId: string): Lineup[] {
+  return lineups.filter((l) => l.speech_type_id === typeId && !l.published);
+}
