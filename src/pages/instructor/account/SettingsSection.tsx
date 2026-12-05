@@ -14,7 +14,10 @@ export function SettingsSection({
   intro,
   children,
   className,
+  stacked = false,
 }: {
+  /** Heading above the content at every width: for tables that need the full page width. */
+  stacked?: boolean;
   id: string;
   title: ReactNode;
   intro?: ReactNode;
@@ -24,13 +27,13 @@ export function SettingsSection({
   return (
     <section
       aria-labelledby={`${id}-h`}
-      className={cn("grid gap-4 border-t border-border py-8 lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10", className)}
+      className={cn("grid gap-4 border-t border-border py-8", !stacked && "lg:grid-cols-[248px_minmax(0,1fr)] lg:gap-10", className)}
     >
       <div className="min-w-0">
         <h2 id={`${id}-h`} className="font-display text-h2">
           {title}
         </h2>
-        {intro ? <div className="mt-1.5 text-small text-ink-2">{intro}</div> : null}
+        {intro ? <div className={cn("mt-1.5 text-small text-ink-2", stacked && "max-w-[65ch]")}>{intro}</div> : null}
       </div>
       <div className="min-w-0">{children}</div>
     </section>

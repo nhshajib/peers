@@ -64,13 +64,14 @@ export default function AdminVaultPage() {
         className="pb-6"
       />
       <SettingsSection
+        stacked
         id="instructors"
         title="Instructors"
         intro="Only invited addresses can create an instructor account. Removing access signs the instructor out and blocks sign-in; their sections stay."
       >
         <Instructors me={init.data.profile.email ?? auth.session?.user.email ?? null} />
       </SettingsSection>
-      <SettingsSection id="vault" title="Vault" intro="Encrypted secrets for running the site. Showing one asks for your password again and is recorded.">
+      <SettingsSection stacked id="vault" title="Vault" intro="Encrypted secrets for running the site. Showing one asks for your password again and is recorded.">
         <Vault />
       </SettingsSection>
     </div>

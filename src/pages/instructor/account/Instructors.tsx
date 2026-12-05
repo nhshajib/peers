@@ -109,7 +109,7 @@ export function Instructors({ me }: { me: string | null }) {
         ) : (
           <TableFrame>
             <TableScroll>
-              <Table caption="Instructors" className="min-w-[640px]">
+              <Table caption="Instructors" className="min-w-[720px]">
                 <THead>
                   <Tr>
                     <Th>Email</Th>
@@ -216,17 +216,17 @@ function Row({ row, self, onAsk }: { row: InstructorRow; self: boolean; onAsk: (
   const st = instructorState(row);
   return (
     <Tr inactive={st === "removed"}>
-      <Td className="max-w-[320px]">
+      <Td className="w-[40%]">
         <span className="block font-medium [overflow-wrap:anywhere]">{row.email}</span>
         {row.is_super_admin || self ? (
           <span className="block text-label text-ink-2">{[row.is_super_admin ? "Site administrator" : null, self ? "You" : null].filter(Boolean).join(", ")}</span>
         ) : null}
       </Td>
-      <Td>
+      <Td className="whitespace-nowrap">
         {st === "active" ? (
           <StatusLabel tone="success">Active{row.accepted_at ? ` since ${formatShortDate(row.accepted_at)}` : ""}</StatusLabel>
         ) : st === "invited" ? (
-          <StatusLabel tone="quiet">Invited {formatShortDate(row.invited_at)}, not signed in yet</StatusLabel>
+          <StatusLabel tone="quiet">Invited {formatShortDate(row.invited_at)}, not joined yet</StatusLabel>
         ) : (
           <StatusLabel tone="muted">Access removed {formatShortDate(row.revoked_at!)}</StatusLabel>
         )}

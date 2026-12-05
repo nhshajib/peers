@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useInstructorInit } from "@/lib/queries/instructor";
 import { DOC_TYPES, useLegalCurrent, useLegalHistory, usePublishLegal, type DocType, type LegalDoc } from "@/lib/queries/instructor/account";
-import { formatLongDate } from "@/lib/format";
+import { COURSE_TZ } from "@/lib/dateOnly";
 import { TLink } from "@/components/nav/TLink";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
@@ -28,6 +28,10 @@ export const proseClass =
   "max-w-[66ch] text-body text-foreground [&_a]:font-medium [&_a]:underline [&_a]:decoration-1 [&_a]:underline-offset-[3px] " +
   "[&_code]:mono [&_code]:text-small [&_h2]:mt-8 [&_h2]:font-display [&_h2]:text-h2 [&_h3]:mt-6 [&_h3]:text-h3 [&_h4]:mt-5 [&_h4]:text-small [&_h4]:font-semibold " +
   "[&_li]:mt-1.5 [&_ol]:mt-3 [&_ol]:list-decimal [&_ol]:pl-6 [&_p]:mt-3 [&_strong]:font-semibold [&_ul]:mt-3 [&_ul]:list-disc [&_ul]:pl-6 [&>:first-child]:mt-0";
+
+/** Long date with the year ("Sunday, November 15, 2026"): legal versions outlive a semester. */
+const longDate = (v: string) =>
+  new Intl.DateTimeFormat("en-US", { timeZone: COURSE_TZ, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date(v));
 
 const isDoc = (v: string | null): v is DocType => !!v && (DOC_TYPES as readonly string[]).includes(v);
 
@@ -91,7 +95,7 @@ export default function InstructorLegalPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <p className="tnum text-small text-ink-2">
                 {published
-                  ? `Version ${d.version}${d.published_at ? `, published ${formatLongDate(d.published_at)}` : ""}.`
+                  ? `Version ${d.version}${d.published_at ? `, published ${longDate(d.published_at)}` : ""}.`
                   : "No version published in the app yet."}
               </p>
               {admin ? (
@@ -129,7 +133,7 @@ export default function InstructorLegalPage() {
         )}
       </div>
 
-      {admin ? <History doc={doc} /> : null}
+      {admin && d ? <History doc={doc} /> : null}
     </div>
   );
 }
@@ -249,7 +253,7 @@ function History({ doc }: { doc: DocType }) {
                   <Icon name="chevron-right" size={18} className="flex-none text-ink-2 transition-transform duration-1 group-open:rotate-90" />
                   <span className="tnum min-w-0 flex-1">
                     <span className="font-semibold">Version {v.version}</span>
-                    <span className="text-ink-2">, {formatLongDate(v.published_at)}</span>
+                    <span className="text-ink-2">, {longDate(v.published_at)}</span>
                   </span>
                   {v.is_current ? <StatusLabel tone="success">Current</StatusLabel> : null}
                 </summary>
