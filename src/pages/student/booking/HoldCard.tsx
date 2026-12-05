@@ -121,7 +121,7 @@ export function HoldCard({
           </Button>
         )}
       </div>
-      <div className="mt-3 h-1 overflow-hidden rounded-[2px] bg-border" aria-hidden="true">
+      <div className="mt-3 h-1 overflow-hidden bg-border" aria-hidden="true">
         <span
           data-testid="drain"
           className={cn("block h-full origin-left transition-[transform,background-color] ease-linear", s.bar)}

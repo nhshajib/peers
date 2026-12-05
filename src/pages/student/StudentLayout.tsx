@@ -122,7 +122,7 @@ export default function StudentLayout() {
                         "flex h-9 items-center gap-3 rounded px-2.5 text-small font-medium no-underline",
                         "transition-[background-color,color] duration-1 ease-out",
                         i === sideCurrent
-                          ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                          ? "bg-card font-semibold text-foreground ring-1 ring-inset ring-border"
                           : "text-ink-2 hover:bg-accent hover:text-foreground",
                       )}
                     >
@@ -146,7 +146,7 @@ export default function StudentLayout() {
                           "flex h-9 items-center gap-3 rounded px-2.5 text-small no-underline",
                           "transition-[background-color,color] duration-1 ease-out",
                           here
-                            ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                            ? "bg-card font-semibold text-foreground ring-1 ring-inset ring-border"
                             : "font-medium text-ink-2 hover:bg-accent hover:text-foreground",
                         )}
                       >

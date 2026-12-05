@@ -395,7 +395,7 @@ function Meter({ value, size = "md" }: { value: number; size?: "sm" | "md" }) {
       {[0, 1, 2, 3, 4].map((k) => {
         const fill = Math.max(0, Math.min(1, value - k));
         return (
-          <span key={k} className={cn("relative overflow-hidden rounded-[2px] bg-border", size === "md" ? "h-2" : "h-1.5")}>
+          <span key={k} className={cn("relative overflow-hidden bg-border", size === "md" ? "h-2" : "h-1.5")}>
             <span className="absolute inset-0 origin-left bg-foreground" style={{ transform: `scaleX(${fill})` }} />
           </span>
         );

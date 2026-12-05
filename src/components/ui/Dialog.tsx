@@ -52,7 +52,7 @@ export const DialogContent = forwardRef<HTMLDivElement, ContentProps>(function D
           if (!e.defaultPrevented) focusTitle(inner.current, e);
         }}
         className={cn(
-          "pf-sheet pf-dialog fixed z-50 bg-popover text-popover-foreground shadow-overlay outline-none",
+          "pf-sheet pf-dialog fixed z-50 bg-popover text-popover-foreground shadow-overlay outline-none dark:ring-1 dark:ring-inset dark:ring-border",
           "inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto overscroll-contain rounded-t-xl px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-6",
           // Centered with inset + auto margins, not translate, so the scale animation owns `transform`.
           "sm:inset-0 sm:m-auto sm:h-fit sm:max-h-[85dvh] sm:w-[calc(100%-48px)] sm:max-w-[480px] sm:rounded-xl sm:p-6",
@@ -95,7 +95,7 @@ export const SheetContent = forwardRef<HTMLDivElement, ContentProps>(function Sh
         }}
         className={cn(
           "pf-sheet fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[90dvh] w-full max-w-xl overflow-y-auto overscroll-contain",
-          "rounded-t-xl bg-popover px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-5 text-popover-foreground shadow-overlay outline-none",
+          "rounded-t-xl bg-popover px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-5 text-popover-foreground shadow-overlay outline-none dark:ring-1 dark:ring-inset dark:ring-border",
           className,
         )}
         {...rest}

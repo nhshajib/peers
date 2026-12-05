@@ -56,8 +56,8 @@ export default function NotFound() {
 
           <div aria-hidden="true" className="pf-ticket-in relative mx-auto w-full max-w-[340px] lg:col-span-5 lg:mr-0">
             {/* A blank ticket behind, turned a little; the front one stays square for crisp type. */}
-            <div className="absolute inset-0 translate-x-3 translate-y-2 rotate-[5deg] rounded-[10px] border border-border bg-paper-2" />
-            <div className="pf-ticket relative rounded-[10px] border border-border bg-card shadow-overlay">
+            <div className="absolute inset-0 translate-x-3 translate-y-2 rotate-[5deg] rounded-lg border border-border bg-paper-2" />
+            <div className="pf-ticket relative rounded-lg border border-border bg-card shadow-overlay">
               <div className="px-6 pb-5 pt-5">
                 <p className="text-small font-medium text-ink-2">Persuasive speech</p>
                 <p className="mt-2 font-display text-[44px] leading-[48px] tracking-[-0.02em]">Slot ?</p>

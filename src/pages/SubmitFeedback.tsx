@@ -614,7 +614,7 @@ function SubmitBar({ ratings, showMissing }: { ratings: Partial<Ratings>; showMi
       <div className="min-w-0">
         <div className="grid w-[120px] grid-cols-5 gap-[3px]" aria-hidden="true">
           {CRITERIA.map((c, i) => (
-            <span key={c.key} className="h-1 overflow-hidden rounded-[2px] bg-border">
+            <span key={c.key} className="h-1 overflow-hidden bg-border">
               <span
                 className="block h-full origin-left bg-foreground transition-transform duration-2 ease-out"
                 style={{ transform: `scaleX(${i < n ? 1 : 0})` }}

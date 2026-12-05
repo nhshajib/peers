@@ -24,11 +24,11 @@ export const seatWord: Record<SeatState, string> = {
 const seatIcon: Partial<Record<SeatState, IconName>> = { held: "clock", hold: "clock", mine: "check" };
 
 const face: Record<SeatState, string> = {
-  open: "bg-card text-foreground shadow-[inset_0_0_0_1px_hsl(var(--input))]",
-  held: "bg-paper-2 text-ink-2 shadow-[inset_0_0_0_1px_hsl(var(--border))]",
+  open: "bg-card text-foreground ring-1 ring-inset ring-input",
+  held: "bg-paper-2 text-ink-2 ring-1 ring-inset ring-border",
   taken: "bg-paper-2 text-muted-foreground",
   mine: "bg-foreground text-background",
-  hold: "bg-primary-soft text-foreground shadow-[inset_0_0_0_2px_hsl(var(--primary))]",
+  hold: "bg-primary-soft text-foreground ring-2 ring-inset ring-primary",
 };
 
 export type SeatSize = "lg" | "sm";
@@ -37,11 +37,11 @@ export function seatClasses(state: SeatState, { size = "lg", interactive = false
   return cn(
     "pf-seat relative flex w-full min-w-0 select-none flex-col justify-start overflow-hidden text-left",
     "transition-[background-color,color,box-shadow] duration-2 ease-out",
-    size === "lg" ? "h-[88px] rounded-[8px] lg:h-[96px]" : "h-[60px] rounded-[6px] [--notch:4.5px] [--notch-y:58%]",
+    size === "lg" ? "h-[88px] rounded-lg lg:h-[96px]" : "h-[60px] rounded [--notch:4.5px] [--notch-y:58%]",
     face[state],
     interactive &&
       state === "open" &&
-      "cursor-pointer hover:bg-accent hover:shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))] disabled:cursor-not-allowed disabled:hover:bg-card",
+      "cursor-pointer hover:bg-accent hover:ring-foreground disabled:cursor-not-allowed disabled:hover:bg-card",
   );
 }
 
@@ -112,7 +112,7 @@ export function SeatLegend({ states = ["open", "held", "taken", "mine", "hold"],
     <ul role="list" aria-label="Seat legend" className={cn("flex flex-wrap gap-x-3 gap-y-2 text-caption text-ink-2 sm:gap-x-4 sm:text-small", className)}>
       {states.map((s) => (
         <li key={s} className="inline-flex items-center gap-1.5 whitespace-nowrap sm:gap-2">
-          <span aria-hidden="true" className={cn("relative block h-3.5 w-5 flex-none overflow-hidden rounded-[3px] sm:h-4 sm:w-6", face[s])}>
+          <span aria-hidden="true" className={cn("relative block h-3.5 w-5 flex-none overflow-hidden rounded-sm sm:h-4 sm:w-6", face[s])}>
             {s === "taken" ? <span className="pf-hatch absolute inset-0" /> : s === "held" ? <span className="pf-dots absolute inset-0" /> : null}
           </span>
           {seatWord[s]}

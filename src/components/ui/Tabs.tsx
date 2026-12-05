@@ -24,7 +24,7 @@ const tabClass = (on: boolean) =>
     "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded px-3 text-small font-medium no-underline",
     "transition-[background-color,color] duration-1 ease-out",
     on
-      ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+      ? "bg-card font-semibold text-foreground ring-1 ring-inset ring-border"
       : "text-ink-2 hover:bg-accent hover:text-foreground",
   );
 

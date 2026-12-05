@@ -1113,7 +1113,7 @@ function DateStrip({
             className={cn(
               "flex w-[148px] flex-none flex-col rounded-lg border px-3 pb-2.5 pt-2 text-left",
               "transition-[background-color,border-color,box-shadow] duration-1 ease-out",
-              on ? "border-foreground bg-card shadow-[inset_0_0_0_1px_hsl(var(--foreground))]" : "border-border bg-card hover:border-input",
+              on ? "border-foreground bg-card ring-1 ring-inset ring-foreground" : "border-border bg-card hover:border-input",
             )}
           >
             <span className="block truncate text-small font-semibold">{formatSlotDate(d.date)}</span>

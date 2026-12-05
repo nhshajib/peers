@@ -80,7 +80,7 @@ const feedStyle = (feed: number) => ({ transform: `translate3d(0, ${((feed - 3) 
 function Wide({ filled, pressed, submitted, feed, className }: Props) {
   return (
     <div className={cn("relative", className)} style={{ height: H }}>
-      <div className={cn(surface, "w-[272px] rounded-[10px] p-4 shadow-overlay xl:w-[300px]")}>
+      <div className={cn(surface, "w-[272px] rounded-lg p-4 shadow-overlay xl:w-[300px]")}>
         <div className="flex items-baseline justify-between gap-3">
           <p className="text-caption text-ink-2">Presenter 2 of 4</p>
           <p className="text-caption text-ink-2">Today</p>
@@ -100,7 +100,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
                     <span
                       key={k}
                       className={cn(
-                        "tnum grid h-6 w-6 place-items-center rounded-[4px] border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
+                        "tnum grid h-6 w-6 place-items-center rounded-sm border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
                         k === v ? "border-foreground bg-foreground text-background" : "border-input text-ink-2",
                       )}
                     >
@@ -121,7 +121,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
           ) : (
             <span
               className={cn(
-                "flex h-9 w-full items-center justify-center rounded-[6px] bg-primary-fill text-small font-semibold text-primary-fill-foreground transition-transform duration-1 ease-out",
+                "flex h-9 w-full items-center justify-center rounded bg-primary-fill text-small font-semibold text-primary-fill-foreground transition-transform duration-1 ease-out",
                 pressed && "scale-[0.97]",
               )}
             >
@@ -136,7 +136,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
       <div className="absolute left-[284px] w-[276px] overflow-hidden px-5 pb-5 xl:left-[312px]" style={{ top: H - EDGE, height: EDGE + 20 + 8 }}>
         <div className="transition-transform duration-3 ease-out" style={feedStyle(feed)}>
           <div className="pf-ticket-shadow">
-          <div className="pf-surface pf-seat rounded-b-[10px] bg-card text-card-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] [--notch-y:84px] [--notch:8px]">
+          <div className="pf-surface pf-seat rounded-b-lg bg-card text-card-foreground ring-1 ring-inset ring-border [--notch-y:84px] [--notch:8px]">
             <div className="h-[84px] px-4 pt-3">
               <p className="text-caption text-ink-2">Your speaking slot</p>
               <p className="font-display text-[22px] leading-7">Wed, Dec 9</p>
@@ -159,7 +159,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
 function Strip({ filled, submitted, feed, className }: Props) {
   return (
     <div className={cn("flex h-[72px] max-w-[520px] items-stretch gap-3", className)}>
-      <div className={cn(surface, "flex min-w-0 flex-1 flex-col justify-between rounded-[8px] px-3 py-2")}>
+      <div className={cn(surface, "flex min-w-0 flex-1 flex-col justify-between rounded-lg px-3 py-2")}>
         <div className="flex items-baseline justify-between gap-2">
           <span className="truncate text-small font-semibold">Daniel Reyes</span>
           {submitted ? (
@@ -178,7 +178,7 @@ function Strip({ filled, submitted, feed, className }: Props) {
               <span
                 key={c}
                 className={cn(
-                  "tnum grid h-7 w-7 place-items-center rounded-[4px] border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
+                  "tnum grid h-7 w-7 place-items-center rounded-sm border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
                   v ? "border-foreground bg-foreground text-background" : "border-input",
                 )}
               >
@@ -193,7 +193,7 @@ function Strip({ filled, submitted, feed, className }: Props) {
         <div className="h-0.5 rounded-full bg-[hsl(40_8%_30%)]" />
         <div className="h-[68px] overflow-hidden">
           <div className="transition-transform duration-3 ease-out" style={feedStyle(feed)}>
-            <div className="pf-surface pf-seat mx-1 rounded-b-[8px] bg-card px-2.5 text-card-foreground [--notch-y:42px] [--notch:6px]">
+            <div className="pf-surface pf-seat mx-1 rounded-b-lg bg-card px-2.5 text-card-foreground [--notch-y:42px] [--notch:6px]">
               <div className="h-[42px] pt-1.5">
                 <p className="text-caption text-ink-2">Your slot</p>
                 <p className="font-display text-[15px] leading-5">Wed, Dec 9</p>
