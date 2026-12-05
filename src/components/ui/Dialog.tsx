@@ -111,6 +111,47 @@ export const SheetContent = forwardRef<HTMLDivElement, ContentProps>(function Sh
   );
 });
 
+/**
+ * Side sheet for a row's details (instructor tables). Phone: a bottom sheet like any other.
+ * From 640 px: full height on the right, 440 px wide, slides in 280 ms.
+ */
+export const SideSheetContent = forwardRef<HTMLDivElement, ContentProps>(function SideSheetContent(
+  { className, children, container, showClose = true, onOpenAutoFocus, ...rest },
+  ref,
+) {
+  const inner = useRef<HTMLDivElement | null>(null);
+  return (
+    <D.Portal container={container}>
+      <Scrim />
+      <D.Content
+        ref={(el) => {
+          inner.current = el;
+          if (typeof ref === "function") ref(el);
+          else if (ref) ref.current = el;
+        }}
+        onOpenAutoFocus={(e) => {
+          onOpenAutoFocus?.(e);
+          if (!e.defaultPrevented) focusTitle(inner.current, e);
+        }}
+        className={cn(
+          "pf-sheet pf-side fixed inset-x-0 bottom-0 z-50 max-h-[90dvh] w-full overflow-y-auto overscroll-contain",
+          "rounded-t-xl bg-popover px-5 pb-[calc(20px+env(safe-area-inset-bottom))] pt-5 text-popover-foreground shadow-overlay outline-none",
+          "sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:rounded-none sm:rounded-l-xl sm:px-6 sm:pb-6 sm:pt-6",
+          className,
+        )}
+        {...rest}
+      >
+        {children}
+        {showClose ? (
+          <D.Close asChild>
+            <IconButton icon="close" aria-label="Close" className="absolute right-2 top-2" />
+          </D.Close>
+        ) : null}
+      </D.Content>
+    </D.Portal>
+  );
+});
+
 export const Sheet = D.Root;
 export const SheetTrigger = D.Trigger;
 export const SheetClose = D.Close;

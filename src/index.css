@@ -207,6 +207,13 @@
   .pf-dialog-scrim[data-state="open"] { animation-duration: var(--dur-2); }
   .pf-dialog-scrim[data-state="closed"] { animation-duration: 140ms; }
 }
+/* Side sheet (row details): bottom sheet on phone, slides in from the right from 640 px. */
+@keyframes pf-side-in { from { transform: translate3d(100%, 0, 0); } }
+@keyframes pf-side-out { to { transform: translate3d(100%, 0, 0); } }
+@media (min-width: 640px) {
+  .pf-side[data-state="open"] { animation: pf-side-in var(--dur-3) var(--ease-out) both; }
+  .pf-side[data-state="closed"] { animation: pf-side-out 196ms var(--ease-in) both; }
+}
 .pf-menu[data-state="open"] { animation: pf-fade-in var(--dur-1) var(--ease-out) both; }
 .pf-menu[data-state="closed"] { animation: pf-fade-out 84ms var(--ease-in) both; }
 .pf-toast-in { animation: pf-toast-in var(--dur-2) var(--ease-out) both; }
