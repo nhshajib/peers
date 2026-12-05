@@ -13,6 +13,7 @@ import { TLink } from "@/components/nav/TLink";
 import { Badge } from "@/components/ui/Badge";
 import { Button, buttonVariants } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { EmptyState, StateLayout } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { daysCountedLine } from "@/components/progress/DaysCounted";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -102,10 +103,10 @@ export default function MyFeedbackPage() {
 
   return (
     <div className="px-5 pt-5 lg:px-0 lg:pt-8">
-      <div className="max-w-[720px] lg:max-w-[1000px]">
+      <div className="max-w-content">
         <PageHeader
           title="My feedback"
-          lede="Ratings and comments from classmates, shown as soon as they submit them. Names are never shown."
+          lede="Ratings and comments from classmates, as soon as they submit them. Names are never shown."
         />
 
         {feedback.isPending ? (
@@ -135,14 +136,11 @@ export default function MyFeedbackPage() {
             </p>
 
             {groups.length === 0 && filter === "all" ? (
-              <section aria-labelledby="none-h" className="mt-7 border-t border-foreground pt-4" style={stagger(2)}>
-                <h2 id="none-h" className="font-display text-h2">
-                  No ratings yet
-                </h2>
-                <p className="mt-1 max-w-[60ch] text-small text-ink-2">
+              <div style={stagger(2)}>
+                <EmptyState title="No ratings yet" icon="inbox" className="mt-6">
                   Feedback appears here as soon as a classmate rates one of your speeches, and Home tells you how many are new.
-                </p>
-              </section>
+                </EmptyState>
+              </div>
             ) : null}
 
             {shownGroups.map((g, idx) =>
@@ -191,24 +189,29 @@ function FeedbackSkeleton() {
 
 function Locked() {
   return (
-    <section aria-labelledby="locked-h" className="fade-in mt-6 border-t border-foreground pt-4">
-      <h2 id="locked-h" className="flex items-center gap-2 font-display text-h2">
-        <Icon name="key" size={20} className="text-ink-2" />
-        Your feedback is locked
-      </h2>
-      <p className="mt-2 max-w-[60ch] text-body text-foreground">
-        Classmates’ ratings of your speeches open after you rate your first presenter. Everyone who reads feedback has given some.
-      </p>
-      <p className="mt-1 max-w-[60ch] text-small text-ink-2">
-        Rate one presenter with the code shown in class. Feedback on your speeches appears here right away, and that day counts toward your{" "}
-        {REQUIRED_DAYS} days.
-      </p>
-      <TLink
-        to="/dashboard/submit-feedback"
-        className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-5 w-full sm:w-auto")}
+    <section aria-label="Your feedback is locked" className="fade-in mt-6">
+      <StateLayout
+        icon="key"
+        iconClassName="text-ink-2"
+        title="Your feedback is locked"
+        textClassName="max-w-[60ch]"
+        action={
+          <TLink
+            to="/dashboard/submit-feedback"
+            className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-2 w-full sm:w-auto")}
+          >
+            Rate today’s presenters
+          </TLink>
+        }
       >
-        Rate today’s presenters
-      </TLink>
+        <p className="text-body text-foreground">
+          Classmates’ ratings of your speeches open after you rate your first presenter. Everyone who reads feedback has given some.
+        </p>
+        <p className="mt-1">
+          Rate one presenter with the code shown in class. Feedback on your speeches appears here right away, and that day counts toward
+          your {REQUIRED_DAYS} days.
+        </p>
+      </StateLayout>
     </section>
   );
 }
@@ -236,7 +239,7 @@ function NotReleased({ type, style }: { type: PickerType; style?: CSSProperties 
         to={`/dashboard/book-slot?type=${type.speech_type_id}`}
         prefetchData={() => prefetchBook(type.speech_type_id)}
         aria-label={`Book a slot for your ${name}`}
-        className={cn(buttonVariants({ variant: "secondary", size: "md" }), "mt-3")}
+        className={buttonVariants({ variant: "secondary", size: "md" })}
       >
         Book a slot
       </TLink>
@@ -251,8 +254,9 @@ function NotReleased({ type, style }: { type: PickerType; style?: CSSProperties 
       <h2 id={`nr-${type.speech_type_id}`} className="font-display text-h2">
         {name}
       </h2>
-      <p className="mt-1 text-small text-ink-2 [text-wrap:pretty]">{text}</p>
-      {action}
+      <StateLayout icon="clock" iconClassName="text-muted-foreground" action={action} className="mt-3">
+        {text}
+      </StateLayout>
     </section>
   );
 }
@@ -277,7 +281,7 @@ function SpeechFeedback({ sid, group, seenAt, style }: { sid: string; group: Gro
     <article aria-labelledby={hid} style={style} className="mt-8">
       <header className="flex items-end justify-between gap-3 border-b border-foreground pb-2.5">
         <div className="min-w-0">
-          <h2 id={hid} className="font-display text-h2 lg:text-[22px] lg:leading-7">
+          <h2 id={hid} className="font-display text-h2">
             {speechName(group.name)}
           </h2>
           <p className="mt-0.5 text-small text-ink-2 [text-wrap:balance]">{groupMeta(group)}</p>
@@ -309,7 +313,7 @@ function OlderSpeech({ sid, group, seenAt, style }: { sid: string; group: Group;
           </span>
           <span className="block text-small text-ink-2 [text-wrap:balance]">{groupMeta(group)}</span>
         </span>
-        <span className="tnum whitespace-nowrap text-[15px] font-semibold">{one(group.overall)} overall</span>
+        <span className="tnum whitespace-nowrap text-body font-semibold">{one(group.overall)} overall</span>
         <Icon name="chevron-down" size={20} className="transition-transform duration-2 ease-out group-open:rotate-180" />
       </summary>
       {open ? (
@@ -369,7 +373,7 @@ function Averages({ group }: { group: Group }) {
     <dl className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto]">
       {rows.map((r) => {
         const total = r.key === "overall";
-        const cell = cn("flex items-center border-b border-border py-2.5 text-[15px] leading-[22px]", total && "border-b-0 font-semibold");
+        const cell = cn("flex items-center border-b border-border py-2.5 text-body", total && "border-b-0 font-semibold");
         return (
           <div key={r.key} className="contents">
             <dt className={cell}>{r.label}</dt>
@@ -411,7 +415,7 @@ function Response({ item, n, speech, fresh, groupLatest }: { item: FeedbackItem;
     <li className="border-b border-border py-4">
       {fresh ? <Badge className="mb-2">New</Badge> : null}
       {comment ? (
-        <p className="max-w-[65ch] whitespace-pre-line text-[15px] leading-[23px] [overflow-wrap:anywhere]">{comment}</p>
+        <p className="max-w-[65ch] whitespace-pre-line text-body [overflow-wrap:anywhere]">{comment}</p>
       ) : (
         <p className="text-small text-ink-2">Ratings only, no comment.</p>
       )}
