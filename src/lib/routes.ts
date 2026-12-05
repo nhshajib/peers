@@ -69,6 +69,7 @@ export function routeKeyForPath(path: string): RouteKey | null {
     [/^\/instructor\/feedback$/, "feedback"],
     [/^\/instructor\/profile$/, "instructorProfile"],
     [/^\/instructor\/legal$/, "legal"],
+    [/^\/instructor\/vault$/, "vault"],
     [/^\/privacy$/, "privacy"],
     [/^\/terms$/, "terms"],
     [/^\/instructor\/reset-password$/, "resetPassword"],
