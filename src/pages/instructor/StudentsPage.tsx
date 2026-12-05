@@ -112,15 +112,21 @@ export default function StudentsPage() {
       { replace: true },
     );
 
-  const toggleActive = async (s: RosterStudent, active: boolean) => {
+  /**
+   * From the table the toast carries Undo. From the side sheet it does not: the sheet is
+   * modal, so the page (and the toast) cannot be clicked, and its own switch undoes it.
+   */
+  const toggleActive = async (s: RosterStudent, active: boolean, withUndo = true) => {
     await actions.toggleActive.mutateAsync({ student_id: s.id, active });
     toast({
       message: active ? `Set ${s.display_name} active.` : `Set ${s.display_name} inactive. They were signed out.`,
-      undo: () =>
-        actions.toggleActive.mutate(
-          { student_id: s.id, active: !active },
-          { onError: (e) => toast({ message: rosterProblem(e, sectionName).message }) },
-        ),
+      undo: withUndo
+        ? () =>
+            actions.toggleActive.mutate(
+              { student_id: s.id, active: !active },
+              { onError: (e) => toast({ message: rosterProblem(e, sectionName).message }) },
+            )
+        : undefined,
     });
   };
 
@@ -356,7 +362,7 @@ export default function StudentsPage() {
         actions={actions}
         onClose={() => setOpenId(null)}
         onIssued={setIssued}
-        onToggleActive={toggleActive}
+        onToggleActive={(s, v) => toggleActive(s, v, false)}
         afterDelete={headingRef}
       />
       <AddStudentDialog open={adding} onOpenChange={setAdding} sectionName={sectionName} add={actions.add} />
@@ -406,10 +412,10 @@ function RosterRow({
           type="button"
           onClick={onOpen}
           aria-haspopup="dialog"
+          aria-label={`${s.display_name}, open details`}
           className="-mx-1 rounded px-1 text-left font-semibold text-foreground underline-offset-[3px] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
         >
           <span className="break-words">{s.display_name}</span>
-          <span className="sr-only">, open details</span>
         </button>
         {!s.is_active ? <span className="block text-label text-muted-foreground">Inactive</span> : null}
       </Td>
