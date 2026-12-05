@@ -93,6 +93,20 @@ describe("instructor session guard", () => {
     expect(fake.auth.signOut).toHaveBeenCalledWith({ scope: "local" });
   });
 
+  it("keeps the session when a password check answers 401 invalid_credentials (vault reveal)", async () => {
+    fake.state.session = { access_token: "t", user: { id: "u1", email: "dana@uni.edu" } };
+    api.batchInit.mockResolvedValue(INIT);
+    await mount();
+    await screen.findAllByText("Section 004");
+    const body = { ok: false, error: { code: "invalid_credentials", message: "Password is not correct" } };
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body), { status: 401, headers: { "content-type": "application/json" } })));
+    const { callEdge } = await import("@/lib/api/http");
+    await expect(callEdge("super-admin", "vault.reveal", { label: "x", password: "wrong" })).rejects.toMatchObject({ code: "invalid_credentials" });
+    vi.unstubAllGlobals();
+    expect(fake.auth.signOut).not.toHaveBeenCalled();
+    expect(screen.getByTestId("location").textContent).toBe("/instructor/dashboard");
+  });
+
   it("shows a retry, not a redirect, when batch_init fails for another reason", async () => {
     fake.state.session = { access_token: "t", user: { id: "u1", email: "dana@uni.edu" } };
     api.batchInit.mockRejectedValue(new ApiError(0, "network_error", "offline"));

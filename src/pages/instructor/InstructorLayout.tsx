@@ -57,11 +57,12 @@ export default function InstructorLayout() {
     [qc],
   );
 
-  // Any instructor call answering 401 ends the session.
+  // Any instructor call answering 401 ends the session, except a wrong password typed to confirm
+  // something (vault.reveal answers 401 invalid_credentials while the session is fine).
   useEffect(
     () =>
-      onUnauthorized((_err, fn) => {
-        if (JWT_FUNCTIONS.has(fn)) void leave("session_expired");
+      onUnauthorized((err, fn) => {
+        if (JWT_FUNCTIONS.has(fn) && err.code !== "invalid_credentials") void leave("session_expired");
       }),
     [leave],
   );
