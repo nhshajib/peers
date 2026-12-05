@@ -1,13 +1,14 @@
 import { useRef, useState, type FormEvent } from "react";
 import { isApiError } from "@/lib/api/http";
 import { studentApi } from "@/lib/api/student";
-import { formatWhen, initials, plural } from "@/lib/format";
+import { formatWhen, plural } from "@/lib/format";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
 import { isWeakPin, WEAK_PIN_RULE } from "@/lib/weakPin";
 import { TLink } from "@/components/nav/TLink";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { PinInput } from "@/components/ui/PinInput";
 import { SuccessSheet } from "@/components/ui/SuccessSheet";
 import { accountLinks, useSignOut } from "./AccountSheet";
@@ -59,24 +60,15 @@ export default function StudentProfilePage() {
 
   return (
     <div className="px-5 pt-5 lg:px-0 lg:pt-8">
-      <div className="pf-stagger max-w-[640px]">
-        <header className="flex items-center gap-4" style={{ ["--i" as string]: 0 }}>
-          <span
-            aria-hidden="true"
-            className="grid h-14 w-14 flex-none place-items-center rounded-full border border-border bg-paper-2 font-display text-[20px]"
-          >
-            {initials(s.display_name)}
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-h1 lg:text-title [overflow-wrap:anywhere]">{s.display_name}</h1>
-            <p className="text-small text-ink-2">{s.section_name}</p>
-          </div>
-        </header>
-        <p className="mt-3 text-small text-ink-2" style={{ ["--i" as string]: 0 }}>
-          Name spelled wrong? Ask your instructor to correct it on the roster.
-        </p>
+      <div className="max-w-measure">
+        <PageHeader
+          step="Profile and PIN"
+          title={<span className="[overflow-wrap:anywhere]">{s.display_name}</span>}
+          lede={`${s.section_name}. Name spelled wrong? Ask your instructor to correct it on the roster.`}
+          className="sm:items-start"
+        />
 
-        <nav aria-label="Account" className="mt-7 lg:hidden" style={{ ["--i" as string]: 1 }}>
+        <nav aria-label="Account" className="mt-7 lg:hidden">
           <ul role="list" className="border-t border-border">
             {accountLinks
               .filter((l) => l.to !== "/dashboard/profile")
@@ -101,7 +93,7 @@ export default function StudentProfilePage() {
 
         <ChangePin />
 
-        <section aria-labelledby="out-h" className="mt-10 border-t border-border pt-5" style={{ ["--i" as string]: 3 }}>
+        <section aria-labelledby="out-h" className="mt-10 border-t border-border pt-5">
           <h2 id="out-h" className="font-display text-h2">
             Sign out
           </h2>
@@ -176,7 +168,7 @@ function ChangePin() {
   };
 
   return (
-    <section aria-labelledby="pin-h" className="mt-10" style={{ ["--i" as string]: 2 }}>
+    <section aria-labelledby="pin-h" className="mt-10">
       <h2 id="pin-h" ref={pinHeading} tabIndex={-1} className="border-b border-rule-strong pb-2 font-display text-h2 outline-none">
         Change PIN
       </h2>
