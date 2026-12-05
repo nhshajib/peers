@@ -38,10 +38,10 @@ export default function NotFound() {
             <p style={{ ["--i" as string]: 0 }} className="text-small font-medium text-ink-2">
               Page not found
             </p>
-            <h1 style={{ ["--i" as string]: 1 }} className="mt-2 max-w-[16ch] text-[clamp(36px,5vw,60px)] leading-[1.05] tracking-[-0.022em]">
+            <h1 style={{ ["--i" as string]: 1 }} className="mt-2 max-w-[16ch] text-display-s sm:text-display-m lg:text-display-l">
               This page is not on the running order
             </h1>
-            <p style={{ ["--i" as string]: 2 }} className="mt-5 max-w-[46ch] text-[17px] leading-[27px] text-ink-2">
+            <p style={{ ["--i" as string]: 2 }} className="mt-5 max-w-[46ch] text-lead text-ink-2">
               The link may be old or mistyped. Your bookings, ratings and feedback are where you left them.
             </p>
             <div style={{ ["--i" as string]: 3 }} className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -57,16 +57,16 @@ export default function NotFound() {
           <div aria-hidden="true" className="pf-ticket-in relative mx-auto w-full max-w-[340px] lg:col-span-5 lg:mr-0">
             {/* A blank ticket behind, turned a little; the front one stays square for crisp type. */}
             <div className="absolute inset-0 translate-x-3 translate-y-2 rotate-[5deg] rounded-lg border border-border bg-paper-2" />
-            <div className="pf-ticket relative rounded-lg border border-border bg-card shadow-overlay">
+            <div className="pf-ticket relative rounded-lg border border-border bg-card shadow-raised">
               <div className="px-6 pb-5 pt-5">
                 <p className="text-small font-medium text-ink-2">Persuasive speech</p>
-                <p className="mt-2 font-display text-[44px] leading-[48px] tracking-[-0.02em]">Slot ?</p>
+                <p className="tnum mt-2 font-display text-stat-desk">Slot ?</p>
                 <p className="mt-1 text-small text-ink-2">Not on today’s running order</p>
               </div>
               <div className="pf-ticket-perf" />
               <div className="flex items-center justify-between px-6 py-4">
-                <span className="text-label text-ink-2">Confirmation code</span>
-                <span className="mono text-[17px] font-semibold text-muted-foreground">None</span>
+                <span className="text-label text-ink-2">Running order</span>
+                <span className="text-small font-semibold text-muted-foreground">Not listed</span>
               </div>
             </div>
           </div>
