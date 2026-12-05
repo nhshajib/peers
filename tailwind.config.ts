@@ -73,7 +73,7 @@ export default {
         stat: ["56px", { lineHeight: "56px", letterSpacing: "-0.03em", fontWeight: "600" }],
         timer: ["64px", { lineHeight: "64px", letterSpacing: "-0.03em", fontWeight: "600" }],
         // Landing and hero type (serif, weight 600 only).
-        "display-xl": ["68px", { lineHeight: "70px", letterSpacing: "-0.03em", fontWeight: "600" }],
+        "display-xl": ["68px", { lineHeight: "72px", letterSpacing: "-0.03em", fontWeight: "600" }],
         "display-l": ["48px", { lineHeight: "52px", letterSpacing: "-0.025em", fontWeight: "600" }],
         "display-m": ["38px", { lineHeight: "42px", letterSpacing: "-0.02em", fontWeight: "600" }],
         "display-s": ["30px", { lineHeight: "36px", letterSpacing: "-0.015em", fontWeight: "600" }],

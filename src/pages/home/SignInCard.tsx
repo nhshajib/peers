@@ -511,7 +511,7 @@ function DoneList({ items }: { items: { k: string; v: string; change: () => void
           <Icon name="check" size={20} className="text-success" />
           <span className="min-w-0">
             <span className="block text-label text-ink-2">{it.k}</span>
-            <span className="block truncate font-semibold leading-[22px]">{it.v}</span>
+            <span className="block truncate text-h3">{it.v}</span>
           </span>
           <Button variant="link" onClick={it.change} aria-label={it.changeLabel} className="text-small">
             Change

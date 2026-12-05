@@ -85,7 +85,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
           <p className="text-caption text-ink-2">Presenter 2 of 4</p>
           <p className="text-caption text-ink-2">Today</p>
         </div>
-        <p className="text-[19px] font-semibold leading-6">Daniel Reyes</p>
+        <p className="text-lead font-semibold leading-6">Daniel Reyes</p>
         <div className="mt-2.5 flex flex-col gap-1.5">
           {CRITERIA.map((c, i) => {
             const v = i < filled ? PICKS[i] : 0;
@@ -93,14 +93,14 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
               <div key={c} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3">
                 <span className="min-w-0">
                   <span className="block truncate text-small font-medium leading-5">{c}</span>
-                  <span className="block h-4 whitespace-nowrap text-[12px] leading-4 text-ink-2">{v ? `${v} ${WORDS[v - 1]}` : ""}</span>
+                  <span className="block h-4 whitespace-nowrap text-caption text-ink-2">{v ? `${v} ${WORDS[v - 1]}` : ""}</span>
                 </span>
                 <span className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((k) => (
                     <span
                       key={k}
                       className={cn(
-                        "tnum grid h-6 w-6 place-items-center rounded-sm border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
+                        "tnum grid h-6 w-6 place-items-center rounded-sm border text-caption font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
                         k === v ? "border-foreground bg-foreground text-background" : "border-input text-ink-2",
                       )}
                     >
@@ -139,7 +139,7 @@ function Wide({ filled, pressed, submitted, feed, className }: Props) {
           <div className="pf-surface pf-seat rounded-b-lg bg-card text-card-foreground ring-1 ring-inset ring-border [--notch-y:84px] [--notch:8px]">
             <div className="h-[84px] px-4 pt-3">
               <p className="text-caption text-ink-2">Your speaking slot</p>
-              <p className="font-display text-[22px] leading-7">Wed, Dec 9</p>
+              <p className="font-display text-presenter">Wed, Dec 9</p>
               <p className="tnum text-small text-ink-2">Persuasive speech, slot 3 of 8</p>
             </div>
             <div className="mx-4 flex h-[44px] items-center justify-between border-t border-dashed border-input">
@@ -178,7 +178,7 @@ function Strip({ filled, submitted, feed, className }: Props) {
               <span
                 key={c}
                 className={cn(
-                  "tnum grid h-7 w-7 place-items-center rounded-sm border text-[12px] font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
+                  "tnum grid h-7 w-7 place-items-center rounded-sm border text-caption font-semibold transition-[background-color,color,border-color] duration-2 ease-out",
                   v ? "border-foreground bg-foreground text-background" : "border-input",
                 )}
               >
@@ -196,7 +196,7 @@ function Strip({ filled, submitted, feed, className }: Props) {
             <div className="pf-surface pf-seat mx-1 rounded-b-lg bg-card px-2.5 text-card-foreground [--notch-y:42px] [--notch:6px]">
               <div className="h-[42px] pt-1.5">
                 <p className="text-caption text-ink-2">Your slot</p>
-                <p className="font-display text-[15px] leading-5">Wed, Dec 9</p>
+                <p className="font-display text-small font-semibold">Wed, Dec 9</p>
               </div>
               <p className="tnum flex h-[24px] items-center border-t border-dashed border-input text-caption">Slot 3 of 8</p>
             </div>

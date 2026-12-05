@@ -70,13 +70,13 @@ export default function Landing() {
           <div className="pf-stagger">
             <h1
               id="home-h"
-              className="pf-lcp max-w-[15ch] text-[30px] leading-[34px] tracking-[-0.02em] sm:text-[42px] sm:leading-[46px] lg:text-[clamp(46px,4.2vw,60px)] lg:leading-[1.06] lg:tracking-[-0.025em]"
+              className="pf-lcp max-w-[15ch] text-display-s sm:text-display-m lg:text-display-l xl:text-display-xl"
             >
               Rate today’s speeches, then book your own
             </h1>
             <p
               style={{ ["--i" as string]: 1 }}
-              className="mt-3 max-w-[48ch] text-ink-2 sm:text-[18px] sm:leading-7 lg:mt-5"
+              className="mt-3 max-w-[48ch] text-ink-2 sm:text-lead lg:mt-5"
             >
               Enter the class code, rate each classmate who speaks, and the day counts toward your grade. Read the feedback
               left for you and book the slot you speak in.
