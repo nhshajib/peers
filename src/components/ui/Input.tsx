@@ -45,7 +45,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
       id={id ?? field?.id}
       aria-invalid={isInvalid || undefined}
       aria-describedby={describedBy(field, ownDescribedBy)}
-      className={cn(inputClass, "min-h-28 resize-y py-2.5 leading-[22px]", className)}
+      className={cn(inputClass, "min-h-28 resize-y py-2.5 leading-6", className)}
       {...rest}
     />
   );

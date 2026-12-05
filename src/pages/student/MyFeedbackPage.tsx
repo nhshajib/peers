@@ -106,7 +106,7 @@ export default function MyFeedbackPage() {
       <div className="max-w-content">
         <PageHeader
           title="My feedback"
-          lede="Ratings and comments from classmates, as soon as they submit them. Names are never shown."
+          lede="Ratings and comments from classmates, never with their names."
         />
 
         {feedback.isPending ? (
