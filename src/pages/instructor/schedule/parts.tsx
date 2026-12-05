@@ -48,7 +48,7 @@ export function codeState(c: { active: boolean; expires_at: string }, now: numbe
 
 /** "Works until midnight tonight", "Works until midnight on Tue, Dec 8". */
 export function codeUntil(c: { valid_on: string; expires_at: string }, today: string | null): string {
-  const t = formatTime(c.expires_at).replace(/ /g, " ");
+  const t = formatTime(c.expires_at).replace(/\s/g, " ");
   const at = t === "12:00 AM" ? "midnight" : t;
   return c.valid_on === today ? `Works until ${at} tonight` : `Works on ${formatDate(c.valid_on)} until ${at}`;
 }

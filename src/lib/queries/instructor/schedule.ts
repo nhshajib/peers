@@ -62,25 +62,12 @@ export function useScheduleActions(sid: string | undefined) {
       ),
     );
 
-  /**
-   * presenters_save replaces every lineup it names, so a shorter list drops the
-   * removed students. An emptied lineup has nothing to name: delete its rows instead.
-   */
   const saveLineup = useMutation({
     mutationFn: async (l: SaveLineup) => {
-      if (l.order.length === 0) {
-        if (l.existingIds.length) await instructorApi("presenters_delete", { section_id: section, ids: l.existingIds });
-        return { saved: 0 };
-      }
-      return instructorApi<{ saved: number }>("presenters_save", {
-        section_id: section,
-        rows: l.order.map((student_id, i) => ({
-          student_id,
-          speech_type_id: l.speech_type_id,
-          scheduled_date: l.scheduled_date,
-          presentation_order: i + 1,
-        })),
-      });
+      const req = lineupRequest(section, l);
+      if (!req) return { saved: 0 };
+      const r = await instructorApi<{ saved?: number }>(req.action, req.fields);
+      return { saved: r.saved ?? 0 };
     },
     onSettled: () => refresh("presenters"),
   });
@@ -151,6 +138,32 @@ export function groupLineups(rows: ReadonlyArray<PresenterRow>): Lineup[] {
   }
   for (const l of map.values()) l.rows.sort((a, b) => a.presentation_order - b.presentation_order);
   return [...map.values()].sort((a, b) => a.date.localeCompare(b.date) || a.speech_type.localeCompare(b.speech_type));
+}
+
+/**
+ * The one call that stores a lineup. presenters_save replaces every (type, date) it
+ * names, so a shorter list drops removed students; an emptied lineup names nothing, so
+ * its saved rows are deleted instead. Null when there is nothing to do.
+ */
+export function lineupRequest(
+  section_id: string,
+  l: SaveLineup,
+): { action: "presenters_save" | "presenters_delete"; fields: Record<string, unknown> } | null {
+  if (l.order.length === 0) {
+    return l.existingIds.length ? { action: "presenters_delete", fields: { section_id, ids: l.existingIds } } : null;
+  }
+  return {
+    action: "presenters_save",
+    fields: {
+      section_id,
+      rows: l.order.map((student_id, i) => ({
+        student_id,
+        speech_type_id: l.speech_type_id,
+        scheduled_date: l.scheduled_date,
+        presentation_order: i + 1,
+      })),
+    },
+  };
 }
 
 /** Move one item from `from` to `to` (both indexes in the original list). */
