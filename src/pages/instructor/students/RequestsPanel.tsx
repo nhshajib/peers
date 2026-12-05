@@ -41,8 +41,6 @@ export function RequestsPanel({ sid, sectionName, actions, onIssued, pinResets, 
   const nameApproved = useNameCorrections(sid, "approved", handled);
   const nameRejected = useNameCorrections(sid, "rejected", handled);
 
-  const waiting = (pinResets.data?.requests.length ?? 0) + (names.data?.requests.length ?? 0);
-
   return (
     <div>
       <FilterTabs
@@ -50,7 +48,7 @@ export function RequestsPanel({ sid, sectionName, actions, onIssued, pinResets, 
         current={view}
         onSelect={(k) => setView(k as "waiting" | "handled")}
         items={[
-          { key: "waiting", label: "Waiting", count: pinResets.data && names.data ? waiting : undefined },
+          { key: "waiting", label: "Waiting" },
           { key: "handled", label: "Handled" },
         ]}
       />
@@ -119,10 +117,9 @@ function Group<T>({
             <span role="status" className="sr-only">
               Loading {what}
             </span>
-            {[0, 1].map((i) => (
-              <div key={i} aria-hidden="true" className="border-b border-border py-4">
+            {[0].map((i) => (
+              <div key={i} aria-hidden="true" className="py-6">
                 <Skeleton className="h-5 w-48" />
-                <Skeleton className="mt-2 h-4 w-72 max-w-full" />
               </div>
             ))}
           </div>

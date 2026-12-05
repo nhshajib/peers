@@ -140,7 +140,7 @@ function Body({ student: s, grade, resetRequest, sectionName, actions, onClose, 
         ) : null}
       </SheetDescription>
 
-      <dl className="mt-5 grid grid-cols-2 border-t border-rule-strong">
+      <dl className="mt-5 grid grid-cols-2 border-t border-rule-strong [&>div:nth-last-child(-n+2)]:border-b-0">
         <Fact label="Days counted" value={days === null ? "…" : `${days} of 10`} />
         <Fact label="First signed in" value={s.claimed_at ? formatShortDate(s.claimed_at) : "Not yet"} />
         <Fact label="University ID" value={s.has_university_id ? "On file" : "None"} />

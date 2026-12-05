@@ -155,7 +155,7 @@ export function useStudentActions(sid: string | undefined) {
     approveName: useAction(
       sid,
       (request_id: string) => call<{ ok: true }>("name_correction_approve", { request_id }),
-      ["roster", "grades", "stats", "init", "name_corrections"],
+      ["roster", "grades", "stats", "init", "name_corrections", "pin_resets"],
     ),
     rejectName: useAction(
       sid,
