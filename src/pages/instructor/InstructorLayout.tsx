@@ -115,6 +115,7 @@ export default function InstructorLayout() {
       : null,
     onSignOut: () => void leave("signed_out"),
     signingOut,
+    superAdmin: !!data?.is_super_admin,
   };
 
   const failed = init.isError && !(isApiError(init.error) && init.error.status === 401);

@@ -28,7 +28,10 @@ export const mainNav = (c: NavCounts = { requests: 0, reported: 0 }): NavItem[] 
 ];
 export const settingsNav: NavItem[] = [
   { label: "Sections and settings", to: "/instructor/sections", icon: "settings", route: "sections" },
+  { label: "Terms and privacy", to: "/instructor/legal", icon: "info", route: "legal" },
 ];
+/** Only for the site administrator (batch_init `is_super_admin`). */
+export const adminNav: NavItem[] = [{ label: "Site administration", to: "/instructor/vault", icon: "key", route: "vault" }];
 
 const isCurrent = (pathname: string, to: string) => pathname === to || pathname.startsWith(`${to}/`);
 
@@ -109,9 +112,11 @@ export type SidebarProps = {
   me: { name: string; email?: string; courseLabel?: string } | null;
   onSignOut: () => void;
   signingOut?: boolean;
+  /** Shows Site administration. */
+  superAdmin?: boolean;
 };
 
-export function SidebarBody({ pathname, section, sections, loading, onSectionChange, counts, me, onSignOut, signingOut }: SidebarProps) {
+export function SidebarBody({ pathname, section, sections, loading, onSectionChange, counts, me, onSignOut, signingOut, superAdmin }: SidebarProps) {
   return (
     <>
       {loading ? (
@@ -140,7 +145,7 @@ export function SidebarBody({ pathname, section, sections, loading, onSectionCha
       <nav aria-label="Main">
         <NavLinks items={mainNav(counts)} pathname={pathname} />
         <p className="mb-1 mt-5 px-2.5 text-label font-medium text-muted-foreground">{me?.courseLabel ?? "Course"}</p>
-        <NavLinks items={settingsNav} pathname={pathname} />
+        <NavLinks items={superAdmin ? [...settingsNav, ...adminNav] : settingsNav} pathname={pathname} />
       </nav>
       <div className="mt-auto border-t border-border pt-3">
         <TLink
