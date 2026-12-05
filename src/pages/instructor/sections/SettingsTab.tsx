@@ -41,7 +41,7 @@ const ACCESS: Array<{ key: Flag; title: string; on: string; off: string; body: s
 ];
 
 /** What students see on their feedback pages. A missing key means shown. */
-export const VIEW_FIELDS: Array<{ key: string; title: string; body: string }> = [
+const VIEW_FIELDS: Array<{ key: string; title: string; body: string }> = [
   { key: "ratings", title: "Rating scores", body: "The five 1 to 5 scores on each piece of feedback they receive." },
   { key: "comments", title: "Written comments", body: "Classmates’ comments, after you release them." },
   { key: "participation", title: "Days counted", body: "How many class days counted toward their participation." },
@@ -176,11 +176,11 @@ function RenameForm({ section }: { section: Section }) {
       <h2 id="name-h" className="font-display text-h2">
         Name
       </h2>
-      <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-start">
+      <form onSubmit={submit} noValidate className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <Field label="Section name" hint="Students pick it from a list when they sign in." className="flex-1" error={fieldProblem(p, "name") ?? (p && !p.field ? p.text : undefined)}>
           <Input value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="off" />
         </Field>
-        <Button type="submit" variant="secondary" loading={update.isPending} disabled={!dirty} className="sm:mt-[60px]">
+        <Button type="submit" variant="secondary" loading={update.isPending} disabled={!dirty}>
           Save name
         </Button>
       </form>

@@ -30,7 +30,7 @@ export default function OverviewTab({ section }: { section: Section }) {
             <span className="tnum">
               {section.student_count ?? 0} students, {section.claimed_count ?? 0} signed in
             </span>
-            <TLink to="/instructor/students" className={`${link} ml-3`}>
+            <TLink to="/instructor/students" className={link}>
               Open roster
             </TLink>
           </Fact>
@@ -124,7 +124,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-0.5 border-b border-border py-3 sm:flex-row sm:items-center sm:gap-4">
       <dt className="text-small text-ink-2 sm:w-44 sm:flex-none">{label}</dt>
-      <dd className="flex min-w-0 flex-wrap items-center text-small">{children}</dd>
+      <dd className="flex min-w-0 flex-wrap items-center gap-x-3 text-small">{children}</dd>
     </div>
   );
 }

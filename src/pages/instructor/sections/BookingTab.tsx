@@ -165,6 +165,9 @@ function TypePanel({ section, config, types }: { section: Section; config: Booki
   const [showPast, setShowPast] = useState(false);
   const pastCount = days.filter((d) => d.past).length;
   const visible = showPast ? days : days.filter((d) => !d.past);
+  // one row per day on wide screens when it fits (up to 4 slots), else 3 or 4 columns
+  const most = Math.max(1, ...days.map((d) => d.cells.length));
+  const cols = most <= 4 ? most : most % 4 === 0 || most > 9 ? 4 : 3;
 
   const active = (roster.data?.students ?? []).filter((s) => s.is_active);
   const bookedStudents = new Set((bookings.data?.bookings ?? []).map((b) => b.student_id));
@@ -271,7 +274,7 @@ function TypePanel({ section, config, types }: { section: Section; config: Booki
         ) : (
           <ol aria-label={`${config.speech_type} slots by day`} className="mt-1">
             {visible.map((d) => (
-              <DayRow key={d.date} d={d} onCell={setCell} onClear={() => setClearDays([d.date])} />
+              <DayRow key={d.date} d={d} cols={cols} onCell={setCell} onClear={() => setClearDays([d.date])} />
             ))}
           </ol>
         )}
@@ -332,6 +335,7 @@ function TypePanel({ section, config, types }: { section: Section; config: Booki
 }
 
 function WindowLine({ config, now }: { config: BookingConfig; now: number }) {
+  const w = windowState(config, now);
   if (w === "off") return <StatusLabel tone="muted">Off. Students cannot see this speech in booking.</StatusLabel>;
   if (w === "upcoming") return <span>Opens {formatWhen(config.opens_at!, now)}{config.closes_at ? `, closes ${formatWhen(config.closes_at, now)}` : ""}.</span>;
   if (w === "closed") return <span className="text-ink-2">Closed {formatWhen(config.closes_at!, now)}.</span>;
@@ -358,7 +362,7 @@ function Legend() {
   );
 }
 
-function DayRow({ d, onCell, onClear }: { d: Day; onCell: (c: Cell) => void; onClear: () => void }) {
+function DayRow({ d, cols, onCell, onClear }: { d: Day; cols: number; onCell: (c: Cell) => void; onClear: () => void }) {
   const label = formatCourseDate(d.date);
   return (
     <li className={cn("grid gap-3 border-b border-border py-4 lg:grid-cols-[168px_minmax(0,1fr)] lg:gap-6", d.past && "opacity-70")}>
@@ -369,12 +373,16 @@ function DayRow({ d, onCell, onClear }: { d: Day; onCell: (c: Cell) => void; onC
           {d.past ? ", past" : ""}
         </p>
         {d.open > 0 ? (
-          <Button size="sm" variant="link" className="hidden h-auto text-label text-ink-2 lg:mt-1 lg:inline-flex" onClick={onClear}>
+          <Button size="sm" variant="link" className="hidden h-auto px-0 text-label text-ink-2 lg:mt-1 lg:inline-flex" onClick={onClear}>
             Remove open slots
           </Button>
         ) : null}
       </div>
-      <ul role="list" className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <ul
+        role="list"
+        style={{ ["--cols" as string]: cols }}
+        className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+      >
         {d.cells.map((c) => (
           <li key={c.slot.id}>
             <SlotButton c={c} date={label} onClick={() => onCell(c)} />
