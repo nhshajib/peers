@@ -170,7 +170,7 @@ function Plain({ a, who }: { a: Aggregates; who?: string }) {
           </div>
         ))}
       </dl>
-      {a.comments.length ? <List title="Recent comments" items={a.comments.slice(0, 5)} /> : null}
+      {a.comments.length ? <List title="Recent comments" items={[...new Set(a.comments)].slice(0, 5)} /> : null}
     </article>
   );
 }
