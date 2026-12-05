@@ -381,7 +381,7 @@ function DayRow({ d, cols, onCell, onClear }: { d: Day; cols: number; onCell: (c
       <ul
         role="list"
         style={{ ["--cols" as string]: cols }}
-        className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
+        className="grid grid-cols-2 gap-2 xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))]"
       >
         {d.cells.map((c) => (
           <li key={c.slot.id}>
@@ -522,7 +522,7 @@ function GridSkeleton() {
             <Skeleton className="h-5 w-24" />
             <Skeleton className="mt-1.5 h-4 w-20" />
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-2 gap-2 xl:grid-cols-4">
             {Array.from({ length: 6 }, (_, j) => (
               <Skeleton key={j} className="h-11 w-full" />
             ))}

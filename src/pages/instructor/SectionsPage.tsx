@@ -73,27 +73,48 @@ export default function SectionsPage() {
             Create a section for each class meeting, named the way students know it. You add its roster and booking dates next.
           </EmptyState>
         ) : (
-          <TableFrame>
-            <TableScroll>
-              <Table caption="Your sections" className="min-w-[640px]">
-                <THead>
-                  <tr>
-                    <Th>Section</Th>
-                    <Th>Term</Th>
-                    <Th numeric>Students</Th>
-                    <Th numeric>Signed in</Th>
-                    <Th>Student sign-in</Th>
-                    <Th>Schedule</Th>
-                  </tr>
-                </THead>
-                <TBody>
-                  {sections.map((s) => (
-                    <SectionRow key={s.id} s={s} term={termName(s.semester_id)} selected={s.id === current?.id} />
-                  ))}
-                </TBody>
-              </Table>
-            </TableScroll>
-          </TableFrame>
+          <>
+            <ul role="list" aria-label="Your sections" className="border-t border-rule-strong sm:hidden">
+              {sections.map((s) => (
+                <li key={s.id} className="border-b border-border">
+                  <TLink to={`/instructor/sections/${s.id}`} className="flex min-h-[68px] items-center gap-3 py-3 no-underline">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-h3 font-semibold">
+                        {s.name}
+                        {s.id === current?.id ? <span className="ml-2 text-label font-normal text-ink-2">Selected</span> : null}
+                      </span>
+                      <span className="tnum mt-0.5 block text-small text-ink-2">
+                        {termName(s.semester_id)}. {s.student_count ?? 0} students, {s.claimed_count ?? 0} signed in.
+                        {s.sign_in_enabled === false ? " Sign-in off." : ""}
+                      </span>
+                    </span>
+                    <Icon name="chevron-right" size={20} className="flex-none text-ink-2" />
+                  </TLink>
+                </li>
+              ))}
+            </ul>
+            <TableFrame className="hidden sm:block">
+              <TableScroll>
+                <Table caption="Your sections" className="min-w-[640px]">
+                  <THead>
+                    <tr>
+                      <Th>Section</Th>
+                      <Th>Term</Th>
+                      <Th numeric>Students</Th>
+                      <Th numeric>Signed in</Th>
+                      <Th>Student sign-in</Th>
+                      <Th>Schedule</Th>
+                    </tr>
+                  </THead>
+                  <TBody>
+                    {sections.map((s) => (
+                      <SectionRow key={s.id} s={s} term={termName(s.semester_id)} selected={s.id === current?.id} />
+                    ))}
+                  </TBody>
+                </Table>
+              </TableScroll>
+            </TableFrame>
+          </>
         )}
       </section>
 
@@ -302,10 +323,26 @@ function TermDialog({ term, onClose }: { term: Semester | null; onClose: () => v
 
 function SectionsSkeleton() {
   return (
-    <div aria-busy="true" className="overflow-hidden rounded-lg border border-border bg-card">
+    <div aria-busy="true">
       <span role="status" className="sr-only">
         Loading sections
       </span>
+      <ul aria-hidden="true" className="border-t border-rule-strong sm:hidden">
+        {Array.from({ length: 4 }, (_, i) => (
+          <li key={i} className="flex min-h-[68px] flex-col justify-center gap-1.5 border-b border-border py-3">
+            <Skeleton className="h-5 w-36" />
+            <Skeleton className="h-4 w-56" />
+          </li>
+        ))}
+      </ul>
+      <TableSkeleton />
+    </div>
+  );
+}
+
+function TableSkeleton() {
+  return (
+    <div aria-hidden="true" className="hidden overflow-hidden rounded-lg border border-border bg-card sm:block">
       <div className="border-b border-rule-strong px-3 py-2.5">
         <Skeleton className="h-4 w-40" />
       </div>
