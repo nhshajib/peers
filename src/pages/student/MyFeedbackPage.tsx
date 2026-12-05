@@ -5,7 +5,7 @@ import { isApiError } from "@/lib/api/http";
 import { studentApi, type FeedbackItem, type PickerType, type Ratings } from "@/lib/api/student";
 import { REQUIRED_DAYS } from "@/lib/dayBasedGrade";
 import { getFeedbackSeen, markFeedbackSeen } from "@/lib/feedbackSeen";
-import { formatShortDate, formatSlotDate, formatWhen, plural, speechName } from "@/lib/format";
+import { formatDate, formatWhen, plural, speechName } from "@/lib/format";
 import { prefetchBook, sk, useBookingPicker, useStudentFeedback } from "@/lib/queries/student";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
 import { cn } from "@/lib/utils";
@@ -228,7 +228,7 @@ function NotReleased({ type, style }: { type: PickerType; style?: CSSProperties 
   let text: string;
   let action: ReactNode = null;
   if (booking) {
-    text = `No ratings yet. You speak on ${formatSlotDate(booking.slot_date)}, slot ${booking.slot_number}. Feedback appears here as classmates submit it.`;
+    text = `No ratings yet. You speak on ${formatDate(booking.slot_date)}, slot ${booking.slot_number}. Feedback appears here as classmates submit it.`;
   } else if (type.state === "open" || type.state === "full") {
     text = `No ratings yet. You have not booked this speech.${type.closes_at ? ` Booking closes ${formatWhen(type.closes_at)}.` : ""}`;
     action = (
@@ -265,7 +265,7 @@ function isNew(f: FeedbackItem, seenAt: string | undefined) {
 
 function groupMeta(g: Group) {
   const n = g.items.length;
-  return `${plural(n, "classmate")} ${n === 1 ? "has" : "have"} rated this speech so far. Latest ${formatShortDate(g.latest)}.`;
+  return `${plural(n, "classmate")} ${n === 1 ? "has" : "have"} rated this speech so far. Latest ${formatDate(g.latest)}.`;
 }
 
 function SpeechFeedback({ sid, group, seenAt, style }: { sid: string; group: Group; seenAt: string | undefined; style?: CSSProperties }) {
@@ -442,7 +442,7 @@ function Response({ item, n, speech, fresh, groupLatest }: { item: FeedbackItem;
       <div className="mt-1 flex items-center justify-between gap-3">
         {/* The group header already says when; only an earlier release gets its own date. */}
         <span className="text-label text-muted-foreground">
-          {formatShortDate(item.released_at) !== formatShortDate(groupLatest) ? formatShortDate(item.released_at) : ""}
+          {formatDate(item.released_at) !== formatDate(groupLatest) ? formatDate(item.released_at) : ""}
         </span>
         {item.reported ? (
           <StatusLabel tone="quiet" icon="flag">

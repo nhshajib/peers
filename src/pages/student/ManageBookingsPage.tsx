@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/http";
 import { studentBooking, type Booking, type PickerType, type Waitlist } from "@/lib/api/student";
 import { isPastCourseDate } from "@/lib/dateOnly";
-import { formatDate, formatShortDate, formatWhen, plural, speechName } from "@/lib/format";
+import { formatDate, formatWhen, plural, speechName } from "@/lib/format";
 import { prefetchBook, sk, useBookingPicker, useMyBookings, useMyWaitlists } from "@/lib/queries/student";
 import { serverNow } from "@/lib/serverClock";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
@@ -266,7 +266,7 @@ export default function ManageBookingsPage() {
                       <span className="block text-small font-semibold text-muted-foreground line-through decoration-1">
                         {speechName(b.speech_type)}, {formatDate(b.slot_date)}, slot {b.slot_number}
                       </span>
-                      <span className="block text-small text-ink-2">{b.cancelled_at ? `Cancelled ${formatShortDate(b.cancelled_at)}.` : "Cancelled."}</span>
+                      <span className="block text-small text-ink-2">{b.cancelled_at ? `Cancelled ${formatDate(b.cancelled_at)}.` : "Cancelled."}</span>
                     </li>
                   ))}
                 </ul>

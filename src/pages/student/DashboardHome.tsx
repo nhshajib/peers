@@ -2,7 +2,7 @@ import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { studentApi, type Booking, type FeedbackItem, type Notification, type PickerType } from "@/lib/api/student";
 import { countNew, getFeedbackSeen, markFeedbackSeen } from "@/lib/feedbackSeen";
-import { formatDate, formatLongDate, formatShortDate, formatTime, formatWhen, plural, speechName } from "@/lib/format";
+import { formatDate, formatTime, formatWhen, plural, speechName } from "@/lib/format";
 import {
   prefetchBook,
   prefetchRatingDay,
@@ -143,7 +143,7 @@ export default function DashboardHome() {
           style={i(0)}
           className="pf-lcp bg-band pf-band-edge px-5 pb-6 pt-5 text-foreground sm:px-8 lg:rounded-xl lg:px-10 lg:py-9"
         >
-          <p className="text-small text-ink-2">{formatLongDate(serverNow())}</p>
+          <p className="text-small text-ink-2">{formatDate(serverNow(), "long")}</p>
           <div className="mt-3 grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center lg:gap-12">
             <NextAction next={next} loading={actionLoading} code={code?.code} />
             <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
@@ -514,7 +514,7 @@ function Updates({ sid }: { sid: string }) {
           {events.map((e) => (
             <li key={e.id} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 border-b border-border py-3.5 text-small last:border-b-0">
               <time dateTime={e.at} className="tnum pt-px text-caption text-ink-2">
-                {formatShortDate(e.at)}
+                {formatDate(e.at)}
               </time>
               <div className="min-w-0">
                 <p className="font-medium text-foreground">

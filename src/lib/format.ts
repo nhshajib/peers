@@ -18,13 +18,13 @@ const nbsp = (s: string) => s.replace(/[\u202f ](AM|PM)/, "\u00a0$1");
 /** "11:00 AM" */
 export const formatTime = (v: string | number | Date) => nbsp(timeF.format(toDate(v)));
 
-/** "Fri, Dec 4" for an instant. For a date-only string use `formatCourseDate`. */
+/** @deprecated Use `formatDate`. "Fri, Dec 4" for an instant. */
 export const formatDay = (v: string | number | Date) => dayF.format(toDate(v));
 
-/** "Dec 2" */
+/** @deprecated Use `formatDate` (student and public pages show the weekday). "Dec 2" */
 export const formatShortDate = (v: string | number | Date) => shortF.format(toDate(v));
 
-/** "Thursday, December 3" */
+/** @deprecated Use `formatDate(v, "long")`. "Thursday, December 3" */
 export const formatLongDate = (v: string | number | Date) => longF.format(toDate(v));
 
 /**
@@ -39,10 +39,10 @@ export function formatWhen(v: string | number | Date, now: number = serverNow())
   const t = formatTime(d);
   if (day === today) return `today at ${t}`;
   if (day === tomorrow) return `tomorrow at ${t}`;
-  return `${formatDay(d)} at ${t}`;
+  return `${formatDate(d)} at ${t}`;
 }
 
-/** "Wed, Dec 9" for a course date-only string ("2026-12-09"). */
+/** @deprecated Use `formatDate`. "Wed, Dec 9" for a course date-only string ("2026-12-09"). */
 export const formatSlotDate = (dateOnly: string) => formatCourseDate(dateOnly);
 
 /** Speech types arrive as "Persuasive"; students read "Persuasive speech". */
@@ -71,18 +71,26 @@ export function listJoin(items: string[]): string {
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
 
+const fullF = fmt({ weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const isDateOnly = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 /**
- * The one date helper for course dates ("2026-12-09"), US order:
- * `short` "Wed, Dec 9" (rows, toasts, strips), `long` "Wednesday, December 9, 2026"
- * (tickets and success sheets, where the date is the subject).
+ * The one date helper (DESIGN.md section 7), US order, course time zone:
+ * `short` "Wed, Dec 9" (rows, toasts, strips, meta lines), `long`
+ * "Wednesday, December 9, 2026" (tickets, success sheets and headers, where the date is
+ * the subject). Takes a course date-only string ("2026-12-09") or an instant (ISO
+ * string, epoch ms or Date). Times go through `formatTime`.
  */
-export function formatDate(dateOnly: string, kind: "short" | "long" = "short"): string {
-  if (kind === "short") return formatCourseDate(dateOnly);
-  const d = parseDateOnly(dateOnly);
-  const weekday = d.toLocaleDateString("en-US", { weekday: "long" });
-  const month = d.toLocaleDateString("en-US", { month: "long" });
-  return `${weekday}, ${month} ${d.getDate()}, ${d.getFullYear()}`;
+export function formatDate(v: string | number | Date, kind: "short" | "long" = "short"): string {
+  if (isDateOnly(v)) {
+    if (kind === "short") return formatCourseDate(v);
+    const d = parseDateOnly(v);
+    const weekday = d.toLocaleDateString("en-US", { weekday: "long" });
+    const month = d.toLocaleDateString("en-US", { month: "long" });
+    return `${weekday}, ${month} ${d.getDate()}, ${d.getFullYear()}`;
+  }
+  return (kind === "short" ? dayF : fullF).format(toDate(v));
 }
 
-/** "Wednesday, December 9, 2026". Same as `formatDate(d, "long")`. */
+/** @deprecated Use `formatDate(d, "long")`. */
 export const formatFullDate = (dateOnly: string) => formatDate(dateOnly, "long");

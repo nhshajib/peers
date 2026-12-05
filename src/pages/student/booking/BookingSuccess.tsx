@@ -1,6 +1,6 @@
 import { useRef, type RefObject } from "react";
 import type { Booking } from "@/lib/api/student";
-import { formatFullDate, formatSlotDate, speechName } from "@/lib/format";
+import { formatDate, speechName } from "@/lib/format";
 import { downloadIcs } from "@/lib/ics";
 import { Ticket } from "@/components/booking/Ticket";
 import { Button } from "@/components/ui/Button";
@@ -47,14 +47,14 @@ export function BookingSuccess({
       description={
         moved && shown.from ? (
           <>
-            {name}, now {formatFullDate(b.slot_date)}, slot {b.slot_number}.{" "}
+            {name}, now {formatDate(b.slot_date, "long")}, slot {b.slot_number}.{" "}
             <span className="text-ink-2">
-              Your old slot on {formatSlotDate(shown.from.slot_date)}, slot {shown.from.slot_number}, is open to classmates.
+              Your old slot on {formatDate(shown.from.slot_date)}, slot {shown.from.slot_number}, is open to classmates.
             </span>
           </>
         ) : (
           <>
-            {name}, {formatFullDate(b.slot_date)}, slot {b.slot_number}.
+            {name}, {formatDate(b.slot_date, "long")}, slot {b.slot_number}.
           </>
         )
       }
@@ -73,7 +73,7 @@ export function BookingSuccess({
             <Ticket
               className="rounded-t-none border-t-0 shadow-none"
               eyebrow={name}
-              title={formatFullDate(b.slot_date)}
+              title={formatDate(b.slot_date, "long")}
               meta={`Slot ${b.slot_number}${perDay ? ` of ${perDay}` : ""}${section ? `, ${section}` : ""}`}
               stub={
                 holder ? (
