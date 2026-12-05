@@ -53,7 +53,7 @@ function NavLinks({ items, pathname }: { items: NavItem[]; pathname: string }) {
               className={cn(
                 rowClass,
                 on
-                  ? "bg-card font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                  ? "bg-card font-semibold text-foreground ring-1 ring-inset ring-border"
                   : "text-ink-2 hover:bg-accent hover:text-foreground",
               )}
             >
