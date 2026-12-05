@@ -69,7 +69,9 @@ type Next =
   | { kind: "rate"; codeKnown: boolean; closesAt?: string; left?: number }
   | { kind: "book"; speech: Speech }
   | { kind: "feedback"; speech: Speech }
-  | { kind: "none" };
+  | { kind: "waitlist"; speech: Speech }
+  | { kind: "unknown" }
+  | { kind: "none"; allBooked: boolean };
 
 /**
  * | Today                      | Next action                                                   |
@@ -79,16 +81,20 @@ type Next =
  * | not counted, nothing above | Rate (enter the code shown in class)                           |
  * | counted, nothing above     | nothing due                                                   |
  */
-function nextAction(o: { codeKnown: boolean; counted: boolean; closesAt?: string; left?: number; speeches: Speech[] }): Next {
+export function nextAction(o: { codeKnown: boolean; counted: boolean; closesAt?: string; left?: number; speeches: Speech[]; bookingFailed?: boolean }): Next {
   if (o.codeKnown && !o.counted) return { kind: "rate", codeKnown: true, closesAt: o.closesAt, left: o.left };
+  // Without booking data we cannot say what is due, so never claim "nothing due".
+  if (o.bookingFailed) return o.counted ? { kind: "unknown" } : { kind: "rate", codeKnown: false };
   const toBook = o.speeches
     .filter((s) => !s.booking && s.type?.state === "open")
     .sort((a, b) => Date.parse(a.type?.closes_at ?? "9999") - Date.parse(b.type?.closes_at ?? "9999"))[0];
   if (toBook) return { kind: "book", speech: toBook };
+  const full = o.speeches.find((s) => !s.booking && s.type?.state === "full");
+  if (full) return { kind: "waitlist", speech: full };
   const fresh = o.speeches.filter((s) => s.newCount > 0).sort((a, b) => b.newCount - a.newCount)[0];
   if (fresh) return { kind: "feedback", speech: fresh };
   if (!o.counted) return { kind: "rate", codeKnown: false };
-  return { kind: "none" };
+  return { kind: "none", allBooked: o.speeches.every((s) => !s.type || s.type.is_makeup || !!s.booking) };
 }
 
 function closesPhrase(iso: string) {
@@ -108,8 +114,9 @@ export default function DashboardHome() {
 
   const days = stats.data?.days_submitted ?? 0;
   const statsFailed = stats.isError && !stats.data;
-  const ratedToday = completed.data?.presenter_ids.length ?? 0;
-  const counted = ratedToday > 0;
+  // The server knows on any device; the saved code only adds today's presenter list.
+  const ratedToday = Math.max(completed.data?.presenter_ids.length ?? 0, stats.data?.rated_today ?? 0);
+  const counted = ratedToday > 0 || stats.data?.counted_today === true;
   // today_presenters leaves out the ones already rated.
   const left = presenters.data?.presenters.filter((p) => !completed.data?.presenter_ids.includes(p.presenter_id)).length;
   const totalToday = presenters.data && completed.data ? (left ?? 0) + ratedToday : undefined;
@@ -117,7 +124,7 @@ export default function DashboardHome() {
   const speechesLoading = picker.isPending || feedback.isPending;
   const speeches = buildSpeeches(picker.data?.types ?? [], feedback.data?.items ?? [], getFeedbackSeen(sid));
   const actionLoading = speechesLoading || (!!code && completed.isPending);
-  const next = nextAction({ codeKnown: !!code, counted, closesAt: code?.expiresAt, left, speeches });
+  const next = nextAction({ codeKnown: !!code, counted, closesAt: code?.expiresAt, left, speeches, bookingFailed: picker.isError && !picker.data });
 
   const todayLine = counted
     ? totalToday !== undefined
@@ -243,9 +250,35 @@ function NextAction({ next, loading, code }: { next: Next; loading: boolean; cod
       );
       break;
     }
+    case "waitlist": {
+      const name = speechName(next.speech.name);
+      title = `Your ${name} dates are full`;
+      text = "Join the waitlist for a date. If a slot opens, it goes to the first student waiting.";
+      action = (
+        <TLink
+          to={`/dashboard/book-slot?type=${next.speech.id}`}
+          prefetchData={() => prefetchBook(next.speech.id)}
+          className={cn(btn, "w-full sm:w-auto")}
+        >
+          Join a waitlist
+        </TLink>
+      );
+      break;
+    }
+    case "unknown":
+      title = "Today is counted";
+      text = "Your bookings could not load just now. Check Book for anything still to book.";
+      action = (
+        <TLink to="/dashboard/book-slot" className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-full sm:w-auto")}>
+          Open Book
+        </TLink>
+      );
+      break;
     default:
       title = "Nothing is due right now";
-      text = "Your speeches are booked and today is counted. New feedback shows up below as classmates rate you.";
+      text = next.kind === "none" && next.allBooked
+        ? "Your speeches are booked and today is counted. New feedback shows up below as classmates rate you."
+        : "Today is counted. Booking for your other speeches is not open yet; it shows up here when it opens.";
   }
   return (
     <div className="min-w-0">
@@ -291,7 +324,7 @@ function speechRow(s: Speech, sid: string): { mark: SpeechMark; meta: ReactNode;
       meta: `${slot}. Feedback appears here as classmates rate it.`,
       control: canChange ? (
         <TLink
-          to={`/dashboard/book-slot?type=${s.id}&move=1`}
+          to={`/dashboard/book-slot?type=${s.id}&move=${s.booking?.booking_id ?? 1}`}
           prefetchData={() => prefetchBook(s.id)}
           aria-label={`Change slot for your ${name}`}
           className={ctl}

@@ -70,7 +70,7 @@ export default function BookSlotPage() {
           key={type.speech_type_id}
           type={type}
           canChange={types.length > 1}
-          startMove={params.get("move") === "1"}
+          startMove={params.get("move")}
           onChangeType={() => setParams({}, { replace: false })}
         />
       ) : (
@@ -161,12 +161,13 @@ function groupDays(slots: Slot[]): Day[] {
 function TypeBooking({
   type,
   canChange,
-  startMove = false,
+  startMove = null,
   onChangeType,
 }: {
   type: PickerType;
   canChange: boolean;
-  startMove?: boolean;
+  /** `?move=<booking id>` (or `1` for the first booking) opens straight into choosing a new slot. */
+  startMove?: string | null;
   onChangeType: () => void;
 }) {
   const qc = useQueryClient();
@@ -413,8 +414,9 @@ function TypeBooking({
   useEffect(() => {
     if (!startMove || moveStarted.current || !booking || closed || !data) return;
     moveStarted.current = true;
-    setMoving(booking.booking_id);
-    setPicked(days.find((d) => d.open.length > 0 && d.date !== booking.slot_date)?.date ?? null);
+    const target = bookings.find((b) => b.booking_id === startMove) ?? booking;
+    setMoving(target.booking_id);
+    setPicked(days.find((d) => d.open.length > 0 && d.date !== target.slot_date)?.date ?? null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startMove, booking?.booking_id, closed, data]);
 
@@ -429,7 +431,7 @@ function TypeBooking({
     return () => {
       window.removeEventListener("pagehide", release);
       const h = liveHold.current;
-      if (h?.expiresAt) toast({ message: `Released your hold on ${formatSlotDate(h.date)}, slot ${h.slotNumber}, as you left booking.` });
+      if (h?.expiresAt) toast({ message: `Released your hold on ${formatSlotDate(h.date)}, slot ${h.slotNumber}, as you left booking.`, duration: 8000 });
       release();
     };
   }, []);

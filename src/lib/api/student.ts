@@ -90,6 +90,9 @@ export type Booking = {
 export type CareerStats = {
   days_submitted: number;
   participation_score: number;
+  /** True once the student rated anyone today (course day, New York). */
+  counted_today?: boolean;
+  rated_today?: number;
   submission_count: number;
   received_released: number;
   by_speech_type?: { speech_type_id: string; name: string; count: number }[];

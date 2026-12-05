@@ -407,6 +407,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         setAnnounce(`Rating for ${name} was not saved. ${why}`);
         toast({
           message: `Couldn’t submit your rating for ${name}. ${why}`,
+          duration: 8000,
           ...(codeClosed ? {} : { undoLabel: "Review", undo: () => select(id) }),
         });
         if (isApiError(err, "presenter_not_scheduled")) void presentersQ.refetch();

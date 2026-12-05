@@ -102,6 +102,8 @@ begin
   perform tt.eq(app.days_submitted(st[3]), 11, 'days_submitted counts distinct New York days');
   perform tt.eq((app.session_check(tok[3]) ->> 'participation_score')::int, 10, 'session_check uses the same score');
   perform tt.eq((app.career_stats(tok[3]) ->> 'participation_score')::int, 10, 'career_stats uses the same score');
+  perform tt.eq(app.career_stats(tok[1]) ->> 'counted_today', 'true', 'career_stats says today is counted after a submission today');
+  perform tt.eq(app.career_stats(tok[3]) ->> 'counted_today', 'false', 'career_stats: only past days, today is not counted');
   update public.peer_feedback set hidden = true where reviewer_id = st[3];
   perform tt.eq(app.days_submitted(st[3]), 11, 'hiding feedback does not remove the reviewer''s participation days');
   select x into r from jsonb_array_elements(app.export_grades(u, sec) -> 'rows') x where x ->> 'student_id' = st[3]::text;

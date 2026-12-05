@@ -194,7 +194,7 @@ export default function ManageBookingsPage() {
                           }}
                           changeControl={
                             <TLink
-                              to={`/dashboard/book-slot?type=${b.speech_type_id}&move=1`}
+                              to={`/dashboard/book-slot?type=${b.speech_type_id}&move=${b.booking_id}`}
                               prefetchData={() => prefetchBook(b.speech_type_id)}
                               aria-label={`Change slot for your ${name}`}
                               className={buttonVariants({ variant: "secondary", size: "md" })}

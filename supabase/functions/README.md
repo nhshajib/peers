@@ -100,7 +100,7 @@ Session lifetime: min(12 h, next New York midnight); any 401 `session_invalid` m
 | `today_presenters` | `code` | `{ok, speech_type_id, presenters:[{presenter_id,display_name,presentation_order}]}` (today, minus already rated, minus self) |
 | `list_completed` | `code` | `{ok, presenter_ids:[...]}` rated today |
 | `submit_feedback` | `code, presenter_id, ratings:{preparation,nonverbals,clarity,interest,dynamism}` (ints 1-5), `comments?` (<= 2000) | `{ok, feedback_id, days_submitted, server_now}`. Profanity is masked in the edge (`f***`) and flagged. 409 `already_submitted`; 422 `cannot_rate_self`, `presenter_not_scheduled`, `invalid_rating` |
-| `career_stats` | - | `{days_submitted, participation_score, submission_count, received_released, ...}` |
+| `career_stats` | - | `{days_submitted, participation_score, counted_today, rated_today, submission_count, received_released, ...}` |
 | `get_student_feedback` | `speech_type_id?` | `{locked, submission_count, days_submitted, participation_score, items:[{id,speech_type_id,speech_type,ratings,comments,released_at,reported}], server_now}` (released, non-hidden, no rater identity; `locked` until the first submission) |
 | `get_section_roster` | - | `{students:[{id,display_name}]}` |
 | `list_sections` | - | `{sections:[{id,name,student_view_fields}]}` |

@@ -142,7 +142,7 @@ describe("manage bookings", () => {
     expect(formatFullDate("2026-12-10")).toBe("Thursday, December 10, 2026");
     expect(formatDate("2026-12-10")).toBe("Thu, Dec 10");
     // Change slot opens the seat map on Book, straight into choosing a new slot.
-    expect(screen.getByRole("link", { name: "Change slot for your Persuasive speech" }).getAttribute("href")).toBe("/dashboard/book-slot?type=pers&move=1");
+    expect(screen.getByRole("link", { name: "Change slot for your Persuasive speech" }).getAttribute("href")).toBe("/dashboard/book-slot?type=pers&move=b1");
     expect((screen.getByText(`Persuasive speech, ${formatDate("2099-12-03")}, slot 2`).closest("details") as HTMLDetailsElement).open).toBe(false);
     // No codes anywhere.
     expect(document.body.textContent).not.toMatch(/code/i);
