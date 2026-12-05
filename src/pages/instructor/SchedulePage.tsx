@@ -280,7 +280,7 @@ function ScheduleSkeleton() {
       </span>
       <h1 className="text-h1 lg:text-title">Schedule and codes</h1>
       <Skeleton className="mt-2 h-5 w-80 max-w-full" />
-      <Skeleton className="mt-6 h-[220px] w-full rounded-xl" />
+      <Skeleton className="-mx-5 mt-6 h-[296px] sm:mx-0 sm:h-[262px] sm:rounded-xl" />
       <EditorSkeleton />
     </div>
   );

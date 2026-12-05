@@ -140,7 +140,7 @@ export default function FeedbackPage() {
           current={filters.status}
           onSelect={(k) => setFilter("status", k)}
           items={statusTabs.map((t) => ({ ...t, count: counts[t.key] }))}
-          className="max-sm:-mx-1"
+          className="max-sm:-mx-5 max-sm:flex-nowrap max-sm:overflow-x-auto max-sm:px-5"
         />
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <Field label="Speech" className="sm:w-56">

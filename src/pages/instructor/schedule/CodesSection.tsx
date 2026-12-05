@@ -64,7 +64,7 @@ export function CodesSection({
           </h2>
           <p className="mt-1 text-small text-ink-2">One code per speech and day. A code stops working at midnight.</p>
         </div>
-        <Button variant="secondary" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onIntent({ kind: "create" })}>
+        <Button variant="secondary" size="sm" className="self-start max-lg:h-11 max-lg:px-4" onClick={() => onIntent({ kind: "create" })}>
           <Icon name="plus" size={18} />
           Make a code
         </Button>
@@ -121,7 +121,7 @@ export function CodesSection({
                           {c.code}
                         </span>
                       </Td>
-                      <Td>
+                      <Td className="whitespace-nowrap">
                         {state === "active" ? (
                           <StatusLabel tone="success">{codeUntil(c, today)}</StatusLabel>
                         ) : state === "off" ? (

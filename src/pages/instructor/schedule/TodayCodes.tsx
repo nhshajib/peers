@@ -34,7 +34,7 @@ export function TodayCodes({ codes, loading, failed, onRetry, today, onRegenerat
     <section
       aria-labelledby="today-codes-h"
       data-theme="dark"
-      className="-mx-5 mt-6 bg-band px-5 py-6 text-foreground sm:mx-0 sm:rounded-xl sm:px-7 lg:py-7"
+      className="pf-band-edge -mx-5 mt-6 bg-band px-5 py-6 text-foreground sm:mx-0 sm:rounded-xl sm:px-7 lg:py-7"
     >
       <h2 id="today-codes-h" className="text-small font-semibold text-ink-2">
         {todays.length > 1 ? "Submit codes today" : "Submit code today"}
@@ -45,9 +45,10 @@ export function TodayCodes({ codes, loading, failed, onRetry, today, onRegenerat
           <span role="status" className="sr-only">
             Loading today’s codes
           </span>
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="mt-2 h-16 w-72 max-w-full" />
-          <Skeleton className="mt-3 h-5 w-48" />
+          <Skeleton className="h-6 w-44" />
+          <Skeleton className="mt-1 h-[52px] w-72 max-w-full sm:h-[70px]" />
+          <Skeleton className="mt-2 h-5 w-48" />
+          <Skeleton className="mt-4 h-24 w-72 max-w-full sm:h-11 sm:w-96 lg:h-9" />
         </div>
       ) : failed ? (
         <ErrorState className="mt-2" onRetry={onRetry}>

@@ -293,15 +293,11 @@ export function LineupEditor({ date, typeId, onPick, lineups, rows, students, sp
                   Discard changes
                 </Button>
               </>
-            ) : (
-              <Button
-                variant={canPublish ? "primary" : "secondary"}
-                disabled={!canPublish}
-                onClick={() => setConfirm("publish")}
-              >
-                {lineup?.published && drafts.length === 0 ? "Published" : `Publish ${typeLabel} days`}
+            ) : canPublish ? (
+              <Button variant="primary" onClick={() => setConfirm("publish")}>
+                Publish {typeLabel} days
               </Button>
-            )}
+            ) : null}
             {order.length > 1 ? (
               <Button variant="ghost" onClick={shuffle}>
                 <Icon name="refresh" size={18} />
