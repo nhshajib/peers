@@ -26,8 +26,10 @@ import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
 import { Input, Textarea } from "@/components/ui/Input";
 import { RatingScale } from "@/components/ui/RatingScale";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusLabel } from "@/components/ui/StatusLabel";
+import { SuccessCheck } from "@/components/ui/SuccessCheck";
 import { toast } from "@/components/ui/Toast";
 import { useStickyScrollPadding } from "@/lib/useStickyScrollPadding";
 
@@ -62,7 +64,7 @@ export default function SubmitFeedback() {
   const [codeNote, setCodeNote] = useState<CodeNote | null>(null);
 
   return (
-    <div className="px-5 pt-5 lg:max-w-2xl lg:px-0 lg:pt-8">
+    <div className="px-5 pt-5 lg:max-w-measure lg:px-0 lg:pt-8">
       {code ? (
         <RatingDay
           key={code.code}
@@ -141,8 +143,7 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | nul
 
   return (
     <>
-      <h1 className="text-h1">Rate presenters</h1>
-      <p className="mt-2 text-ink-2">Enter the code your instructor shows in class to rate today’s speeches</p>
+      <PageHeader title="Rate presenters" lede="Enter the code your instructor shows in class to rate today’s speeches." />
       {note ? (
         <div role={note.tone === "destructive" ? "alert" : "status"} className="mt-4">
           <Callout tone={note.tone} icon={note.tone === "neutral" ? "clock" : undefined}>
@@ -251,6 +252,9 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [showMissing, setShowMissing] = useState(false);
+  // The success line shown above the next presenter after each rating.
+  const [lastRated, setLastRated] = useState<{ id: string; name: string } | null>(null);
+  const noteRef = useRef<HTMLDivElement>(null);
   const [announce, setAnnounce] = useState("");
   const [closed, setClosed] = useState(() => Date.parse(code.expiresAt) <= serverNow());
   const nameRef = useRef<HTMLHeadingElement>(null);
@@ -280,7 +284,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     focusNext.current = null;
     const el = target === "done" ? doneRef.current : nameRef.current;
     el?.focus({ preventScroll: true });
-    el?.scrollIntoView({ block: "nearest" });
+    (target === "name" && noteRef.current ? noteRef.current : el)?.scrollIntoView({ block: "nearest" });
   });
 
   const loading = presentersQ.isPending || completedQ.isPending;
@@ -292,8 +296,8 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         <span role="status" className="sr-only">
           Loading today’s presenters…
         </span>
-        <h1 className="text-h1">Rate presenters</h1>
-        <Skeleton className="mt-3 h-5 w-56" />
+        <PageHeader title="Rate presenters" lede={<Skeleton className="mt-0.5 h-5 w-56" />} />
+        <Skeleton className="mt-2 h-5 w-48" />
         <div className="mt-5 grid grid-cols-4 gap-2 border-b border-border pb-2" aria-hidden="true">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-11" />
@@ -310,7 +314,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   if (loadError && !isApiError(loadError, "invalid_code") && !closedError) {
     return (
       <>
-        <h1 className="text-h1">Rate presenters</h1>
+        <PageHeader title="Rate presenters" />
         <ErrorState onRetry={() => Promise.all([presentersQ.refetch(), completedQ.refetch()])}>
           Couldn’t load today’s presenters. Check your connection and try again.
         </ErrorState>
@@ -333,6 +337,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   const select = (id: string) => {
     setCurrentId(id);
     setShowMissing(false);
+    setLastRated(null);
     focusNext.current = "name";
   };
 
@@ -359,6 +364,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     setRolledBack((s) => without(s, id));
     setCurrentId(next?.presenter_id ?? null);
     setShowMissing(false);
+    setLastRated({ id, name });
     setAnnounce(next ? `Rating for ${name} submitted. Now rating ${next.display_name}.` : `Rating for ${name} submitted. You rated everyone on today’s list.`);
     focusNext.current = next ? "name" : "done";
 
@@ -385,6 +391,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         }
         setLocalDone((s) => without(s, id));
         setRolledBack((s) => new Set(s).add(id));
+        setLastRated((l) => (l?.id === id ? null : l));
         if (isApiError(err, "invalid_code")) {
           // The code was changed or withdrawn: nothing more can be sent with it.
           onCodeRejected({
@@ -419,18 +426,22 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
 
   return (
     <>
-      <h1 className="text-h1">Rate presenters</h1>
+      <PageHeader
+        title="Rate presenters"
+        lede={
+          <>
+            {code.speechTypeName ? `${speechName(code.speechTypeName)} code accepted.` : "Code accepted."}{" "}
+            <button
+              type="button"
+              onClick={() => onCodeRejected(null)}
+              className="inline-flex min-h-6 items-center font-medium text-foreground underline underline-offset-[3px]"
+            >
+              Use a different code
+            </button>
+          </>
+        }
+      />
       <div className="mt-2 flex flex-col items-start gap-1">
-        <span className="text-small text-ink-2">
-          {code.speechTypeName ? `${speechName(code.speechTypeName)} code accepted.` : "Code accepted."}{" "}
-          <button
-            type="button"
-            onClick={() => onCodeRejected(null)}
-            className="inline-flex min-h-6 items-center font-medium text-foreground underline underline-offset-[3px]"
-          >
-            Use a different code
-          </button>
-        </span>
         {closed && !allDone ? (
           <StatusLabel tone="destructive">The code closed at {closeTime}</StatusLabel>
         ) : allDone ? (
@@ -465,7 +476,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
                   disabled={isDone || closed}
                   onClick={() => select(p.presenter_id)}
                   className={cn(
-                    "relative flex min-h-14 min-w-[76px] flex-1 flex-col items-start gap-0.5 px-1 pb-2.5 pt-2 text-left text-[15px] leading-5",
+                    "relative flex min-h-14 min-w-[76px] flex-1 flex-col items-start gap-0.5 px-1 pb-2.5 pt-2 text-left text-small",
                     "transition-[color] duration-1 ease-out disabled:cursor-default",
                     isCurrent ? "font-semibold text-foreground" : "font-medium text-ink-2",
                   )}
@@ -484,32 +495,37 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
       )}
 
       {allDone ? (
-        <section aria-labelledby="done-h" className="pt-7 fade-in">
-          <StatusLabel tone="success">Rated {plural(ratedCount, "presenter")} today</StatusLabel>
-          <h2 id="done-h" ref={doneRef} tabIndex={-1} className="mt-2 font-display text-h2 outline-none">
-            You rated everyone on today’s list
-          </h2>
-          <p className="mt-1.5 text-ink-2">
-            Today is counted.
-            {days !== undefined ? (
-              <>
-                {" "}
-                You have{" "}
-                <b className="tnum font-semibold text-foreground">
-                  {participationScore(days)} of {REQUIRED_DAYS}
-                </b>{" "}
-                days counted.
-              </>
-            ) : null}
-          </p>
-          <TLink
-            to="/dashboard"
-            back
-            prefetchData={() => prefetchStudent("stats")}
-            className={cn(buttonVariants({ variant: "primary", size: "lg", block: true }), "mt-5 lg:w-auto lg:min-w-[240px]")}
-          >
-            Back to home
-          </TLink>
+        // Success pattern (DESIGN.md section 4): check, past tense, the specifics, then the
+        // next action as a secondary button (going home is not a task, so not crimson).
+        <section aria-labelledby="done-h" className="flex items-start gap-4 pt-8">
+          <SuccessCheck size={40} className="mt-0.5" />
+          <div className="min-w-0">
+            <h2 id="done-h" ref={doneRef} tabIndex={-1} className="font-display text-h2 outline-none">
+              You rated everyone on today’s list
+            </h2>
+            <p className="mt-1 text-ink-2">
+              Rated {plural(ratedCount, "presenter")}
+              {code.speechTypeName ? ` for the ${speechName(code.speechTypeName)}` : ""}. Today is counted.
+              {days !== undefined ? (
+                <>
+                  {" "}
+                  You have{" "}
+                  <b className="tnum font-semibold text-foreground">
+                    {participationScore(days)} of {REQUIRED_DAYS}
+                  </b>{" "}
+                  days counted.
+                </>
+              ) : null}
+            </p>
+            <TLink
+              to="/dashboard"
+              back
+              prefetchData={() => prefetchStudent("stats")}
+              className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "mt-5")}
+            >
+              Back to home
+            </TLink>
+          </div>
         </section>
       ) : closed && total > 0 ? (
         <div className="mt-6">
@@ -523,7 +539,18 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
 
       {current ? (
         <form id="rating" key={current.presenter_id} onSubmit={submit} noValidate className="fade-in">
-          <div className="pb-1 pt-6">
+          {lastRated && lastRated.id !== current.presenter_id ? (
+            <div key={lastRated.id} ref={noteRef} className="mt-6 flex scroll-mt-4 items-center gap-3">
+              <SuccessCheck size={24} />
+              <p className="text-small">
+                <b className="font-semibold">Rated {lastRated.name}.</b>{" "}
+                <span className="tnum text-ink-2">
+                  {ratedCount} of {total} done.
+                </span>
+              </p>
+            </div>
+          ) : null}
+          <div className={cn("pb-1", lastRated && lastRated.id !== current.presenter_id ? "pt-5" : "pt-6")}>
             <h2 ref={nameRef} tabIndex={-1} className="text-presenter outline-none [overflow-wrap:anywhere]">
               {current.display_name}
             </h2>
@@ -612,7 +639,7 @@ function SubmitBar({ ratings, showMissing }: { ratings: Partial<Ratings>; showMi
       )}
     >
       <div className="min-w-0">
-        <div className="grid w-[120px] grid-cols-5 gap-[3px]" aria-hidden="true">
+        <div className="grid w-[120px] grid-cols-5 gap-1" aria-hidden="true">
           {CRITERIA.map((c, i) => (
             <span key={c.key} className="h-1 overflow-hidden bg-border">
               <span
