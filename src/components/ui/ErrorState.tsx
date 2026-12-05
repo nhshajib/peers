@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./Button";
+import { StateLayout } from "./EmptyState";
 import { Icon } from "./Icon";
 
 type ErrorStateProps = {
@@ -12,7 +13,7 @@ type ErrorStateProps = {
   className?: string;
 };
 
-/** Icon plus a sentence naming what failed, and a way out. */
+/** Icon plus a sentence naming what failed, and a way out. Same layout as EmptyState. */
 export function ErrorState({ children, onRetry, retryLabel = "Try again", className }: ErrorStateProps) {
   const [retrying, setRetrying] = useState(false);
   const retry = async () => {
@@ -25,17 +26,22 @@ export function ErrorState({ children, onRetry, retryLabel = "Try again", classN
     }
   };
   return (
-    <div role="alert" className={cn("flex items-start gap-2.5 py-4", className)}>
-      <Icon name="alert" size={20} className="text-destructive" />
-      <div className="min-w-0">
-        <p className="text-small text-foreground">{children}</p>
-        {onRetry ? (
-          <Button className="mt-3" onClick={retry} loading={retrying} loadingLabel="Trying again…">
+    <StateLayout
+      role="alert"
+      icon="alert"
+      iconClassName="text-destructive"
+      textClassName="text-foreground"
+      className={cn("py-4", className)}
+      action={
+        onRetry ? (
+          <Button onClick={retry} loading={retrying} loadingLabel="Trying again…">
             <Icon name="refresh" size={16} />
             {retryLabel}
           </Button>
-        ) : null}
-      </div>
-    </div>
+        ) : null
+      }
+    >
+      {children}
+    </StateLayout>
   );
 }

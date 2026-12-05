@@ -93,8 +93,10 @@ export const RatingScale = forwardRef<HTMLFieldSetElement, RatingScaleProps>(fun
               <span
                 aria-hidden="true"
                 className={cn(
-                  "tnum grid h-12 place-items-center rounded border border-input bg-card text-[18px] font-semibold leading-none",
-                  "transition-[background-color,color,border-color] duration-1 ease-out",
+                  "tnum grid h-12 place-items-center rounded border border-input bg-card text-h2 font-semibold leading-none",
+                  // The selected fill is instant (DESIGN.md: a final state never waits for an
+                  // animation); only the press moves, a 120 ms scale on transform.
+                  "transition-transform duration-1 ease-out group-active:scale-[0.96] motion-reduce:group-active:scale-100",
                   "group-hover:border-foreground",
                   "peer-checked:border-foreground peer-checked:bg-foreground peer-checked:text-background",
                   "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring",
