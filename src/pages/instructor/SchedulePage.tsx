@@ -14,6 +14,7 @@ import { Table, TableFrame, TableScroll, TBody, Td, Th, THead, Tr } from "@/comp
 import { TodayCodes } from "./schedule/TodayCodes";
 import { LineupEditor } from "./schedule/LineupEditor";
 import { CodeDialogs, CodesSection, type CodeIntent } from "./schedule/CodesSection";
+import { ScheduleGenerator } from "./schedule/ScheduleGenerator";
 
 /**
  * Schedule and codes for the selected section: today's code on the ink band (projectable),
@@ -29,6 +30,7 @@ export default function SchedulePage() {
   const lineups = useMemo(() => groupLineups(presenters.data?.rows ?? []), [presenters.data]);
   const [intent, setIntent] = useState<CodeIntent>(null);
   const [picked, setPicked] = useState<{ sid: string; date: string; typeId: string } | null>(null);
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     document.title = section ? `Schedule and codes, ${section.name} | PeerFeedback` : "Schedule and codes | PeerFeedback";
@@ -74,6 +76,23 @@ export default function SchedulePage() {
       <PageHeader
         title="Schedule and codes"
         lede={section ? `Who presents when in ${section.name}, and the code students enter to rate them.` : undefined}
+        action={
+          <Button variant="secondary" disabled={!speechTypes.length || !students.data?.students.length} onClick={() => setGenerating(true)}>
+            Generate a schedule
+          </Button>
+        }
+      />
+
+      <ScheduleGenerator
+        open={generating}
+        onClose={() => setGenerating(false)}
+        onSaved={(date, typeId) => choose(date, typeId)}
+        speechTypes={speechTypes}
+        students={students.data?.students ?? []}
+        rows={presenters.data?.rows ?? []}
+        lineups={lineups}
+        today={today}
+        actions={actions}
       />
 
       <TodayCodes

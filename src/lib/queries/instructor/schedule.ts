@@ -72,6 +72,24 @@ export function useScheduleActions(sid: string | undefined) {
     onSettled: () => refresh("presenters"),
   });
 
+  /** The generator's save: every day of one speech in one presenters_save (each named day is replaced). */
+  const saveDays = useMutation({
+    mutationFn: async (v: { speech_type_id: string; days: Array<{ date: string; order: string[] }> }) => {
+      const rows = v.days.flatMap((d) =>
+        d.order.map((student_id, i) => ({
+          student_id,
+          speech_type_id: v.speech_type_id,
+          scheduled_date: d.date,
+          presentation_order: i + 1,
+        })),
+      );
+      if (!rows.length) return { saved: 0 };
+      const r = await instructorApi<{ saved?: number }>("presenters_save", { section_id: section, rows });
+      return { saved: r.saved ?? rows.length };
+    },
+    onSettled: () => refresh("presenters"),
+  });
+
   const deleteRows = useMutation({
     mutationFn: (ids: string[]) => instructorApi<{ deleted: number }>("presenters_delete", { section_id: section, ids }),
     onSettled: () => refresh("presenters"),
@@ -107,7 +125,7 @@ export function useScheduleActions(sid: string | undefined) {
     onSettled: () => refresh("codes"),
   });
 
-  return { saveLineup, deleteRows, publish, codesFromSchedule, generateCode, regenerateCode, deactivateCode };
+  return { saveLineup, saveDays, deleteRows, publish, codesFromSchedule, generateCode, regenerateCode, deactivateCode };
 }
 
 /* ---------- pure helpers (unit tested) ---------- */

@@ -68,7 +68,7 @@ export default function StudentsPage() {
   const names = useNameCorrections(sid, "pending");
   const actions = useStudentActions(sid);
 
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => params.get("student"));
   const [adding, setAdding] = useState(false);
   const [importing, setImporting] = useState(false);
   const [issued, setIssued] = useState<IssuedCode | null>(null);

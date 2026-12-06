@@ -1,3 +1,4 @@
+import { IdleTimeout } from "./IdleTimeout";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,8 +18,10 @@ import { loadSectionSwitcher, mainNav, SidebarBody, type SidebarProps } from "./
 
 const loadMobileMenu = () => import("./MobileMenu");
 const MobileMenu = lazy(loadMobileMenu);
+const loadPalette = () => import("./CommandPalette");
+const CommandPalette = lazy(() => loadPalette().then((m) => ({ default: m.CommandPalette })));
 
-type Leave = "session_expired" | "signed_out";
+type Leave = "session_expired" | "signed_out" | "idle";
 
 /** Edge functions that carry the instructor JWT: a 401 from any of them means the session is gone. */
 const JWT_FUNCTIONS = new Set(["instructor-api", "ai-insights", "super-admin"]);
@@ -46,7 +49,7 @@ export default function InstructorLayout() {
       if (reason === "signed_out") setSigningOut(true);
       try {
         // Global sign-out revokes the refresh token; if that call fails, still forget it here.
-        const { error } = reason === "signed_out" ? await supabase.auth.signOut() : { error: true };
+        const { error } = reason !== "session_expired" ? await supabase.auth.signOut() : { error: true };
         if (error) await supabase.auth.signOut({ scope: "local" });
       } catch {
         await supabase.auth.signOut({ scope: "local" }).catch(() => {});
@@ -69,6 +72,22 @@ export default function InstructorLayout() {
   useEffect(() => {
     if (isApiError(init.error) && init.error.status === 401) void leave("session_expired");
   }, [init.error, leave]);
+
+  const onIdle = useCallback(() => void leave("idle"), [leave]);
+
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [paletteMounted, setPaletteMounted] = useState(false);
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteMounted(true);
+        setPaletteOpen((o) => !o);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuMounted, setMenuMounted] = useState(false);
@@ -96,6 +115,7 @@ export default function InstructorLayout() {
   }
 
   const data = init.data;
+  const paletteKey = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K";
   const current = data?.semesters.find((s) => s.is_current);
   const sidebarProps: SidebarProps = {
     pathname,
@@ -124,6 +144,7 @@ export default function InstructorLayout() {
   return (
     <ToastProvider>
       <SkipLink />
+      {auth.status === "signed_in" ? <IdleTimeout onTimeout={onIdle} /> : null}
       <div className="min-h-dvh lg:grid lg:grid-cols-[264px_minmax(0,1fr)]">
         <aside
           aria-label="Instructor"
@@ -132,6 +153,19 @@ export default function InstructorLayout() {
           <span className="px-2 pt-1.5">
             <Wordmark />
           </span>
+          <button
+            type="button"
+            onPointerEnter={() => loadPalette().catch(() => {})}
+            onClick={() => {
+              setPaletteMounted(true);
+              setPaletteOpen(true);
+            }}
+            className="flex h-10 items-center gap-2 rounded-md border border-input bg-card px-3 text-small text-ink-2 hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Icon name="search" size={16} />
+            <span className="mr-auto">Search</span>
+            <kbd className="font-sans text-small">{paletteKey}</kbd>
+          </button>
           <SidebarBody {...sidebarProps} />
         </aside>
 
@@ -153,6 +187,11 @@ export default function InstructorLayout() {
             Menu
           </Button>
         </header>
+        {paletteMounted ? (
+          <Suspense fallback={null}>
+            <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} superAdmin={!!data?.is_super_admin} />
+          </Suspense>
+        ) : null}
         {menuMounted ? (
           <Suspense fallback={null}>
             <MobileMenu open={menuOpen} onOpenChange={setMenuOpen} {...sidebarProps} />

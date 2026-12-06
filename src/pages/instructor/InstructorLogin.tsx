@@ -14,7 +14,7 @@ import { AuthShell, PasswordInput } from "./AuthShell";
 import { afterSignIn, backupCodeProblem, loginProblem, type LoginProblem } from "./loginErrors";
 
 type Mode = "signin" | "reset" | "backup";
-type NavState = { from?: string; reason?: "session_expired" | "signed_out" | "password_set"; mode?: Mode } | null;
+type NavState = { from?: string; reason?: "session_expired" | "signed_out" | "password_set" | "idle"; mode?: Mode } | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -162,6 +162,10 @@ function SignInForm({
       {notice === "session_expired" && !problem ? (
         <Callout className="mt-5" icon="clock">
           Your session ended. Sign in again to pick up where you left off.
+        </Callout>
+      ) : notice === "idle" && !problem ? (
+        <Callout className="mt-5" icon="clock">
+          You were signed out after 25 minutes without activity, to keep student records private. Sign in again to continue.
         </Callout>
       ) : notice === "signed_out" && !problem ? (
         <p role="status" className="mt-5">
