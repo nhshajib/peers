@@ -301,15 +301,15 @@ export default function StudentsPage() {
               ) : (
                 <>
                   <TableScroll>
-                    <Table caption={`Students in ${sectionName}, sorted by last name. ${visible.length} shown.`} className="min-w-[760px]">
+                    <Table caption={`Students in ${sectionName}, sorted by last name. ${visible.length} shown.`} className="sm:min-w-[760px]">
                       <THead>
                         <Tr>
                           <Th>Name</Th>
                           <Th>Sign-in</Th>
                           <Th numeric>Days counted</Th>
-                          <Th>University ID</Th>
+                          <Th className="hidden sm:table-cell">University ID</Th>
                           <Th>Active</Th>
-                          <Th>
+                          <Th className="hidden sm:table-cell">
                             <span className="sr-only">Quick action</span>
                           </Th>
                         </Tr>
@@ -433,11 +433,11 @@ function RosterRow({
           <span className="text-muted-foreground">…</span>
         )}
       </Td>
-      <Td className={s.has_university_id ? "" : "text-muted-foreground"}>{s.has_university_id ? "On file" : "None"}</Td>
+      <Td className={cn("hidden sm:table-cell", !s.has_university_id && "text-muted-foreground")}>{s.has_university_id ? "On file" : "None"}</Td>
       <Td className="py-1">
         <Switch checked={s.is_active} disabled={toggling} onCheckedChange={onToggle} aria-label={`Active: ${s.display_name}`} />
       </Td>
-      <Td align="right" className="py-1">
+      <Td align="right" className="hidden py-1 sm:table-cell">
         {state === "reset" && reset ? (
           <Button className={compact} onClick={() => run(() => onReset(reset))} loading={busy} loadingLabel="Resetting…" aria-label={`Reset PIN for ${s.display_name}`}>
             Reset PIN

@@ -227,7 +227,7 @@ function NameRow({ r, actions, sectionName }: { r: NameCorrectionRequest; action
   if (r.status !== "pending") {
     return (
       <Row
-        title={title}
+        title={r.status === "approved" ? `Renamed to ${requested}` : `Asked to be listed as ${requested}`}
         meta={meta}
         status={r.status === "approved" ? <StatusLabel tone="success">Approved</StatusLabel> : <StatusLabel tone="muted">Declined</StatusLabel>}
       />
