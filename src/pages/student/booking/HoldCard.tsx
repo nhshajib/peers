@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { formatSlotDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useStickyScrollPadding } from "@/lib/useStickyScrollPadding";
 import { Button } from "@/components/ui/Button";
@@ -52,7 +52,7 @@ export function HoldCard({
   const left = pending ? totalSeconds : counted;
   const stage = holdStage(left);
   const s = stages[stage];
-  const where = `${formatSlotDate(hold.date)}, slot ${hold.slotNumber}`;
+  const where = `${formatDate(hold.date)}, slot ${hold.slotNumber}`;
 
   // Polite announcements: once a minute and at stage changes.
   const [spoken, setSpoken] = useState("");
@@ -100,7 +100,7 @@ export function HoldCard({
             {formatClock(left)}
           </span>
           <span className="tnum block truncate text-small text-ink-2">
-            {expired ? `Slot ${hold.slotNumber} is open again` : `${formatSlotDate(hold.date)}, slot ${hold.slotNumber} of ${hold.slotsInDay}`}
+            {expired ? `Slot ${hold.slotNumber} is open again` : `${formatDate(hold.date)}, slot ${hold.slotNumber} of ${hold.slotsInDay}`}
           </span>
         </span>
         {expired ? (
@@ -121,7 +121,7 @@ export function HoldCard({
           </Button>
         )}
       </div>
-      <div className="mt-3 h-1 overflow-hidden rounded-[2px] bg-border" aria-hidden="true">
+      <div className="mt-3 h-1 overflow-hidden bg-border" aria-hidden="true">
         <span
           data-testid="drain"
           className={cn("block h-full origin-left transition-[transform,background-color] ease-linear", s.bar)}

@@ -70,13 +70,13 @@ export default function Landing() {
           <div className="pf-stagger">
             <h1
               id="home-h"
-              className="pf-lcp max-w-[15ch] text-[30px] leading-[34px] tracking-[-0.02em] sm:text-[42px] sm:leading-[46px] lg:text-[clamp(46px,4.2vw,60px)] lg:leading-[1.06] lg:tracking-[-0.025em]"
+              className="pf-lcp max-w-[15ch] text-display-s sm:text-display-m lg:text-display-l xl:text-display-xl"
             >
               Rate today’s speeches, then book your own
             </h1>
             <p
               style={{ ["--i" as string]: 1 }}
-              className="mt-3 max-w-[48ch] text-ink-2 sm:text-[18px] sm:leading-7 lg:mt-5"
+              className="mt-3 max-w-[48ch] text-ink-2 sm:text-lead lg:mt-5"
             >
               Enter the class code, rate each classmate who speaks, and the day counts toward your grade. Read the feedback
               left for you and book the slot you speak in.
@@ -92,7 +92,7 @@ export default function Landing() {
             // sections load never moves anything on screen (CLS).
             // Once the student is past step 1 the form gets a full screen, so it can rise to the top.
             "col-start-2 row-start-2 min-h-[480px] w-full min-w-0 max-w-[480px] self-start pb-10 pt-6 has-[[data-rise]]:min-h-[calc(100dvh-12px)]",
-            "lg:col-start-4 lg:row-[1/3] lg:mt-6 lg:min-h-0 lg:max-w-none lg:has-[[data-rise]]:min-h-0 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-8 lg:shadow-overlay",
+            "lg:col-start-4 lg:row-[1/3] lg:mt-6 lg:min-h-0 lg:max-w-none lg:has-[[data-rise]]:min-h-0 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-8 lg:shadow-raised",
           )}
         >
           {session ? <SignedIn session={session} /> : <SignInCard />}

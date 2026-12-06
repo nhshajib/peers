@@ -257,7 +257,7 @@ export function Pagination({ page, pageSize, total, noun }: PaginationProps) {
             to={href(p)}
             aria-current={p === page ? "page" : undefined}
             aria-label={`Page ${p}`}
-            className={cn(cell, "tnum", p === page && "font-semibold shadow-[inset_0_0_0_1px_hsl(var(--foreground))]")}
+            className={cn(cell, "tnum", p === page && "font-semibold ring-1 ring-inset ring-foreground")}
           >
             {p}
           </TLink>

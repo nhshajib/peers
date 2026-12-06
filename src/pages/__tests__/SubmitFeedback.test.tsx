@@ -91,6 +91,8 @@ describe("rating", () => {
     // Synchronously after the click: next presenter, Priya rated.
     expect(screen.getByRole("heading", { name: "Daniel Reyes" })).toBeTruthy();
     expect(queueButton(/Priya Natarajan, rated/)).toBeTruthy();
+    // Success pattern above the next presenter: past tense and the specifics.
+    expect(screen.getByText("Rated Priya Natarajan.")).toBeTruthy();
     expect(api.submitFeedback).toHaveBeenCalledWith(expect.anything(), {
       code: "YHY7G7",
       presenter_id: "priya",

@@ -34,15 +34,15 @@ Light / dark hex. Full HSL table and measured contrast: `design/final/DESIGN-SYS
 
 | Role | Token | Light | Dark | Used for | Never for |
 |---|---|---|---|---|---|
-| Page | `background` | #F6F4EF | #141311 | The canvas | Cards, inputs |
-| Sunken | `paper-2` / `muted` / `secondary` | #ECE9E2 | #1F1E1A | Panels, skeletons, secondary buttons | Raised objects |
-| Raised | `card` | #FFFFFF | #1C1B18 | The one raised object, inputs | Page background |
-| Overlay | `popover` | #FFFFFF | #22211D | Dialogs, sheets, menus, toast | Inline content |
-| Band | `bg-band` (target token `surface-band`) | #1A1917-family ink | lifted ink with hairline top and bottom (target) | One hero status band per page | Repeated bands, buttons |
+| Page | `background` | #F6F4EF | #131210 (7 %) | The canvas | Cards, inputs |
+| Sunken | `paper-2` / `muted` / `secondary` | #ECE9E2 | #191815 (9 %) | Panels, skeletons, secondary buttons | Raised objects |
+| Raised | `card` | #FFFFFF | #1E1D1A (11 %) | The one raised object, inputs | Page background |
+| Overlay | `popover` | #FFFFFF | #292823 (15 %) | Dialogs, sheets, menus, toast | Inline content |
+| Band | `surface-band` (class `bg-band`) | #1A1917-family ink | #24221F (13 %) with a hairline top and bottom | One hero status band per page | Repeated bands, buttons |
 | Text strong | `foreground` | #1A1917 | #ECE8E0 | Titles, body | |
 | Text body 2 | `ink-2` | #45433E | #C7C2B8 | Labels, step names | Disabled text |
 | Text quiet | `muted-foreground` | #625F59 | #A6A196 | Meta, hints | Anything a person must read to act |
-| Action | `primary` (text) / `primary-fill` (fills) | #B23A1A | #DC6247 / #C0462A | Primary button, your hold, urgent deadline, current-item bar | Confirmed bookings, decoration, a second CTA on the screen |
+| Action | `primary` (text) / `primary-fill` (fills) | #B23A1A | #DF7158 / #C0462A | Primary button, your hold, urgent deadline, current-item bar | Confirmed bookings, decoration, a second CTA on the screen |
 | Action soft | `primary-soft` | #F7E5DC | #281410 | Your hold background | |
 | Destructive | `destructive` | #A3182E | #F58E9B | Cancel, delete, errors (always with an icon) | Anything that could read as the primary action |
 | Success | `success` / `success-soft` | #1E6B45 | #72C99B | Done, counted, booked confirmation check | Buttons |
@@ -96,7 +96,7 @@ Every component comes from `src/components/ui/*`; pages do not restyle them.
   text, applied instantly (animation is a press scale only).
 - **PIN cells**: 4 cells, active cell ink border + caret; error state = all cells
   destructive border + shake 280 ms (crossfade under reduced motion).
-- **Page header (target)**: optional step label, serif title, one-line `ink-2` lede,
+- **Page header**: optional step label, serif title, one-line `ink-2` lede,
   optional single action (right on desktop, below on phone). Same on student,
   instructor and legal pages.
 - **Booking ticket (target, one component)**: speech type label, date (short, serif),
@@ -108,7 +108,7 @@ Every component comes from `src/components/ui/*`; pages do not restyle them.
   `primary-soft`), held by others (dotted), taken (hatched), yours (ink fill).
 - **Speech / status row**: state mark (open ring or success check) + H3 title + one
   meta line + exactly one trailing control of one kind.
-- **Dialog / sheet**: `popover`, radius xl 12 (target token), `--elev-overlay`, focus
+- **Dialog / sheet**: `popover`, radius xl 12, `--elev-overlay`, focus
   trap, Esc closes, focus returns to the opener. Confirm dialogs name the object and the
   consequence ("Cancel your Persuasive speech on Wed, Dec 9, slot 3? The slot goes to the
   next student."). Bottom sheet on phone, centred dialog from 640 px.
@@ -123,7 +123,7 @@ Every component comes from `src/components/ui/*`; pages do not restyle them.
 
 - Spacing scale (4 pt): 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
 - Phone gutter 20; sections 28 to 36 apart. Desktop page padding 28 / 40; columns 40 apart.
-- Content widths (target): `measure` 680 px for reading pages (legal, feedback text),
+- Content widths (`max-w-measure`, `max-w-content`; instructor pages still target): `measure` 680 px for reading pages (legal, feedback text),
   `content` 936 px for app pages, `wide` for the instructor tables. Each page declares one.
 - Whitespace does the grouping: hairline rules between rows, not boxes around them.
   A raised card is a signal ("this is the object"), so there is at most one per screen.
@@ -134,16 +134,17 @@ Every component comes from `src/components/ui/*`; pages do not restyle them.
 |---|---|---|---|
 | L0 | `background` | flat | Page |
 | L1 | `paper-2` | flat | Sunken panels, skeletons |
-| L2 | `card` | 1 px `border` + soft raise (target token `--elev-raised`) | The one raised object: ticket, hold card, sign-in card |
+| L2 | `card` | 1 px `border` + soft raise (`--elev-raised`) | The one raised object: ticket, hold card, sign-in card |
 | L3 | `card` | `--elev-sticky` | Sticky submit bar, hold sheet above the tab bar |
 | L4 | `popover` | `--elev-overlay` | Dialogs, sheets, menus, toast |
 | Band | `surface-band` | flat ink | One hero band per page |
 
 Shadows are neutral ink at low alpha, never colored, never glows. Dark mode: every
 raised surface keeps a 1 px border; levels step up in lightness (page 7 %, sunken 9 %,
-raised 11 %, band 13 %, overlay 15 %, target). Radius: 4 (badges, cells), 6 (buttons,
-inputs, keys), 8 (status rows, tables, toast), 12 (sheets, dialogs, the band; target).
-No other radius values, no pills; avatar and switch are the only round shapes.
+raised 11 %, band 13 %, overlay 15 %). Radius: 4 (badges, cells), 6 (buttons,
+inputs, keys), 8 (status rows, tables, toast), 12 (sheets, dialogs, the band).
+`tailwind.config.ts` replaces (does not extend) the radius and shadow scales, so `rounded-2xl`
+or `shadow-md` do not exist. No other radius values, no pills; avatar and switch are the only round shapes.
 
 ## 7. Do's and don'ts
 

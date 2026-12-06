@@ -41,8 +41,8 @@ export function SegmentedControl<V extends string>({
             className={cn(
               "grid h-11 place-items-center truncate whitespace-nowrap rounded-sm px-2 text-small font-medium text-ink-2",
               "transition-[background-color,color,box-shadow] duration-1 ease-out",
-              "peer-checked:bg-card peer-checked:font-semibold peer-checked:text-foreground peer-checked:shadow-[0_0_0_1px_hsl(var(--border))]",
-              "dark:peer-checked:bg-accent dark:peer-checked:shadow-[0_0_0_1px_hsl(var(--input))]",
+              "peer-checked:bg-card peer-checked:font-semibold peer-checked:text-foreground peer-checked:ring-1 peer-checked:ring-border",
+              "dark:peer-checked:bg-accent dark:peer-checked:ring-input",
               "peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-ring",
             )}
           >

@@ -11,7 +11,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 
 /** The account pages that are not tabs. Shared by the avatar sheet and the desktop sidebar. */
 export const accountLinks: { label: string; to: string; icon: IconName; hint: string; prefetch?: () => void }[] = [
-  { label: "Your bookings", to: "/dashboard/manage-bookings", icon: "calendar", hint: "Tickets, codes, cancel or change", prefetch: () => prefetchStudent("bookings") },
+  { label: "Your bookings", to: "/dashboard/manage-bookings", icon: "calendar", hint: "Your speech slots, change or cancel", prefetch: () => prefetchStudent("bookings") },
   { label: "Profile and PIN", to: "/dashboard/profile", icon: "key", hint: "Your name, section and PIN" },
   { label: "Settings", to: "/dashboard/settings", icon: "settings", hint: "Theme and this device" },
 ];

@@ -8,7 +8,7 @@ type SuccessSheetProps = {
   onOpenChange: (open: boolean) => void;
   /** What happened, as a statement: "You’re booked". */
   title: ReactNode;
-  /** The specifics in one sentence: "Persuasive speech, Tuesday, 8 December 2026, slot 3." */
+  /** The specifics in one sentence: "Persuasive speech, Tuesday, December 8, 2026, slot 3." */
   description: ReactNode;
   /** A visual receipt under the sentence (the printed ticket). */
   children?: ReactNode;
@@ -51,7 +51,7 @@ export function SuccessSheet({
         <div className="flex items-start gap-4">
           <SuccessCheck size={48} className="mt-0.5" />
           <div className="min-w-0">
-            <DialogTitle className="pr-0 font-display text-[22px] leading-7">{title}</DialogTitle>
+            <DialogTitle className="pr-0 font-display text-h2">{title}</DialogTitle>
             <DialogDescription className="mt-1 text-body text-foreground">{description}</DialogDescription>
           </div>
         </div>

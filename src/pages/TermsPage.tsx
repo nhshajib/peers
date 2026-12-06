@@ -122,10 +122,10 @@ export default function TermsPage() {
     <LegalLayout
       title="Terms of use"
       lead={
-        <p>
+        <>
           The few rules that keep peer feedback fair and useful. In short: sign in as yourself, write feedback you would
           want to receive, and book only the slots you need.
-        </p>
+        </>
       }
       sections={sections}
       other={{ to: "/privacy", label: "Privacy notice" }}

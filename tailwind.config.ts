@@ -10,6 +10,23 @@ export default {
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     container: { center: true, padding: "1.25rem", screens: { "2xl": "1280px" } },
+    // DESIGN.md section 6: these replace Tailwind's scales (not extend), so only the token
+    // radii (4 / 6 / 8 / 12, plus full for avatars and switches) and the three elevations exist.
+    borderRadius: {
+      none: "0",
+      sm: "var(--radius-sm)",
+      DEFAULT: "var(--radius)",
+      md: "var(--radius)",
+      lg: "var(--radius-lg)",
+      xl: "var(--radius-xl)",
+      full: "9999px",
+    },
+    boxShadow: {
+      none: "none",
+      raised: "var(--elev-raised)",
+      sticky: "var(--elev-sticky)",
+      overlay: "var(--elev-overlay)",
+    },
     extend: {
       colors: {
         border: token("border"),
@@ -28,6 +45,7 @@ export default {
         card: pair("card"),
         popover: pair("popover"),
         "paper-2": token("paper-2"),
+        "surface-band": token("surface-band"),
         "rule-strong": token("rule-strong"),
         "ink-2": token("ink-2"),
         "primary-soft": token("primary-soft"),
@@ -55,14 +73,14 @@ export default {
         stat: ["56px", { lineHeight: "56px", letterSpacing: "-0.03em", fontWeight: "600" }],
         timer: ["64px", { lineHeight: "64px", letterSpacing: "-0.03em", fontWeight: "600" }],
         // Landing and hero type (serif, weight 600 only).
-        "display-xl": ["68px", { lineHeight: "70px", letterSpacing: "-0.03em", fontWeight: "600" }],
+        "display-xl": ["68px", { lineHeight: "72px", letterSpacing: "-0.03em", fontWeight: "600" }],
         "display-l": ["48px", { lineHeight: "52px", letterSpacing: "-0.025em", fontWeight: "600" }],
         "display-m": ["38px", { lineHeight: "42px", letterSpacing: "-0.02em", fontWeight: "600" }],
         "display-s": ["30px", { lineHeight: "36px", letterSpacing: "-0.015em", fontWeight: "600" }],
         lead: ["19px", { lineHeight: "30px" }],
       },
-      borderRadius: { sm: "var(--radius-sm)", DEFAULT: "var(--radius)", md: "var(--radius)", lg: "var(--radius-lg)", xl: "var(--radius-xl)" },
-      boxShadow: { raised: "var(--elev-raised)", sticky: "var(--elev-sticky)", overlay: "var(--elev-overlay)" },
+      // Content widths (DESIGN.md section 5): reading pages and app pages.
+      maxWidth: { measure: "680px", content: "936px" },
       transitionDuration: { 1: "120ms", 2: "200ms", 3: "280ms" },
       transitionTimingFunction: {
         out: "cubic-bezier(0.2, 0.8, 0.2, 1)",

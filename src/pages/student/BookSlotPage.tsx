@@ -6,7 +6,7 @@ import { studentBooking, type Booking, type PickerType, type Slot, type SlotsRes
 import { armBookingCloseTimer } from "@/lib/bookingWindowTimer";
 import { isPastCourseDate } from "@/lib/dateOnly";
 import { flipSeat, prefersReducedMotion } from "@/lib/motion";
-import { formatDate, formatSlotDate, formatWhen, plural, speechName } from "@/lib/format";
+import { formatDate, formatWhen, plural, speechName } from "@/lib/format";
 import { downloadIcs } from "@/lib/ics";
 import { sk, studentQueries, useBookingPicker, useMyWaitlists } from "@/lib/queries/student";
 import { serverNow } from "@/lib/serverClock";
@@ -87,7 +87,7 @@ function typeStatus(t: PickerType): { text: string; tone: "primary" | "muted" | 
   switch (t.state) {
     case "booked":
       return booking
-        ? { text: `Booked for ${formatSlotDate(booking.slot_date)}, slot ${booking.slot_number}`, tone: "success" }
+        ? { text: `Booked for ${formatDate(booking.slot_date)}, slot ${booking.slot_number}`, tone: "success" }
         : { text: "Booked", tone: "success" };
     case "open":
       return { text: t.closes_at ? `Open until ${formatWhen(t.closes_at)}. ${plural(t.open_slots, "open slot")}.` : "Open", tone: "primary" };
@@ -431,7 +431,7 @@ function TypeBooking({
     return () => {
       window.removeEventListener("pagehide", release);
       const h = liveHold.current;
-      if (h?.expiresAt) toast({ message: `Released your hold on ${formatSlotDate(h.date)}, slot ${h.slotNumber}, as you left booking.`, duration: 8000 });
+      if (h?.expiresAt) toast({ message: `Released your hold on ${formatDate(h.date)}, slot ${h.slotNumber}, as you left booking.`, duration: 8000 });
       release();
     };
   }, []);
@@ -506,7 +506,7 @@ function TypeBooking({
       else if (d?.open[0]) await holdSlot(d, d.open[0]);
       else {
         setHold(null);
-        setError(`No open slots are left on ${formatSlotDate(hold.date)}. Pick another date.`);
+        setError(`No open slots are left on ${formatDate(hold.date)}. Pick another date.`);
         refresh();
       }
     } finally {
@@ -520,7 +520,7 @@ function TypeBooking({
     setHoldError(null);
     requestAnimationFrame(() => datesHeading.current?.focus());
     if (!h) return;
-    if (!holdEnded) notify({ message: `Released slot ${h.slotNumber} on ${formatSlotDate(h.date)}. It is open to classmates again.` });
+    if (!holdEnded) notify({ message: `Released slot ${h.slotNumber} on ${formatDate(h.date)}. It is open to classmates again.` });
     released.current.set(h.slotId, { done: false });
     // The seat reads open at once; the server confirms with the unlock and the refetch.
     qc.setQueryData(slotsKey, (old: SlotsResult | undefined) =>
@@ -642,7 +642,7 @@ function TypeBooking({
           : old,
       );
       notify({
-        message: `Cancelled your ${name} booking for ${formatSlotDate(b.slot_date)}, slot ${b.slot_number}. The slot goes to the next student.`,
+        message: `Cancelled your ${name} booking for ${formatDate(b.slot_date)}, slot ${b.slot_number}. The slot goes to the next student.`,
       });
       refresh();
       void qc.invalidateQueries({ queryKey: sk.bookings(sid) });
@@ -661,7 +661,7 @@ function TypeBooking({
     try {
       const r = await studentBooking.joinWaitlist(tok(), type.speech_type_id, d.date);
       notify({
-        message: `You’re on the waitlist for ${formatSlotDate(d.date)}${r.position ? `, number ${r.position}` : ""}. If a slot opens, ${
+        message: `You’re on the waitlist for ${formatDate(d.date)}${r.position ? `, number ${r.position}` : ""}. If a slot opens, ${
           booking ? "your booking moves there" : "it is booked for you"
         }.`,
       });
@@ -680,7 +680,7 @@ function TypeBooking({
     setBusy(date);
     try {
       await studentBooking.leaveWaitlist(tok(), waitlistId);
-      notify({ message: `Left the waitlist for ${formatSlotDate(date)}. Your place went to the next student.` });
+      notify({ message: `Left the waitlist for ${formatDate(date)}. Your place went to the next student.` });
       void qc.invalidateQueries({ queryKey: sk.waitlists(sid) });
       refresh();
     } catch (e) {
@@ -728,7 +728,7 @@ function TypeBooking({
   const seatEl = (s: Slot, d: Day) => {
     const st = seatState(s);
     const canAct = st === "open" && !closed && (moving ? true : canHoldMore);
-    const label = moving ? `Move your booking to slot ${s.slot_number} on ${formatSlotDate(d.date)}` : `Hold slot ${s.slot_number} on ${formatSlotDate(d.date)}`;
+    const label = moving ? `Move your booking to slot ${s.slot_number} on ${formatDate(d.date)}` : `Hold slot ${s.slot_number} on ${formatDate(d.date)}`;
     const ref = (el: HTMLElement | null) => {
       if (el) seatEls.current.set(s.id, el);
       else seatEls.current.delete(s.id);
@@ -841,14 +841,14 @@ function TypeBooking({
                 onClick={() => setLeaveTarget(w)}
                 loading={busy === w.desired_date}
                 loadingLabel="Leaving…"
-                aria-label={`Leave the waitlist for ${formatSlotDate(w.desired_date)}`}
+                aria-label={`Leave the waitlist for ${formatDate(w.desired_date)}`}
                 className="h-auto min-h-6 text-small"
               >
                 Leave waitlist
               </Button>
             }
           >
-            You are on the waitlist for {formatSlotDate(w.desired_date)}, number {w.position}.{" "}
+            You are on the waitlist for {formatDate(w.desired_date)}, number {w.position}.{" "}
             {booking ? "If a slot opens, your booking moves there." : "If a slot opens, it is booked for you and shows on Home."}
           </Callout>
         ))}
@@ -921,7 +921,7 @@ function TypeBooking({
                   {front.length ? (
                     <ol
                       role="list"
-                      aria-label={`Slots on ${formatSlotDate(day.date)}, in speaking order`}
+                      aria-label={`Slots on ${formatDate(day.date)}, in speaking order`}
                       aria-describedby={!closed && channel ? "live-state" : undefined}
                       className={cn("mt-3", gridCls)}
                     >
@@ -937,7 +937,7 @@ function TypeBooking({
                         </span>
                         <span className="text-ink-2 underline decoration-1 underline-offset-[3px] group-open:hidden">Show</span>
                       </summary>
-                      <ol role="list" aria-label={`Taken slots on ${formatSlotDate(day.date)}`} className={cn("mt-2", gridCls)}>
+                      <ol role="list" aria-label={`Taken slots on ${formatDate(day.date)}`} className={cn("mt-2", gridCls)}>
                         {folded.map((s) => seatEl(s, day))}
                       </ol>
                     </details>
@@ -993,7 +993,7 @@ function TypeBooking({
         <ConfirmDialog
           open
           onOpenChange={(o) => !o && setCancelTarget(null)}
-          title={`Cancel your ${name} on ${formatSlotDate(cancelTarget.slot_date)}, slot ${cancelTarget.slot_number}?`}
+          title={`Cancel your ${name} on ${formatDate(cancelTarget.slot_date)}, slot ${cancelTarget.slot_number}?`}
           description="The slot goes to the next student on the waitlist, or opens to classmates. You can book again while booking is open."
           confirmLabel="Cancel booking"
           pendingLabel="Cancelling…"
@@ -1008,7 +1008,7 @@ function TypeBooking({
           open
           tone="primary"
           onOpenChange={(o) => !o && setMoveTarget(null)}
-          title={`Move your ${name} from ${formatSlotDate(moveFrom.slot_date)}, slot ${moveFrom.slot_number} to ${formatSlotDate(moveTarget.slot_date)}, slot ${moveTarget.slot_number}?`}
+          title={`Move your ${name} from ${formatDate(moveFrom.slot_date)}, slot ${moveFrom.slot_number} to ${formatDate(moveTarget.slot_date)}, slot ${moveTarget.slot_number}?`}
           description="Your current slot goes to the next student on the waitlist, or opens to classmates."
           confirmLabel="Move booking"
           pendingLabel="Moving…"
@@ -1021,7 +1021,7 @@ function TypeBooking({
         <ConfirmDialog
           open
           onOpenChange={(o) => !o && setLeaveTarget(null)}
-          title={`Leave the waitlist for ${formatSlotDate(leaveTarget.desired_date)}?`}
+          title={`Leave the waitlist for ${formatDate(leaveTarget.desired_date)}?`}
           description={`You give up your place (number ${leaveTarget.position}). If you join again, you go to the end of the line.`}
           confirmLabel="Leave waitlist"
           pendingLabel="Leaving…"
@@ -1113,10 +1113,10 @@ function DateStrip({
             className={cn(
               "flex w-[148px] flex-none flex-col rounded-lg border px-3 pb-2.5 pt-2 text-left",
               "transition-[background-color,border-color,box-shadow] duration-1 ease-out",
-              on ? "border-foreground bg-card shadow-[inset_0_0_0_1px_hsl(var(--foreground))]" : "border-border bg-card hover:border-input",
+              on ? "border-foreground bg-card ring-1 ring-inset ring-foreground" : "border-border bg-card hover:border-input",
             )}
           >
-            <span className="block truncate text-small font-semibold">{formatSlotDate(d.date)}</span>
+            <span className="block truncate text-small font-semibold">{formatDate(d.date)}</span>
             <span aria-hidden="true" className="mt-2 flex h-1.5 gap-[2px]">
               {d.slots.map((x) => {
                 // Your hold is crimson (it needs you); your booking is ink; classmates’ seats step back to grey.
@@ -1163,7 +1163,7 @@ function FullDay({
   return (
     <div className="mt-1 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-paper-2 px-4 py-3">
       <p className="min-w-0 text-small">
-        <b className="font-semibold">Every slot on {formatSlotDate(day.date)} is taken.</b>{" "}
+        <b className="font-semibold">Every slot on {formatDate(day.date)} is taken.</b>{" "}
         <span className="text-ink-2">
           {wait ? `You are number ${wait.position} on the waitlist.` : waiting ? `${plural(waiting, "person", "people")} on the waitlist.` : "No one is waiting yet."}
         </span>
@@ -1174,7 +1174,7 @@ function FullDay({
           loading={busy === day.date}
           loadingLabel="Joining…"
           disabled={!!busy && busy !== day.date}
-          aria-label={`Join the waitlist for ${formatSlotDate(day.date)}`}
+          aria-label={`Join the waitlist for ${formatDate(day.date)}`}
         >
           Join waitlist
         </Button>

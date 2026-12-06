@@ -56,7 +56,7 @@ export function BookingTicket({
         "w-full max-w-[480px]",
         raised && !cancelled && "shadow-raised",
         fresh && "pf-ticket-in",
-        moving && "shadow-[inset_0_0_0_2px_hsl(var(--foreground))]",
+        moving && "ring-2 ring-inset ring-foreground",
         cancelled && "bg-transparent",
       )}
       eyebrow={`${name}${makeupOf}`}

@@ -188,11 +188,11 @@ export default function PrivacyPolicy() {
     <LegalLayout
       title="Privacy notice"
       lead={
-        <p>
+        <>
           What PeerFeedback keeps about you, who can see it and for how long, in plain words. The short version: your name
           and section, a hashed PIN and the ratings, bookings and days that make up the class. No email address, no ads,
           no tracking.
-        </p>
+        </>
       }
       sections={sections}
       other={{ to: "/terms", label: "Terms of use" }}

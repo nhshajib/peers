@@ -3,6 +3,7 @@ import { formatTime, formatWhen } from "@/lib/format";
 import { useStudentSession } from "@/lib/session/studentSession";
 import { getThemePref, setThemePref, type ThemePref } from "@/lib/theme";
 import { TLink } from "@/components/nav/TLink";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useSignOut } from "./AccountSheet";
@@ -32,12 +33,10 @@ export default function StudentSettingsPage() {
 
   return (
     <div className="px-5 pt-5 lg:px-0 lg:pt-8">
-      <div className="pf-stagger max-w-[560px]">
-        <h1 className="text-h1 lg:text-title" style={{ ["--i" as string]: 0 }}>
-          Settings
-        </h1>
+      <div className="max-w-measure">
+        <PageHeader title="Settings" lede="How the app looks, and how long you stay signed in on this device." />
 
-        <section aria-labelledby="theme-h" className="mt-7" style={{ ["--i" as string]: 1 }}>
+        <section aria-labelledby="theme-h" className="mt-7">
           <h2 id="theme-h" className="border-b border-rule-strong pb-2 font-display text-h2">
             Theme
           </h2>
@@ -58,7 +57,7 @@ export default function StudentSettingsPage() {
           </p>
         </section>
 
-        <section aria-labelledby="device-h" className="mt-10" style={{ ["--i" as string]: 2 }}>
+        <section aria-labelledby="device-h" className="mt-10">
           <h2 id="device-h" className="border-b border-rule-strong pb-2 font-display text-h2">
             This device
           </h2>
@@ -72,7 +71,7 @@ export default function StudentSettingsPage() {
           </Button>
         </section>
 
-        <p className="mt-10 text-small text-ink-2" style={{ ["--i" as string]: 3 }}>
+        <p className="mt-10 text-small text-ink-2">
           Change your PIN on{" "}
           <TLink to="/dashboard/profile" className="font-semibold underline decoration-1 underline-offset-[3px]">
             Profile and PIN

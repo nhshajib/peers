@@ -191,7 +191,7 @@ function Progress({ step, onBack, backLabel }: { step: number; onBack?: () => vo
       </div>
       <div className="mt-1.5 grid grid-cols-3 gap-1.5" aria-hidden="true">
         {[1, 2, 3].map((i) => (
-          <span key={i} className="h-1 overflow-hidden rounded-[2px] bg-border">
+          <span key={i} className="h-1 overflow-hidden bg-border">
             <span
               className="block h-full origin-left bg-foreground transition-transform duration-3 ease-out"
               style={{ transform: `scaleX(${i <= step ? 1 : 0})` }}
@@ -309,7 +309,7 @@ function ChoiceRow({
       className={cn(
         "grid min-h-[68px] cursor-pointer grid-cols-[24px_minmax(0,1fr)] items-center gap-3.5 border-b border-border py-3 pl-1 pr-3",
         "transition-[background-color] duration-1 ease-out hover:bg-paper-2",
-        "has-[:checked]:rounded has-[:checked]:border-b-transparent has-[:checked]:bg-card has-[:checked]:shadow-[inset_0_0_0_1px_hsl(var(--foreground))]",
+        "has-[:checked]:rounded has-[:checked]:border-b-transparent has-[:checked]:bg-card has-[:checked]:ring-1 has-[:checked]:ring-inset has-[:checked]:ring-foreground",
       )}
     >
       <input
@@ -511,7 +511,7 @@ function DoneList({ items }: { items: { k: string; v: string; change: () => void
           <Icon name="check" size={20} className="text-success" />
           <span className="min-w-0">
             <span className="block text-label text-ink-2">{it.k}</span>
-            <span className="block truncate font-semibold leading-[22px]">{it.v}</span>
+            <span className="block truncate text-h3">{it.v}</span>
           </span>
           <Button variant="link" onClick={it.change} aria-label={it.changeLabel} className="text-small">
             Change
