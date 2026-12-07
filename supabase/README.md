@@ -50,10 +50,19 @@ cluster is started as the `postgres` OS user.
 ## Dashboard settings to enable
 
 - Authentication > Hooks > **Before User Created** -> `app.hook_instructor_whitelist` (invitation-only sign-up).
+- Authentication > Sign In / Providers: **Allow new users to sign up: off** (`disable_signup`). Instructors arrive only by
+  invitation (`super-admin` uses the admin invite API, which still works). With sign-up open, anyone who knew an invited
+  address could register it first and tie up the invitation. Set live 2026-12-07.
 - Authentication > Providers > Email: **confirm email** on. Disable anonymous sign-ins and every other provider.
-- Authentication > Policies: **minimum password length 12** (and leaked-password protection if the plan has it). Enable TOTP MFA.
-- Optional (paid plan): Hooks > **Password Verification** -> `app.hook_password_verification`. Otherwise the login proxy
-  (`app.instructor_login_reserve` / `app.instructor_login_finish` in `instructor-auth`) is the only sign-in path.
+- Authentication > Policies: **minimum password length 12** (set live 2026-12-07; the app asks for 12 too, and
+  supabase-js `updateUser` would otherwise accept 6). Leaked-password protection if the plan has it. Enable TOTP MFA.
+- Optional (paid plan): Hooks > **Password Verification** -> `app.hook_password_verification` (refused on the current plan:
+  `entitlement_required`). Without it, the lockout in `instructor-auth` (`app.instructor_login_reserve` / `_finish`)
+  covers the app's sign-in form only: Supabase Auth's own `/auth/v1/token` endpoint also accepts a password with the
+  public anon key and is limited only by Supabase's per-IP rate limit. Two-step sign-in is the protection that holds there.
+- Two-step sign-in reaches direct reads too: every table `authenticated` can SELECT (except `site_legal_current`) has a
+  RESTRICTIVE policy `<table>_require_mfa` (`authz.mfa_ok()`): an account with a verified authenticator needs an aal2 token
+  (migration `20261207000300_rls_require_mfa.sql`, test `tests/80_mfa_rls.sql`). New readable tables need the same policy.
 - Settings > API > Exposed schemas: **`app` and `authz` must NOT be listed** (keep `public` only). Nothing in `app` is reachable
   from the browser; instructors read their own rows through PostgREST under RLS and write only through the edge functions.
 - Realtime: students use broadcast (`realtime.send` from triggers, topics `section:<section>:<type>` and `student:<id>`);
