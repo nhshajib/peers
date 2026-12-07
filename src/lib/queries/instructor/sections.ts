@@ -1,6 +1,4 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
-import { ApiError } from "@/lib/api/http";
 import { instructorApi } from "@/lib/api/instructor";
 import { ik, useInstructorAuth } from "@/lib/queries/instructor";
 
@@ -79,31 +77,12 @@ export type CopyPart = "rules" | "windows" | "makeup" | "dates_slots";
 export type CopyResult = { results: Array<{ section_id: string; ok: boolean; configs?: number; created_slots?: number; error?: string }> };
 export type RosterStudent = { id: string; display_name: string; first_name?: string; last_name?: string; is_active: boolean };
 
-/* ---------- slots: read straight from the table (RLS: owner read), the API has no slot list ---------- */
+/* ---------- slots ---------- */
 
-const BASE = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.replace(/\/$/, "") ?? "";
-const ANON = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? "";
-
+/** Every slot of one speech type (empty ones too) for the booking grid. */
 export async function fetchSlots(sectionId: string, typeId: string, signal?: AbortSignal): Promise<SlotRow[]> {
-  const { data } = await supabase.auth.getSession();
-  const q = new URLSearchParams({
-    select: "id,slot_date,slot_number,status,lock_expires_at",
-    section_id: `eq.${sectionId}`,
-    speech_type_id: `eq.${typeId}`,
-    order: "slot_date.asc,slot_number.asc",
-  });
-  let res: Response;
-  try {
-    res = await fetch(`${BASE}/rest/v1/booking_slots?${q}`, {
-      headers: { apikey: ANON, authorization: `Bearer ${data.session?.access_token ?? ANON}`, accept: "application/json" },
-      signal,
-    });
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    throw new ApiError(0, "network_error", "You appear to be offline.");
-  }
-  if (!res.ok) throw new ApiError(res.status, `http_${res.status}`, "Could not load slots.");
-  return (await res.json()) as SlotRow[];
+  const r = await instructorApi<{ slots: SlotRow[] }>("slots_list", { section_id: sectionId, speech_type_id: typeId }, signal);
+  return r.slots;
 }
 
 /* ---------- query keys (under the shared per-section prefix, so a section switch never leaks) ---------- */

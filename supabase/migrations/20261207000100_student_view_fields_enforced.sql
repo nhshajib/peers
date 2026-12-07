@@ -2,6 +2,7 @@
 -- set to false) now take effect. Ratings and comments the instructor turned off are removed on the server, so a
 -- student cannot read them from the API either; participation is reported as a flag the pages follow.
 
+-- @internal: student_view
 create or replace function app.student_view(p_section uuid) returns jsonb
 language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(

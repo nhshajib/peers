@@ -125,6 +125,8 @@ begin
   perform tt.expect_err(format('select app.admin_cancel_booking(%L, %L)', u2, w), 'PF404', 'booking_not_found');
   perform tt.expect_err(format('select app.bookings_list(%L, %L)', u2, sec), 'PF403', 'forbidden');
   perform tt.eq(jsonb_array_length(app.waitlist_list(u, sec) -> 'waitlist'), 0, 'waitlist_list');
+  perform tt.ok(jsonb_typeof(app.slots_list(u, sec, (select id from public.speech_types limit 1)) -> 'slots') = 'array', 'slots_list returns the slot array');
+  perform tt.expect_err(format('select app.slots_list(%L, %L, %L)', u2, sec, (select id from public.speech_types limit 1)), 'PF403', 'forbidden');
   perform tt.expect_err(format('select app.waitlist_remove(%L, %L)', u, gen_random_uuid()), 'PF404', 'waitlist_entry_not_found');
 
   ------------------------------------------------------------------ stats, batch_init, account

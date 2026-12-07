@@ -201,6 +201,8 @@ export const actions: Actions = {
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id) })),
   auto_assign_remaining_slots: rpcAction("auto_assign_remaining_slots", { section_id: uuid, speech_type_id: uuid },
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id) })),
+  slots_list: rpcAction("slots_list", { section_id: uuid, speech_type_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id) })),
   waitlist_list: rpcAction("waitlist_list", { section_id: uuid, speech_type_id: uuid.optional() },
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_type: A.uuid(i.speech_type_id) })),
   waitlist_remove: rpcAction("waitlist_remove", { waitlist_id: uuid }, (c, i) => ({ p_user: usr(c), p_waitlist: A.uuid(i.waitlist_id) })),
