@@ -16,6 +16,7 @@ import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, StateLayout } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { daysCountedLine } from "@/components/progress/DaysCounted";
+import { feedbackSummary } from "@/lib/feedbackSummary";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { FieldError } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -360,6 +361,7 @@ function GroupBody({ group, seenAt }: { group: Group; seenAt: string | undefined
       {group.avg ? (
         <div className="lg:sticky lg:top-6">
           <Averages avg={group.avg} overall={group.overall ?? 0} />
+          <SummaryNote avg={group.avg} count={group.items.length} />
           <p className="mt-3 text-label text-ink-2">
             Averages of {plural(group.items.length, "rating")}, from 1 Needs work to 5 Excellent.
           </p>
@@ -598,5 +600,25 @@ function Scores({ ratings }: { ratings: Ratings }) {
         );
       })}
     </dl>
+  );
+}
+
+/** Strengths and what to work on next, in words (from the averages above). */
+function SummaryNote({ avg, count }: { avg: Record<keyof Ratings, number>; count: number }) {
+  const s = feedbackSummary(
+    CRITERIA.map((c) => ({ key: c.key, label: c.label, avg: avg[c.key] })),
+    count,
+  );
+  return (
+    <div className="mt-5 border-t border-border pt-4 text-small">
+      <h4 className="font-semibold">In short</h4>
+      {s.line ? <p className="mt-1 text-ink-2">{s.line}</p> : null}
+      {s.focus.length ? (
+        <p className="mt-2">
+          <span className="font-medium">Work on next: </span>
+          <span className="text-ink-2">{s.focus.map((f) => f.toLowerCase()).join(", ")}.</span>
+        </p>
+      ) : null}
+    </div>
   );
 }
