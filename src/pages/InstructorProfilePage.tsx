@@ -10,6 +10,7 @@ import { BackupCodes } from "@/pages/instructor/account/BackupCodes";
 import { DeleteAccount } from "@/pages/instructor/account/DeleteAccount";
 import { DetailsForm } from "@/pages/instructor/account/DetailsForm";
 import { PasswordForm } from "@/pages/instructor/account/PasswordForm";
+import { TwoStep } from "@/pages/instructor/account/TwoStep";
 import { SettingsSection } from "@/pages/instructor/account/SettingsSection";
 
 const link = "font-medium text-foreground underline decoration-1 underline-offset-[3px]";
@@ -54,9 +55,16 @@ export default function InstructorProfilePage() {
             <PasswordForm email={p.email} />
           </SettingsSection>
           <SettingsSection
+            id="two-step"
+            title="Two-step sign-in"
+            intro="After your password, sign-in also asks for a 6-digit code from an app on your phone, so a stolen password alone cannot open your class records."
+          >
+            <TwoStep />
+          </SettingsSection>
+          <SettingsSection
             id="backup"
             title="Backup codes"
-            intro="If you use a second sign-in step and lose your phone, one of these codes turns that step off so you can sign in with your password."
+            intro="If two-step sign-in is on and you lose your phone, one of these codes turns it off so you can sign in with your password."
           >
             <BackupCodes email={p.email} />
           </SettingsSection>

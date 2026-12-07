@@ -146,7 +146,14 @@ export function createHandler(opts: HandlerOptions): (req: Request) => Promise<R
       const ctx: Ctx = { req, requestId, ip: clientIp(req), ua: (req.headers.get("user-agent") ?? "").slice(0, 200) };
       const auth = act.auth ?? opts.auth;
       if (auth === "student") ctx.token = studentToken(req);
-      else if (auth === "instructor") ctx.user = await instructorUser(req);
+      else if (auth === "instructor") {
+        ctx.user = await instructorUser(req);
+        // Two-step sign-in: an account with a verified authenticator must finish the code step (aal2) before any
+        // instructor action. The client answers 403 mfa_required by showing the code screen.
+        if (ctx.user.hasVerifiedFactor && ctx.user.aal !== "aal2") {
+          throw new HttpError(403, "mfa_required", "Enter the code from your authenticator app first");
+        }
+      }
 
       const data = await act.run(ctx, parsed.data);
       const sn = (data as { server_now?: unknown } | null)?.server_now;

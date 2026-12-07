@@ -1,3 +1,4 @@
+import { pendingFactor, verifyCode } from "@/lib/mfa";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -13,7 +14,7 @@ import { StatusLabel } from "@/components/ui/StatusLabel";
 import { AuthShell, PasswordInput } from "./AuthShell";
 import { afterSignIn, backupCodeProblem, loginProblem, type LoginProblem } from "./loginErrors";
 
-type Mode = "signin" | "reset" | "backup";
+type Mode = "signin" | "reset" | "backup" | "mfa";
 type NavState = { from?: string; reason?: "session_expired" | "signed_out" | "password_set" | "idle"; mode?: Mode } | null;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -29,6 +30,7 @@ export default function InstructorLogin() {
   const state = (location.state as NavState) ?? null;
   const [mode, setMode] = useState<Mode>(state?.mode ?? "signin");
   const [email, setEmail] = useState("");
+  const [factor, setFactor] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const first = useRef(true);
 
@@ -38,7 +40,14 @@ export default function InstructorLogin() {
     supabase.auth
       .getSession()
       .then(({ data }) => {
-        if (live && data.session) navigate(afterSignIn(state?.from), { replace: true });
+        if (!live || !data.session) return;
+        void pendingFactor().then((f) => {
+          if (!live) return;
+          if (f) {
+            setFactor(f);
+            setMode("mfa");
+          } else navigate(afterSignIn(state?.from), { replace: true });
+        });
       })
       .catch(() => {});
     return () => {
@@ -57,7 +66,9 @@ export default function InstructorLogin() {
     headingRef.current?.focus();
   }, [mode]);
 
-  const title = mode === "signin" ? "Instructor sign in" : mode === "reset" ? "Reset your password" : "Use a backup code";
+  const title =
+    mode === "signin" ? "Instructor sign in" : mode === "reset" ? "Reset your password" : mode === "mfa" ? "Enter your sign-in code" : "Use a backup code";
+  const done = () => withViewTransition(() => navigate(afterSignIn(state?.from), { replace: true }));
 
   return (
     <AuthShell title={title}>
@@ -70,7 +81,27 @@ export default function InstructorLogin() {
             notice={state?.reason}
             onReset={() => setMode("reset")}
             onBackup={() => setMode("backup")}
-            onSignedIn={() => withViewTransition(() => navigate(afterSignIn(state?.from), { replace: true }))}
+            onSignedIn={async () => {
+              const f = await pendingFactor();
+              if (f) {
+                setFactor(f);
+                setMode("mfa");
+              } else done();
+            }}
+          />
+        ) : mode === "mfa" ? (
+          <MfaForm
+            headingRef={headingRef}
+            factorId={factor}
+            onVerified={done}
+            onBackup={async () => {
+              await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+              setMode("backup");
+            }}
+            onCancel={async () => {
+              await supabase.auth.signOut({ scope: "local" }).catch(() => {});
+              setMode("signin");
+            }}
           />
         ) : mode === "reset" ? (
           <ResetForm headingRef={headingRef} email={email} setEmail={setEmail} onBack={() => setMode("signin")} />
@@ -429,6 +460,84 @@ function BackupForm({ headingRef, email, setEmail, onBack }: FormProps & { onBac
       <button type="button" onClick={onBack} className={cn(linkButton, "mt-3 text-small")}>
         Back to sign in
       </button>
+    </>
+  );
+}
+
+/** Second step: the 6-digit code from the authenticator app (session is upgraded to aal2). */
+function MfaForm({
+  headingRef,
+  factorId,
+  onVerified,
+  onBackup,
+  onCancel,
+}: {
+  headingRef: FormProps["headingRef"];
+  factorId: string | null;
+  onVerified: () => void;
+  onBackup: () => void;
+  onCancel: () => void;
+}) {
+  const [code, setCode] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ref = useRef<HTMLInputElement>(null);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (pending) return;
+    const c = code.replace(/\s/g, "");
+    if (!/^\d{6}$/.test(c)) {
+      setError("Enter the 6 digits your authenticator app shows.");
+      return ref.current?.focus();
+    }
+    setPending(true);
+    setError(null);
+    // Arriving by redirect, the factor may still be loading; look it up now if so.
+    const id = factorId ?? (await pendingFactor());
+    if (!id) {
+      setPending(false);
+      return setError("Sign in again to continue.");
+    }
+    const r = await verifyCode(id, c);
+    setPending(false);
+    if (r === "ok") return onVerified();
+    setCode("");
+    setError(r === "wrong" ? "That code did not match. Codes change every 30 seconds, so use the one showing now." : "Couldn’t check the code. Check your connection and try again.");
+    ref.current?.focus();
+  };
+
+  return (
+    <>
+      <Heading headingRef={headingRef}>Enter your sign-in code</Heading>
+      <p className="mt-2 text-ink-2">Open your authenticator app and type the 6-digit code for PeerFeedback.</p>
+      <form onSubmit={submit} noValidate className="mt-6 flex flex-col gap-5">
+        <Field label="Code" error={error ?? undefined}>
+          <Input
+            ref={ref}
+            autoFocus
+            type="text"
+            name="totp"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={7}
+            className="mono tracking-[0.2em]"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/[^\d ]/g, ""))}
+          />
+        </Field>
+        <Button type="submit" variant="primary" size="lg" block loading={pending} loadingLabel="Checking…">
+          Continue
+        </Button>
+      </form>
+      <div className="mt-4 flex flex-wrap gap-x-6">
+        <button type="button" className={linkButton} onClick={onBackup}>
+          Lost your authenticator? Use a backup code
+        </button>
+        <button type="button" className={linkButton} onClick={onCancel}>
+          Sign in as someone else
+        </button>
+      </div>
     </>
   );
 }

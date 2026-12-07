@@ -1,3 +1,4 @@
+import { pendingFactor } from "@/lib/mfa";
 import { IdleTimeout } from "./IdleTimeout";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
@@ -73,6 +74,21 @@ export default function InstructorLayout() {
     if (isApiError(init.error) && init.error.status === 401) void leave("session_expired");
   }, [init.error, leave]);
 
+  // Two-step sign-in not finished on this session (a tab restored after the password step, or the
+  // server answered mfa_required): back to the code step.
+  const [mfaPending, setMfaPending] = useState(false);
+  useEffect(() => {
+    if (auth.status !== "signed_in") return;
+    let live = true;
+    void pendingFactor().then((f) => live && f && setMfaPending(true));
+    return () => {
+      live = false;
+    };
+  }, [auth.status]);
+  useEffect(() => {
+    if (isApiError(init.error) && init.error.code === "mfa_required") setMfaPending(true);
+  }, [init.error]);
+
   const onIdle = useCallback(() => void leave("idle"), [leave]);
 
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -107,6 +123,10 @@ export default function InstructorLayout() {
       loadMobileMenu().catch(() => {});
     });
   }, []);
+
+  if (mfaPending && !ended) {
+    return <Navigate to="/instructor" replace state={{ mode: "mfa", from: pathname + search }} />;
+  }
 
   if (ended || auth.status === "signed_out") {
     const why = ended ?? leaving.current;
