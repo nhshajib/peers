@@ -131,3 +131,14 @@ begin
   delete from auth.users where email like lower(p_label) || '%' || chr(64) || 'example.test';
   delete from public.allowed_instructors where email like lower(p_label) || '%' || chr(64) || 'example.test';
 end $$;
+
+-- class check-in for older tests: open the window on every code of the section and check every student in
+create function tt.checkin_all(p_section uuid) returns void language plpgsql as $$
+begin
+  update public.access_codes set checkin_opened_at = now() - interval '1 minute', checkin_closes_at = now() + interval '1 hour'
+   where section_id = p_section;
+  insert into public.class_checkins (access_code_id, section_id, student_id, source)
+  select a.id, a.section_id, ro.id, 'instructor' from public.access_codes a join public.students_roster ro on ro.section_id = a.section_id
+   where a.section_id = p_section
+  on conflict (access_code_id, student_id) do nothing;
+end $$;

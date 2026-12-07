@@ -60,6 +60,8 @@ const BUSINESS_STATUS: Record<string, number> = {
   already_claimed: 409,
   claim_code_invalid: 403,
   invalid_code: 403,
+  checkin_closed: 410,
+  not_checked_in: 403,
 };
 export const businessStatus = (code: string): number => BUSINESS_STATUS[code] ?? 400;
 

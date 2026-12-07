@@ -24,9 +24,10 @@ interface Res {
   // deno-lint-ignore no-explicit-any
   body: any;
 }
-async function call(base: string, action: string, input: Record<string, unknown> = {}, opts: { token?: string; ip?: string } = {}): Promise<Res> {
+async function call(base: string, action: string, input: Record<string, unknown> = {}, opts: { token?: string; ip?: string; device?: string } = {}): Promise<Res> {
   const headers: Record<string, string> = { "content-type": "application/json", origin: ORIGIN, "x-forwarded-for": opts.ip ?? "198.51.100.1" };
   if (opts.token) headers["x-student-session"] = opts.token;
+  if (opts.device) headers["x-device-id"] = opts.device;
   const r = await fetch(base, { method: "POST", headers, body: JSON.stringify({ action, ...input }) });
   return { status: r.status, body: await r.json() };
 }
@@ -139,6 +140,20 @@ await step("session_check returns the profile", async () => {
   const d = ok(await call(API, "session_check", {}, { token: tok1 }));
   assert.equal(d.student.id, E1);
   assert.equal(d.days_submitted, 0);
+});
+const DEVICE = "0b5e0a52-3f0e-4c4a-9a51-2d7c1b6f9e10";
+await step("class check-in: the code is refused until check-in opens, then checks the student in", async () => {
+  err(await call(API, "verify_submit_access", { code: seed.code }, { token: tok1 }), 410, "checkin_closed");
+  err(await call(API, "today_presenters", { code: seed.code }, { token: tok1 }), 403, "not_checked_in");
+  assert.equal(ok(await call(API, "checkin_status", {}, { token: tok1 })).checked_in, false);
+  await sql`update public.access_codes set checkin_opened_at = now(), checkin_closes_at = now() + interval '1 hour' where code = ${seed.code}`;
+  const d = ok(await call(API, "verify_submit_access", { code: seed.code }, { token: tok1, device: DEVICE, ip: "198.51.100.7" }));
+  assert.equal(d.code, seed.code);
+  const k = await sql`select ip::text, device_id::text, user_agent from public.class_checkins where access_code_id = ${d.access_code_id}`;
+  assert.equal(k.length, 1);
+  assert.equal(k[0].device_id, DEVICE);
+  assert.ok(k[0].ip, "the address is recorded");
+  assert.equal(ok(await call(API, "checkin_status", {}, { token: tok1 })).code, seed.code);
 });
 await step("verify_submit_access: good code, wrong code", async () => {
   const d = ok(await call(API, "verify_submit_access", { code: seed.code }, { token: tok1 }));

@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCurrentSection } from "@/lib/queries/instructor";
-import { groupLineups, useScheduleActions, useScheduleData, type Lineup } from "@/lib/queries/instructor/schedule";
+import {
+  groupLineups,
+  useCheckinActions,
+  useScheduleActions,
+  useScheduleData,
+  type CodeRow,
+  type Lineup,
+} from "@/lib/queries/instructor/schedule";
 import { formatDate, plural, speechName } from "@/lib/format";
 import { TLink } from "@/components/nav/TLink";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -11,7 +18,9 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { StatusLabel } from "@/components/ui/StatusLabel";
 import { FilterTabs } from "@/components/ui/Tabs";
 import { Table, TableFrame, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { toast } from "@/components/ui/Toast";
 import { TodayCodes } from "./schedule/TodayCodes";
+import { CheckinRoster } from "./schedule/CheckinRoster";
 import { LineupEditor } from "./schedule/LineupEditor";
 import { CodeDialogs, CodesSection, type CodeIntent } from "./schedule/CodesSection";
 import { ScheduleGenerator } from "./schedule/ScheduleGenerator";
@@ -27,6 +36,14 @@ export default function SchedulePage() {
   const speechTypes = useMemo(() => (init.data?.speech_types ?? []).filter((t) => t.is_active), [init.data]);
   const { presenters, codes, students } = useScheduleData(sid);
   const actions = useScheduleActions(sid);
+  const checkin = useCheckinActions(sid);
+  const [checkinBusy, setCheckinBusy] = useState<string | null>(null);
+  const runCheckin = (c: CodeRow, open: boolean) => {
+    setCheckinBusy(c.id);
+    const done = { onSettled: () => setCheckinBusy(null) };
+    if (open) checkin.open.mutate({ code_id: c.id }, { ...done, onError: () => toast({ message: "Couldn’t start check-in. Try again." }) });
+    else checkin.close.mutate(c.id, { ...done, onError: () => toast({ message: "Couldn’t end check-in. Try again." }) });
+  };
   const lineups = useMemo(() => groupLineups(presenters.data?.rows ?? []), [presenters.data]);
   const [intent, setIntent] = useState<CodeIntent>(null);
   const [picked, setPicked] = useState<{ sid: string; date: string; typeId: string } | null>(null);
@@ -104,7 +121,15 @@ export default function SchedulePage() {
         onRegenerate={(c) => setIntent({ kind: "regenerate", code: c })}
         onDeactivate={(c) => setIntent({ kind: "deactivate", code: c })}
         onCreate={() => setIntent({ kind: "create", date: today ?? undefined, typeId: sel.typeId || undefined })}
+        onStartCheckin={(c) => runCheckin(c, true)}
+        onEndCheckin={(c) => runCheckin(c, false)}
+        checkinBusy={checkinBusy}
       />
+      {sid
+        ? (codes.data?.codes ?? [])
+            .filter((c) => c.valid_on === today && c.active && c.checkin_opened_at)
+            .map((c) => <CheckinRoster key={c.id} sid={sid} code={c} />)
+        : null}
 
       <div>
         {presenters.isError || students.isError ? (
@@ -233,11 +258,7 @@ function LineupsTable({
                     <Td>{speechName(l.speech_type)}</Td>
                     <Td numeric>{l.rows.length}</Td>
                     <Td>
-                      {l.published ? (
-                        <StatusLabel tone="success">Published</StatusLabel>
-                      ) : (
-                        <StatusLabel tone="warning">Draft</StatusLabel>
-                      )}
+                      {l.published ? <StatusLabel tone="success">Published</StatusLabel> : <StatusLabel tone="warning">Draft</StatusLabel>}
                     </Td>
                     <Td align="right" className="py-1.5">
                       {l.key === current ? (

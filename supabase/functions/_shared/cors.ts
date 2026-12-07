@@ -1,5 +1,5 @@
 // CORS allow-list from ALLOWED_ORIGINS (comma separated, exact origins). Empty list = no browser origin is allowed.
-export const ALLOW_HEADERS = "authorization, content-type, x-student-session, apikey, x-client-info";
+export const ALLOW_HEADERS = "authorization, content-type, x-student-session, x-device-id, apikey, x-client-info";
 
 export function allowedOrigins(env: (k: string) => string | undefined = (k) => Deno.env.get(k)): string[] {
   return (env("ALLOWED_ORIGINS") ?? "")

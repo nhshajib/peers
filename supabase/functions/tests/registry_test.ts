@@ -20,9 +20,12 @@ const dir = new URL("../../migrations/", import.meta.url);
 const sql = [...Deno.readDirSync(dir)].filter((f) => f.name.endsWith(".sql")).sort((a, b) => a.name.localeCompare(b.name))
   .map((f) => Deno.readTextFileSync(new URL(f.name, dir))).join("\n");
 
-const allFns = new Set([...sql.matchAll(/create (?:or replace )?function app\.([a-z0-9_]+)\s*\(/g)].map((m) => m[1]));
-// later migrations may drop an entry point (it is replaced by another one)
-for (const m of sql.matchAll(/^drop function (?:if exists )?app\.([a-z0-9_]+)\s*\(/gm)) allFns.delete(m[1]);
+// in migration order: a later migration may drop an entry point, or drop and recreate it with a new signature
+const allFns = new Set<string>();
+for (const m of sql.matchAll(/^drop function (?:if exists )?app\.([a-z0-9_]+)\s*\(|create (?:or replace )?function app\.([a-z0-9_]+)\s*\(/gm)) {
+  if (m[1]) allFns.delete(m[1]);
+  else allFns.add(m[2]);
+}
 
 // the same exclusion rules as 20261203002000_grants_app_edge.sql
 const grants = Deno.readTextFileSync(new URL("20261203002000_grants_app_edge.sql", dir));

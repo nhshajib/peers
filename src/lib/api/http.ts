@@ -1,4 +1,5 @@
 import { setServerTime } from "@/lib/serverClock";
+import { deviceId } from "@/lib/deviceId";
 
 /**
  * One call path for every edge function: POST {action, ...fields}, envelope
@@ -63,7 +64,10 @@ export async function callEdge<T>(
   opts: AuthHeaders & { signal?: AbortSignal; timeoutMs?: number; keepalive?: boolean } = {},
 ): Promise<T> {
   const headers: Record<string, string> = { "content-type": "application/json", apikey: ANON };
-  if (opts.studentToken) headers["x-student-session"] = opts.studentToken;
+  if (opts.studentToken) {
+    headers["x-student-session"] = opts.studentToken;
+    headers["x-device-id"] = deviceId();
+  }
   headers.authorization = `Bearer ${opts.accessToken || ANON}`;
 
   const ctrl = new AbortController();

@@ -28,6 +28,7 @@ begin
     perform app.presenters_save(u, sec, jsonb_build_array(jsonb_build_object('student_id', st[2], 'speech_type_id', info, 'scheduled_date', app.course_today(), 'presentation_order', 1)));
     perform app.schedule_publish(u, sec);
     select a.code into code from public.access_codes a where a.section_id = sec;
+    perform tt.checkin_all(sec);
     perform app.submit_feedback(tok[1], code, st[2], rat, 'c');
     perform app.ai_run_record(u, sec, 'gemini', 'm', '{}', '{}');
     -- booking: config, limits, slots, bookings (active + cancelled), waitlist, notifications

@@ -143,6 +143,17 @@ export type Notification = { id: string; kind: string; payload: Record<string, u
 
 type Tok = { studentToken: string | null; signal?: AbortSignal };
 
+/** A class check-in: the day's code and speech (answer of verify_submit_access and checkin_status). */
+export type CheckinPayload = {
+  ok: true;
+  code: string;
+  speech_type: { id: string; name: string };
+  speech_type_id: string;
+  valid_on: string;
+  expires_at: string;
+  access_code_id: string;
+};
+
 const auth = <T>(action: string, fields?: Record<string, unknown>, signal?: AbortSignal) =>
   callEdge<T>("student-auth", action, fields, { signal });
 
@@ -170,10 +181,9 @@ const api = <T>(action: string, t: Tok, fields?: Record<string, unknown>) =>
 export const studentApi = {
   sessionCheck: (t: Tok) => api<SessionCheck>("session_check", t),
   changePin: (t: Tok, old_pin: string, new_pin: string) => api<{ ok: true }>("change_pin", t, { old_pin, new_pin }),
-  verifySubmitAccess: (t: Tok, code: string) =>
-    api<{ ok: true; speech_type: { id: string; name: string }; speech_type_id: string; valid_on: string; expires_at: string; access_code_id: string }>(
-      "verify_submit_access", t, { code },
-    ),
+  verifySubmitAccess: (t: Tok, code: string) => api<CheckinPayload>("verify_submit_access", t, { code }),
+  /** Today's class check-in, if any: a revisit or another device skips the code step. */
+  checkinStatus: (t: Tok) => api<{ checked_in: false } | ({ checked_in: true } & CheckinPayload)>("checkin_status", t),
   todayPresenters: (t: Tok, code: string) =>
     api<{ ok: true; speech_type_id: string; presenters: Presenter[] }>(
       "today_presenters", t, { code },

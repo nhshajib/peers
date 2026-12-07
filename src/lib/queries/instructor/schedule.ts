@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { instructorApi } from "@/lib/api/instructor";
 import { ik, useInstructorAuth, useSectionData } from "@/lib/queries/instructor";
 
@@ -23,6 +23,28 @@ export type CodeRow = {
   valid_on: string;
   expires_at: string;
   active: boolean;
+  /** Class check-in window: only students who checked in while it was open can rate with this code. */
+  checkin_opened_at?: string | null;
+  checkin_closes_at?: string | null;
+  checkin_open?: boolean;
+  checked_in?: number;
+};
+
+export type CheckinFlag = "different_network" | "shared_phone" | "late";
+export type CheckinStudent = {
+  student_id: string;
+  display_name: string;
+  checked_in_at: string | null;
+  source: "code" | "instructor" | null;
+  rated: number;
+  flags: CheckinFlag[];
+  shared_with: string[] | null;
+};
+export type CheckinList = {
+  window: { opened_at: string | null; closes_at: string | null; open: boolean };
+  checked_in: number;
+  students: CheckinStudent[];
+  server_now: string;
 };
 
 export type RosterStudent = {
@@ -199,4 +221,45 @@ export const sameOrder = (a: ReadonlyArray<string>, b: ReadonlyArray<string>) =>
 /** Draft lineups a publish of this speech type would reach (schedule_publish has no date filter). */
 export function draftsFor(lineups: ReadonlyArray<Lineup>, typeId: string): Lineup[] {
   return lineups.filter((l) => l.speech_type_id === typeId && !l.published);
+}
+
+
+/** Who checked in with one code (refreshes every 15 s while the page is open). */
+export function useCheckins(sid: string | undefined, codeId: string | undefined, enabled = true) {
+  const a = useInstructorAuth();
+  const uid = a.session?.user.id ?? "none";
+  return useQuery({
+    queryKey: ik.section(uid, sid ?? "", "checkins", codeId ?? ""),
+    queryFn: () => instructorApi<CheckinList>("checkins_list", { code_id: codeId }),
+    enabled: enabled && !!a.session && !!sid && !!codeId,
+    refetchInterval: 15_000,
+    staleTime: 5_000,
+  });
+}
+
+/** Open or close check-in, mark a student present, remove a check-in. */
+export function useCheckinActions(sid: string | undefined) {
+  const qc = useQueryClient();
+  const uid = useInstructorAuth().session?.user.id ?? "none";
+  const section = sid ?? "";
+  const refresh = () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ik.section(uid, section, "codes") }),
+      qc.invalidateQueries({ queryKey: ik.section(uid, section, "checkins") }),
+    ]);
+  return {
+    open: useMutation({
+      mutationFn: (v: { code_id: string; minutes?: number }) => instructorApi<{ ok: true; closes_at: string }>("checkin_open", v),
+      onSettled: refresh,
+    }),
+    close: useMutation({ mutationFn: (code_id: string) => instructorApi<{ ok: true }>("checkin_close", { code_id }), onSettled: refresh }),
+    add: useMutation({
+      mutationFn: (v: { code_id: string; student_id: string }) => instructorApi<{ ok: true }>("checkin_add", v),
+      onSettled: refresh,
+    }),
+    remove: useMutation({
+      mutationFn: (v: { code_id: string; student_id: string }) => instructorApi<{ ok: true; ratings_removed: number }>("checkin_remove", v),
+      onSettled: () => Promise.all([refresh(), qc.invalidateQueries({ queryKey: ik.section(uid, section, "feedback") })]),
+    }),
+  };
 }

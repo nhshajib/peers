@@ -8,6 +8,13 @@ import { assertStrongPin } from "../_shared/pin.ts";
 import { optText, pin, ratings, shortText, submitCode, uuid, uuidArray } from "../_shared/validate.ts";
 import { z } from "../_shared/deps.ts";
 
+const DEVICE_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The random id the app keeps on this phone (x-device-id), or null when missing or malformed. */
+export const deviceId = (req: Request): string | null => {
+  const v = req.headers.get("x-device-id")?.trim() ?? "";
+  return DEVICE_RE.test(v) ? v.toLowerCase() : null;
+};
+
 export const actions: Actions = {
   session_check: rpcAction("session_check", {}, (ctx) => ({ p_token: tok(ctx) })),
   change_pin: action({ old_pin: pin, new_pin: pin }, ["student_change_pin", "session_check"], async (ctx, i) => {
@@ -20,7 +27,12 @@ export const actions: Actions = {
       p_ip: A.inet(ctx.ip),
     });
   }),
-  verify_submit_access: rpcAction("verify_submit_access", { code: submitCode }, (ctx, i) => ({ p_token: tok(ctx), p_code: A.text(i.code) })),
+  // Entering the code checks the student in (only while the instructor's check-in window is open). The address, browser
+  // and the app's device id are recorded for the instructor's flags; they never block.
+  verify_submit_access: rpcAction("verify_submit_access", { code: submitCode }, (ctx, i) => ({
+    p_token: tok(ctx), p_code: A.text(i.code), p_ip: A.inet(ctx.ip), p_ua: A.text(ctx.ua || null), p_device: A.uuid(deviceId(ctx.req)),
+  })),
+  checkin_status: rpcAction("checkin_status", {}, (ctx) => ({ p_token: tok(ctx) })),
   today_presenters: rpcAction("today_presenters", { code: submitCode }, (ctx, i) => ({ p_token: tok(ctx), p_code: A.text(i.code) })),
   list_completed: rpcAction("list_completed", { code: submitCode }, (ctx, i) => ({ p_token: tok(ctx), p_code: A.text(i.code) })),
   submit_feedback: rpcAction("submit_feedback", {

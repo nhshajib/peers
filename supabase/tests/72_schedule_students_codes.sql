@@ -17,6 +17,7 @@ begin
     jsonb_build_object('student_id', st[4], 'speech_type_id', info, 'scheduled_date', today + 1, 'presentation_order', 1)));
   perform app.schedule_publish(u, sec, info);
   select a.code into v_submit from public.access_codes a where a.section_id = sec and a.valid_on = today;
+  perform tt.checkin_all(sec);
   v_pub := (select published_at from public.presenter_schedule where student_id = st[2]);
   perform tt.ok(v_pub is not null, 'fixture: today lineup is published');
   -- a draft for another day, added after publishing
@@ -95,6 +96,7 @@ begin
   perform app.presenters_save(u, sec, jsonb_build_array(jsonb_build_object('student_id', st[2], 'speech_type_id', info, 'scheduled_date', today, 'presentation_order', 1)));
   perform app.schedule_publish(u, sec);
   select a.code into v_submit from public.access_codes a where a.section_id = sec;
+  perform tt.checkin_all(sec);
   perform app.submit_feedback(tok, v_submit, st[2], rat, null);
   perform app.delete_section(u, sec);
   perform tt.eq((select count(*)::int from public.peer_feedback where section_id = sec), 0, 'deleting a whole section deletes its feedback (deliberate)');

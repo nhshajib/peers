@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { isApiError } from "@/lib/api/http";
-import { studentApi, type Presenter, type Ratings } from "@/lib/api/student";
+import { studentApi, type CheckinPayload, type Presenter, type Ratings } from "@/lib/api/student";
 import { armBookingCloseTimer } from "@/lib/bookingWindowTimer";
 import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
 import { firstName, formatTime, listJoin, plural, speechName } from "@/lib/format";
@@ -62,6 +62,38 @@ export default function SubmitFeedback() {
   const [code, setCode] = useState<SubmitCode | null>(live);
   if (live && live !== code) setCode(live);
   const [codeNote, setCodeNote] = useState<CodeNote | null>(null);
+  // Checked in earlier today (another tab, another phone, after class): skip the code step.
+  const [looking, setLooking] = useState(!live);
+  useEffect(() => {
+    if (live || !sid) return setLooking(false);
+    let on = true;
+    const stop = window.setTimeout(() => on && setLooking(false), 4000);
+    studentApi
+      .checkinStatus({ studentToken: getStudentToken() })
+      .then((r) => {
+        if (on && r.checked_in) rememberSubmitCode(sid, toSubmitCode(r));
+      })
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(stop);
+        if (on) setLooking(false);
+      });
+    return () => {
+      on = false;
+      window.clearTimeout(stop);
+    };
+    // once per arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sid]);
+
+  if (!code && looking) {
+    return (
+      <div className="px-5 pt-5 lg:max-w-measure lg:px-0 lg:pt-8" aria-busy="true">
+        <PageHeader title="Rate presenters" lede={<Skeleton className="mt-0.5 h-5 w-56" />} />
+        <Skeleton className="mt-6 h-11 w-full max-w-[320px]" />
+      </div>
+    );
+  }
 
   return (
     <div className="px-5 pt-5 lg:max-w-measure lg:px-0 lg:pt-8">
@@ -84,6 +116,14 @@ export default function SubmitFeedback() {
 }
 
 type CodeNote = { text: string; tone: "neutral" | "destructive" };
+
+const toSubmitCode = (r: Omit<CheckinPayload, "ok">): SubmitCode => ({
+  code: r.code,
+  speechTypeId: r.speech_type_id,
+  speechTypeName: r.speech_type?.name ?? "",
+  validOn: r.valid_on,
+  expiresAt: r.expires_at,
+});
 
 /* ---------- Code ---------- */
 
@@ -110,17 +150,13 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | nul
       void qc.prefetchQuery({ queryKey: sk.presenters(sid, code), queryFn: () => studentApi.todayPresenters({ studentToken: getStudentToken() }, code) });
       void qc.prefetchQuery({ queryKey: sk.completed(sid, code), queryFn: () => studentApi.listCompleted({ studentToken: getStudentToken() }, code) });
       onAccepted();
-      rememberSubmitCode(sid, {
-        code,
-        speechTypeId: r.speech_type_id,
-        speechTypeName: r.speech_type?.name ?? "",
-        validOn: r.valid_on,
-        expiresAt: r.expires_at,
-      });
+      rememberSubmitCode(sid, toSubmitCode({ ...r, code: r.code ?? code }));
     } catch (err) {
       setError(
         isApiError(err, "invalid_code")
           ? "That code didn’t work. Check it on the screen and try again. A code works only on the day it is shown."
+          : isApiError(err, "checkin_closed")
+            ? "Check-in for today’s class is closed. If you are in class, ask your instructor to mark you present."
           : isApiError(err, "rate_limited")
             ? "Too many wrong codes. Wait a few minutes, then try again."
             : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
@@ -270,6 +306,8 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   const closedError = isApiError(loadError, "code_expired") || isApiError(loadError, "code_not_valid_today");
   useEffect(() => {
     if (isApiError(loadError, "invalid_code")) onCodeRejected({ tone: "neutral", text: "That code no longer works. Enter today’s code." });
+    else if (isApiError(loadError, "not_checked_in"))
+      onCodeRejected({ tone: "neutral", text: "You are not checked in for today’s class. Enter the code shown in class." });
     else if (closedError) setClosed(true);
   }, [loadError, closedError, onCodeRejected]);
 
@@ -392,6 +430,13 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         setLocalDone((s) => without(s, id));
         setRolledBack((s) => new Set(s).add(id));
         setLastRated((l) => (l?.id === id ? null : l));
+        if (isApiError(err, "not_checked_in")) {
+          onCodeRejected({
+            tone: "destructive",
+            text: `Your rating for ${name} was not saved: your check-in for today was removed. Ask your instructor if this is a mistake.`,
+          });
+          return;
+        }
         if (isApiError(err, "invalid_code")) {
           // The code was changed or withdrawn: nothing more can be sent with it.
           onCodeRejected({

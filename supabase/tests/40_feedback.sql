@@ -29,6 +29,7 @@ begin
   perform tt.eq((r #>> '{codes,created}')::int, 1, 'publish creates one submit code per (date, speech type)');
   perform tt.eq((app.generate_submit_codes_from_schedule(u, sec) ->> 'created')::int, 0, 'generating again creates nothing (idempotent)');
   select c0.code, c0.id into code, v_code_id from public.access_codes c0 where c0.section_id = sec;
+  perform tt.checkin_all(sec);   -- class check-in (82_class_checkin.sql tests the window itself)
   perform tt.ok(code ~ '^[A-HJ-NP-Z2-9]{6}$', 'code uses the unambiguous alphabet');
 
   -- verify_submit_access

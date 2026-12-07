@@ -146,6 +146,15 @@ export const actions: Actions = {
     (c, i) => ({ p_user: usr(c), p_section: A.uuid(i.section_id), p_speech_type: A.uuid(i.speech_type_id), p_valid_on: A.date(i.valid_on) })),
   codes_regenerate: rpcAction("codes_regenerate", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id) })),
   codes_deactivate: rpcAction("codes_deactivate", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id) })),
+  // class check-in (only students checked in while the window is open can rate); the instructor's address is the room's
+  checkin_open: rpcAction("checkin_open", { code_id: uuid, minutes: z.number().int().min(5).max(240).optional() },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_minutes: A.int(i.minutes ?? 90), p_ip: A.inet(c.ip) })),
+  checkin_close: rpcAction("checkin_close", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id) })),
+  checkins_list: rpcAction("checkins_list", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_ip: A.inet(c.ip) })),
+  checkin_add: rpcAction("checkin_add", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  checkin_remove: rpcAction("checkin_remove", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
 
   // ---- moderation -------------------------------------------------------------------------------------------------
   feedback_list: rpcAction("feedback_list", {

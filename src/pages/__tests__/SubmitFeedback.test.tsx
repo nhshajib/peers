@@ -12,6 +12,7 @@ import { SID, renderPage, signInForTest, stubMatchMedia } from "./harness";
 
 const api = vi.hoisted(() => ({
   verifySubmitAccess: vi.fn(),
+  checkinStatus: vi.fn((): Promise<Record<string, unknown>> => Promise.resolve({ checked_in: false })),
   todayPresenters: vi.fn(),
   listCompleted: vi.fn(),
   submitFeedback: vi.fn(),
@@ -204,7 +205,7 @@ describe("rating", () => {
     api.verifySubmitAccess.mockRejectedValue(new ApiError(403, "invalid_code", ""));
     const user = userEvent.setup();
     renderPage(<SubmitFeedback />);
-    await user.type(screen.getByLabelText("Submit code"), "nope12");
+    await user.type(await screen.findByLabelText("Submit code"), "nope12");
     await user.click(screen.getByRole("button", { name: "Continue" }));
     expect(await screen.findByText(/That code didn’t work/)).toBeTruthy();
     expect(api.verifySubmitAccess).toHaveBeenCalledWith(expect.anything(), "NOPE12");
@@ -212,5 +213,30 @@ describe("rating", () => {
     const input = screen.getByLabelText("Submit code") as HTMLInputElement;
     await waitFor(() => expect(document.activeElement).toBe(input));
     expect([input.selectionStart, input.selectionEnd]).toEqual([0, 6]);
+  });
+
+  it("explains a closed check-in", async () => {
+    _resetSubmitCodesForTests();
+    sessionStorage.clear();
+    api.verifySubmitAccess.mockRejectedValue(new ApiError(410, "checkin_closed", ""));
+    const user = userEvent.setup();
+    renderPage(<SubmitFeedback />);
+    await user.type(await screen.findByLabelText("Submit code"), "ABC234");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    expect(await screen.findByText(/Check-in for today’s class is closed/)).toBeTruthy();
+  });
+
+  it("skips the code step when the student is already checked in today", async () => {
+    _resetSubmitCodesForTests();
+    sessionStorage.clear();
+    api.checkinStatus.mockResolvedValueOnce({
+      ok: true, checked_in: true, code: "ABC234", speech_type_id: "t1", speech_type: { id: "t1", name: "Persuasive" },
+      valid_on: courseDateOnly(), expires_at: new Date(Date.now() + 3600_000).toISOString(), access_code_id: "c1",
+    });
+    api.todayPresenters.mockResolvedValue({ ok: true, speech_type_id: "t1", presenters: [] });
+    api.listCompleted.mockResolvedValue({ ok: true, presenter_ids: [] });
+    renderPage(<SubmitFeedback />);
+    await waitFor(() => expect(api.todayPresenters).toHaveBeenCalledWith(expect.anything(), "ABC234"));
+    expect(screen.queryByLabelText("Submit code")).toBeNull();
   });
 });

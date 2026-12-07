@@ -10,6 +10,7 @@ const fake = vi.hoisted(() => {
   const emit = (event: string) => state.listeners.forEach((l) => l(event, state.session));
   const auth = {
     getSession: async () => ({ data: { session: state.session }, error: null }),
+    mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1", nextLevel: "aal1" }, error: null }) },
     onAuthStateChange: (l: L) => {
       state.listeners.add(l);
       return { data: { subscription: { unsubscribe: () => state.listeners.delete(l) } } };
