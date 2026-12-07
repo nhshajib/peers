@@ -35,11 +35,15 @@ export type FeedbackItem = {
   id: string;
   speech_type_id: string;
   speech_type: string;
-  ratings: Ratings;
+  /** Null when the instructor hides rating scores from students (section setting). */
+  ratings: Ratings | null;
   comments: string | null;
   released_at: string;
   reported: boolean;
 };
+
+/** The instructor's "what students see" switches; a missing key means shown. */
+export type StudentView = { ratings?: boolean; comments?: boolean; participation?: boolean };
 
 export type BookingState = "open" | "upcoming" | "closed" | "full" | "booked";
 
@@ -96,6 +100,7 @@ export type CareerStats = {
   submission_count: number;
   received_released: number;
   by_speech_type?: { speech_type_id: string; name: string; count: number }[];
+  view?: StudentView;
 };
 
 export type SlotsConfig = {
@@ -178,7 +183,7 @@ export const studentApi = {
     api<{ ok: true; feedback_id: string; days_submitted: number; server_now: string }>("submit_feedback", t, f),
   careerStats: (t: Tok) => api<CareerStats>("career_stats", t),
   myFeedback: (t: Tok, speech_type_id?: string) =>
-    api<{ locked: boolean; submission_count: number; days_submitted: number; participation_score: number; items: FeedbackItem[] }>(
+    api<{ locked: boolean; submission_count: number; days_submitted: number; participation_score: number; items: FeedbackItem[]; view?: StudentView }>(
       "get_student_feedback", t, speech_type_id ? { speech_type_id } : {},
     ),
   sectionRoster: (t: Tok) => api<{ students: { id: string; display_name: string }[] }>("get_section_roster", t),

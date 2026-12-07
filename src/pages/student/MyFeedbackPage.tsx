@@ -50,8 +50,9 @@ type Group = {
   name: string;
   items: FeedbackItem[];
   latest: string;
-  avg: Record<keyof Ratings, number>;
-  overall: number;
+  /** Null when no response carries scores (the instructor hides them). */
+  avg: Record<keyof Ratings, number> | null;
+  overall: number | null;
 };
 
 const word = (n: number) => RATING_WORDS[Math.min(5, Math.max(1, Math.round(n))) - 1];
@@ -63,11 +64,24 @@ function buildGroups(items: FeedbackItem[]): Group[] {
   for (const f of items) by.set(f.speech_type_id, [...(by.get(f.speech_type_id) ?? []), f]);
   const groups: Group[] = [];
   for (const [id, list] of by) {
-    const avg = {} as Record<keyof Ratings, number>;
-    for (const c of CRITERIA) avg[c.key] = list.reduce((s, f) => s + f.ratings[c.key], 0) / list.length;
-    const overall = CRITERIA.reduce((s, c) => s + avg[c.key], 0) / CRITERIA.length;
+    const scored = list.flatMap((f) => (f.ratings ? [f.ratings] : []));
+    let avg: Record<keyof Ratings, number> | null = null;
+    let overall: number | null = null;
+    if (scored.length) {
+      const a = {} as Record<keyof Ratings, number>;
+      for (const c of CRITERIA) a[c.key] = scored.reduce((s, r) => s + r[c.key], 0) / scored.length;
+      avg = a;
+      overall = CRITERIA.reduce((s, c) => s + a[c.key], 0) / CRITERIA.length;
+    }
     const latest = list.reduce((m, f) => (f.released_at > m ? f.released_at : m), list[0].released_at);
-    groups.push({ id, name: list[0].speech_type, items: list, latest, avg, overall });
+    groups.push({
+      id,
+      name: list[0].speech_type,
+      items: list,
+      latest,
+      avg,
+      overall,
+    });
   }
   return groups.sort((a, b) => Date.parse(b.latest) - Date.parse(a.latest));
 }
@@ -104,10 +118,7 @@ export default function MyFeedbackPage() {
   return (
     <div className="px-5 pt-5 lg:px-0 lg:pt-8">
       <div className="max-w-content">
-        <PageHeader
-          title="My feedback"
-          lede="Ratings and comments from classmates, never with their names."
-        />
+        <PageHeader title="My feedback" lede="Ratings and comments from classmates, never with their names." />
 
         {feedback.isPending ? (
           <FeedbackSkeleton />
@@ -119,7 +130,9 @@ export default function MyFeedbackPage() {
           <Locked />
         ) : (
           <div className="pf-stagger">
-            <Participation days={data.days_submitted} rated={data.submission_count} style={stagger(0)} />
+            {data.view?.participation === false ? null : (
+              <Participation days={data.days_submitted} rated={data.submission_count} style={stagger(0)} />
+            )}
             {filterTypes.length > 1 ? (
               <div style={stagger(1)}>
                 <SegmentedControl
@@ -127,7 +140,13 @@ export default function MyFeedbackPage() {
                   className="mt-6"
                   value={filter}
                   onChange={setFilter}
-                  options={[{ value: "all", label: "All" }, ...filterTypes.map((t) => ({ value: t.id, label: t.name.replace(/\s*speech$/i, "") }))]}
+                  options={[
+                    { value: "all", label: "All" },
+                    ...filterTypes.map((t) => ({
+                      value: t.id,
+                      label: t.name.replace(/\s*speech$/i, ""),
+                    })),
+                  ]}
                 />
               </div>
             ) : null}
@@ -313,7 +332,9 @@ function OlderSpeech({ sid, group, seenAt, style }: { sid: string; group: Group;
           </span>
           <span className="block text-small text-ink-2 [text-wrap:balance]">{groupMeta(group)}</span>
         </span>
-        <span className="tnum whitespace-nowrap text-body font-semibold">{one(group.overall)} overall</span>
+        {group.overall !== null ? (
+          <span className="tnum whitespace-nowrap text-body font-semibold">{one(group.overall)} overall</span>
+        ) : null}
         <Icon name="chevron-down" size={20} className="transition-transform duration-2 ease-out group-open:rotate-180" />
       </summary>
       {open ? (
@@ -335,13 +356,15 @@ function GroupBody({ group, seenAt }: { group: Group; seenAt: string | undefined
   const listId = useId();
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start lg:gap-12">
-      <div className="lg:sticky lg:top-6">
-        <Averages group={group} />
-        <p className="mt-3 text-label text-ink-2">
-          Averages of {plural(group.items.length, "rating")}, from 1 Needs work to 5 Excellent.
-        </p>
-      </div>
+    <div className={cn(group.avg && "lg:grid lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:items-start lg:gap-12")}>
+      {group.avg ? (
+        <div className="lg:sticky lg:top-6">
+          <Averages avg={group.avg} overall={group.overall ?? 0} />
+          <p className="mt-3 text-label text-ink-2">
+            Averages of {plural(group.items.length, "rating")}, from 1 Needs work to 5 Excellent.
+          </p>
+        </div>
+      ) : null}
 
       <div className="min-w-0">
         <div className="mt-7 flex items-baseline justify-between gap-3 border-b border-rule-strong pb-2 lg:mt-0 lg:pt-2.5">
@@ -357,7 +380,14 @@ function GroupBody({ group, seenAt }: { group: Group; seenAt: string | undefined
           ))}
         </ul>
         {group.items.length > SHOWN ? (
-          <Button variant="secondary" block className="mt-3 sm:w-auto" aria-controls={listId} aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          <Button
+            variant="secondary"
+            block
+            className="mt-3 sm:w-auto"
+            aria-controls={listId}
+            aria-expanded={all}
+            onClick={() => setAll((v) => !v)}
+          >
             {all ? "Show fewer responses" : `Show all ${group.items.length} responses`}
           </Button>
         ) : null}
@@ -367,8 +397,15 @@ function GroupBody({ group, seenAt }: { group: Group; seenAt: string | undefined
 }
 
 /** Criteria averages: name, a five-step meter, the figure and its word. */
-function Averages({ group }: { group: Group }) {
-  const rows = [...CRITERIA.map((c) => ({ key: c.key as string, label: c.label, v: group.avg[c.key] })), { key: "overall", label: "Overall", v: group.overall }];
+function Averages({ avg, overall }: { avg: Record<keyof Ratings, number>; overall: number }) {
+  const rows = [
+    ...CRITERIA.map((c) => ({
+      key: c.key as string,
+      label: c.label,
+      v: avg[c.key],
+    })),
+    { key: "overall", label: "Overall", v: overall },
+  ];
   return (
     <dl className="grid grid-cols-[minmax(0,1fr)_auto_auto_auto]">
       {rows.map((r) => {
@@ -408,7 +445,19 @@ function Meter({ value, size = "md" }: { value: number; size?: "sm" | "md" }) {
   );
 }
 
-function Response({ item, n, speech, fresh, groupLatest }: { item: FeedbackItem; n: number; speech: string; fresh: boolean; groupLatest: string }) {
+function Response({
+  item,
+  n,
+  speech,
+  fresh,
+  groupLatest,
+}: {
+  item: FeedbackItem;
+  n: number;
+  speech: string;
+  fresh: boolean;
+  groupLatest: string;
+}) {
   const [reporting, setReporting] = useState(false);
   const comment = item.comments?.trim();
   return (
@@ -416,33 +465,12 @@ function Response({ item, n, speech, fresh, groupLatest }: { item: FeedbackItem;
       {fresh ? <Badge className="mb-2">New</Badge> : null}
       {comment ? (
         <p className="max-w-[65ch] whitespace-pre-line text-body [overflow-wrap:anywhere]">{comment}</p>
-      ) : (
+      ) : item.ratings ? (
         <p className="text-small text-ink-2">Ratings only, no comment.</p>
+      ) : (
+        <p className="text-small text-ink-2">No written comment.</p>
       )}
-      <dl className="mt-3 grid max-w-[460px] grid-cols-5 gap-2.5">
-        {CRITERIA.map((c) => {
-          const v = item.ratings[c.key];
-          return (
-            <div key={c.key} className="min-w-0">
-              <dt className="truncate text-caption text-ink-2">
-                <span className="sm:hidden" aria-hidden="true">
-                  {c.short}
-                </span>
-                <span className="max-sm:sr-only">{c.label}</span>
-              </dt>
-              <dd className="mt-0.5">
-                <span className="tnum block text-small font-semibold">
-                  {v}
-                  <span className="sr-only">, {RATING_WORDS[v - 1]}</span>
-                </span>
-                <span aria-hidden="true" className="mt-1 block">
-                  <Meter value={v} size="sm" />
-                </span>
-              </dd>
-            </div>
-          );
-        })}
-      </dl>
+      {item.ratings ? <Scores ratings={item.ratings} /> : null}
       <div className="mt-1 flex items-center justify-between gap-3">
         {/* The group header already says when; only an earlier release gets its own date. */}
         <span className="text-label text-muted-foreground">
@@ -491,9 +519,16 @@ function ReportDialog({ item, onClose }: { item: FeedbackItem; onClose: () => vo
       const r = reason.trim();
       await studentApi.reportFeedback({ studentToken: getStudentToken() }, item.id, r || undefined);
       qc.setQueriesData({ queryKey: ["student", sid, "feedback"] }, (old: { items: FeedbackItem[] } | undefined) =>
-        old ? { ...old, items: old.items.map((f) => (f.id === item.id ? { ...f, reported: true } : f)) } : old,
+        old
+          ? {
+              ...old,
+              items: old.items.map((f) => (f.id === item.id ? { ...f, reported: true } : f)),
+            }
+          : old,
       );
-      toast({ message: "Reported the response. Your instructor will review it." });
+      toast({
+        message: "Reported the response. Your instructor will review it.",
+      });
       return true;
     } catch (e) {
       setError(reportError(e));
@@ -514,24 +549,54 @@ function ReportDialog({ item, onClose }: { item: FeedbackItem; onClose: () => vo
       cancelLabel="Keep it"
       onConfirm={submit}
     >
-        <div className="mt-4">
-          <label htmlFor={reasonId} className="mb-1.5 block text-small font-semibold">
-            What is wrong with it? <span className="font-normal text-ink-2">(optional)</span>
-          </label>
-          <Textarea
-            id={reasonId}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            maxLength={500}
-            rows={3}
-            className="min-h-24"
-            placeholder="For example: it is rude, or it is about someone else’s speech."
-          />
-          <p className="tnum mt-1 text-right text-label text-muted-foreground" aria-hidden="true">
-            {reason.length} of 500
-          </p>
-        </div>
-        {error ? <FieldError>{error}</FieldError> : null}
+      <div className="mt-4">
+        <label htmlFor={reasonId} className="mb-1.5 block text-small font-semibold">
+          What is wrong with it? <span className="font-normal text-ink-2">(optional)</span>
+        </label>
+        <Textarea
+          id={reasonId}
+          value={reason}
+          onChange={(e) => setReason(e.target.value)}
+          maxLength={500}
+          rows={3}
+          className="min-h-24"
+          placeholder="For example: it is rude, or it is about someone else’s speech."
+        />
+        <p className="tnum mt-1 text-right text-label text-muted-foreground" aria-hidden="true">
+          {reason.length} of 500
+        </p>
+      </div>
+      {error ? <FieldError>{error}</FieldError> : null}
     </ConfirmDialog>
+  );
+}
+
+/** One response's five scores, each with a small meter. */
+function Scores({ ratings }: { ratings: Ratings }) {
+  return (
+    <dl className="mt-3 grid max-w-[460px] grid-cols-5 gap-2.5">
+      {CRITERIA.map((c) => {
+        const v = ratings[c.key];
+        return (
+          <div key={c.key} className="min-w-0">
+            <dt className="truncate text-caption text-ink-2">
+              <span className="sm:hidden" aria-hidden="true">
+                {c.short}
+              </span>
+              <span className="max-sm:sr-only">{c.label}</span>
+            </dt>
+            <dd className="mt-0.5">
+              <span className="tnum block text-small font-semibold">
+                {v}
+                <span className="sr-only">, {RATING_WORDS[v - 1]}</span>
+              </span>
+              <span aria-hidden="true" className="mt-1 block">
+                <Meter value={v} size="sm" />
+              </span>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }

@@ -120,6 +120,14 @@ begin
   r := app.get_student_feedback(tok[2]);
   perform tt.eq(r ->> 'locked', 'false', 'one submission unlocks received feedback');
   perform tt.eq(jsonb_array_length(r -> 'items'), 2, 'feedback is visible as soon as it is submitted');
+  perform tt.eq(r #>> '{view,ratings}', 'true', 'every view field is on by default');
+  perform tt.ok(r #> '{items,0,ratings}' <> 'null'::jsonb, 'ratings are sent while the switch is on');
+  perform app.section_update(u, sec, p_student_view_fields => '{"ratings": false, "comments": false, "participation": false}'::jsonb);
+  r := app.get_student_feedback(tok[2]);
+  perform tt.ok(r #> '{items,0,ratings}' = 'null'::jsonb, 'ratings switched off are removed on the server');
+  perform tt.ok(r #> '{items,0,comments}' = 'null'::jsonb, 'comments switched off are removed on the server');
+  perform tt.eq(app.career_stats(tok[2]) #>> '{view,participation}', 'false', 'career_stats tells the pages to hide days counted');
+  perform app.section_update(u, sec, p_student_view_fields => '{}'::jsonb);
   perform app.feedback_release(u, 'presenter', sec, st[2], null, false);
   perform tt.eq(jsonb_array_length(app.get_student_feedback(tok[2]) -> 'items'), 0, 'feedback the instructor un-releases is not visible');
   perform tt.eq((app.feedback_release(u, 'presenter', sec, st[2]) ->> 'updated')::int, (select count(*)::int from public.peer_feedback where presenter_id = st[2]), 'release by presenter');

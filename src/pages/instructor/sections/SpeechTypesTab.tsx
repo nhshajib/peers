@@ -75,7 +75,48 @@ export default function SpeechTypesTab() {
         </Button>
       </div>
 
-      <TableFrame className="mt-4">
+      {/* Phone: one row per type, no sideways scroll. */}
+      <ul aria-label="Speech types" className="mt-4 divide-y divide-border rounded-lg border border-border bg-card sm:hidden">
+        {types.length === 0 ? (
+          <li className="px-4 py-6 text-small text-ink-2">No speech types yet. Add the speeches your course assigns, like Informative or Persuasive.</li>
+        ) : null}
+        {types.map((t, i) => {
+          const editable = canEdit(t);
+          return (
+            <li key={t.id} className="px-4 py-3">
+              <div className="flex items-start gap-3">
+                <div className="min-w-0 flex-1">
+                  <p className={t.is_active ? "font-semibold" : "font-semibold text-ink-2"}>{t.name}</p>
+                  <p className="text-small text-ink-2">
+                    {t.is_makeup ? "Make-up" : "Regular"}
+                    {t.is_global ? ", course-wide" : ""}
+                    {t.is_active ? "" : ", not offered"}
+                  </p>
+                </div>
+                {editable ? (
+                  <Switch aria-label={`Offer ${t.name}`} checked={t.is_active} onCheckedChange={(v) => setActive(t, v)} disabled={m.update.isPending} />
+                ) : (
+                  <span className="text-small text-ink-2">Read-only</span>
+                )}
+              </div>
+              {editable ? (
+                <div className="mt-2 flex flex-wrap items-center gap-1">
+                  <IconButton icon="chevron-down" className="rotate-180" aria-label={`Move ${t.name} up`} disabled={i === 0 || m.reorder.isPending} onClick={() => move(i, -1)} />
+                  <IconButton icon="chevron-down" aria-label={`Move ${t.name} down`} disabled={i === types.length - 1 || m.reorder.isPending} onClick={() => move(i, 1)} />
+                  <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setEditing(t)} aria-label={`Rename ${t.name}`}>
+                    Rename
+                  </Button>
+                  <Button size="sm" variant="ghost" className="text-destructive" onClick={() => setDeleting(t)} aria-label={`Delete ${t.name}`}>
+                    Delete
+                  </Button>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+
+      <TableFrame className="mt-4 hidden sm:block">
         <TableScroll>
           <Table caption="Speech types" className="min-w-[600px]">
             <THead>

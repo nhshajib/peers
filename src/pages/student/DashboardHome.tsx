@@ -148,7 +148,7 @@ export default function DashboardHome() {
             <NextAction next={next} loading={actionLoading} code={code?.code} />
             <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
               <h2 className="sr-only">Participation</h2>
-              {statsFailed ? (
+              {stats.data?.view?.participation === false ? null : statsFailed ? (
                 <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
               ) : (
                 <DaysCounted days={days} pending={stats.isPending} todayOpen={!!code && !counted} className="lg:max-w-[380px]" />

@@ -506,7 +506,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             <p className="mt-1 text-ink-2">
               Rated {plural(ratedCount, "presenter")}
               {code.speechTypeName ? ` for the ${speechName(code.speechTypeName)}` : ""}. Today is counted.
-              {days !== undefined ? (
+              {days !== undefined && stats.data?.view?.participation !== false ? (
                 <>
                   {" "}
                   You have{" "}
@@ -616,7 +616,7 @@ function CommentField({ name, value, onChange }: { name: string; value: string; 
         />
       </Field>
       <div className="mt-1.5 flex justify-between gap-3 text-small text-muted-foreground">
-        <span id="comment-hint">Your instructor reviews comments before {first} sees them.</span>
+        <span id="comment-hint">{first} sees your comment as soon as you submit, without your name.</span>
         <span id="comment-count" className={cn("tnum whitespace-nowrap", near && "font-medium text-warning")}>
           {value.length} of {COMMENT_MAX}
         </span>

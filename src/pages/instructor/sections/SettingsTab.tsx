@@ -43,7 +43,7 @@ const ACCESS: Array<{ key: Flag; title: string; on: string; off: string; body: s
 /** What students see on their feedback pages. A missing key means shown. */
 const VIEW_FIELDS: Array<{ key: string; title: string; body: string }> = [
   { key: "ratings", title: "Rating scores", body: "The five 1 to 5 scores on each piece of feedback they receive." },
-  { key: "comments", title: "Written comments", body: "Classmates’ comments, after you release them." },
+  { key: "comments", title: "Written comments", body: "Classmates’ written comments on their speeches." },
   { key: "participation", title: "Days counted", body: "How many class days counted toward their participation." },
 ];
 
