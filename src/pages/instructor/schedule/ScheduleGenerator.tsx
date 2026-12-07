@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { courseDateOnly } from "@/lib/dateOnly";
 import type { SpeechType } from "@/lib/api/instructor";
 import { formatDate, plural, speechName } from "@/lib/format";
 import type { Lineup, PresenterRow, RosterStudent, useScheduleActions } from "@/lib/queries/instructor/schedule";
@@ -17,6 +18,7 @@ import {
 } from "@/lib/smartShuffle";
 import { Button } from "@/components/ui/Button";
 import { Callout } from "@/components/ui/Callout";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/Dialog";
 import { Field } from "@/components/ui/Field";
 import { Icon } from "@/components/ui/Icon";
@@ -47,14 +49,45 @@ type Props = {
  * the instructor publishes them on the page.
  */
 export function ScheduleGenerator(props: Props) {
+  // Shuffles and moves are lost on close, so closing with changes asks first.
+  const [dirty, setDirty] = useState(false);
+  const [askClose, setAskClose] = useState(false);
+  const close = () => {
+    setDirty(false);
+    setAskClose(false);
+    props.onClose();
+  };
+  const requestClose = () => (dirty ? setAskClose(true) : close());
   return (
-    <Dialog open={props.open} onOpenChange={(o) => !o && props.onClose()}>
-      {props.open ? (
-        <DialogContent className="sm:max-w-[760px]" showClose>
-          <GeneratorForm {...props} />
-        </DialogContent>
-      ) : null}
-    </Dialog>
+    <>
+      <Dialog open={props.open} onOpenChange={(o) => !o && requestClose()}>
+        {props.open ? (
+          <DialogContent className="sm:max-w-[760px]" showClose>
+            <GeneratorForm
+              {...props}
+              onClose={requestClose}
+              onSaved={(d, t) => {
+                setDirty(false);
+                props.onSaved(d, t);
+              }}
+              onDirty={setDirty}
+            />
+          </DialogContent>
+        ) : null}
+      </Dialog>
+      <ConfirmDialog
+        open={askClose}
+        onOpenChange={setAskClose}
+        title="Close without saving?"
+        description="The shuffled order and any moves you made will be lost."
+        confirmLabel="Close without saving"
+        cancelLabel="Keep editing"
+        onConfirm={() => {
+          close();
+          return true;
+        }}
+      />
+    </>
   );
 }
 
@@ -64,21 +97,28 @@ function addDays(iso: string, n: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-function GeneratorForm({ onClose, onSaved, speechTypes, students, rows, lineups, today, actions }: Props) {
+function GeneratorForm({
+  onClose,
+  onSaved,
+  onDirty,
+  speechTypes,
+  students,
+  rows,
+  lineups,
+  today,
+  actions,
+}: Props & { onDirty: (d: boolean) => void }) {
   const regular = speechTypes.filter((t) => !t.is_makeup);
   const [typeId, setTypeId] = useState(regular[0]?.id ?? speechTypes[0]?.id ?? "");
   const [includeScheduled, setIncludeScheduled] = useState(false);
-  const start = today ?? new Date().toISOString().slice(0, 10);
+  const start = today ?? courseDateOnly();
   const [dates, setDates] = useState<string[]>([start, addDays(start, 2)]);
 
   const active = useMemo(
     () => students.filter((s) => s.is_active).sort((a, b) => a.display_name.localeCompare(b.display_name)),
     [students],
   );
-  const scheduled = useMemo(
-    () => new Set(rows.filter((r) => r.speech_type_id === typeId).map((r) => r.student_id)),
-    [rows, typeId],
-  );
+  const scheduled = useMemo(() => new Set(rows.filter((r) => r.speech_type_id === typeId).map((r) => r.student_id)), [rows, typeId]);
   const pool = useMemo(
     () => active.filter((s) => includeScheduled || !scheduled.has(s.id)).map((s) => s.id),
     [active, includeScheduled, scheduled],
@@ -93,6 +133,8 @@ function GeneratorForm({ onClose, onSaved, speechTypes, students, rows, lineups,
   // A new speech or roster filter starts a fresh, alphabetical order.
   const h = hist.key === poolKey ? hist.h : historyStart({ order: pool, used: [] });
   const order = h.present.order;
+  const changed = h.past.length > 0;
+  useEffect(() => onDirty(changed), [changed, onDirty]);
 
   const [countsFor, setCountsFor] = useState<{ key: string; counts: number[] } | null>(null);
   const countsKey = `${pool.length}|${dates.length}`;
@@ -245,7 +287,11 @@ function GeneratorForm({ onClose, onSaved, speechTypes, students, rows, lineups,
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {days.map((d, i) => (
-          <section key={i} aria-label={dates[i] ? formatDate(dates[i], "long") : `Day ${i + 1}`} className="rounded-lg border border-border">
+          <section
+            key={i}
+            aria-label={dates[i] ? formatDate(dates[i], "long") : `Day ${i + 1}`}
+            className="rounded-lg border border-border"
+          >
             <h3 className="border-b border-border px-3 py-2 text-small font-semibold">
               {dates[i] ? formatDate(dates[i], "long") : `Day ${i + 1}`}
               <span className="font-normal text-ink-2"> · {plural(d.length, "presenter")}</span>
@@ -288,8 +334,9 @@ function GeneratorForm({ onClose, onSaved, speechTypes, students, rows, lineups,
 
       {replaced.length ? (
         <Callout className="mt-4" tone="warning">
-          {replaced.map((l) => formatDate(l.date)).join(", ")} already {replaced.length === 1 ? "has a running order" : "have running orders"} for
-          this speech. Saving replaces {replaced.length === 1 ? "it" : "them"}.
+          {replaced.map((l) => formatDate(l.date)).join(", ")} already{" "}
+          {replaced.length === 1 ? "has a running order" : "have running orders"} for this speech. Saving replaces{" "}
+          {replaced.length === 1 ? "it" : "them"}.
         </Callout>
       ) : null}
 
