@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { focusManager } from "@tanstack/react-query";
 import { ApiError } from "@/lib/api/http";
 import { sk } from "@/lib/queries/student";
 import { _resetSubmitCodesForTests, rememberSubmitCode } from "@/lib/session/submitCode";
@@ -337,5 +338,17 @@ describe("live class", () => {
     await waitFor(() => expect(api.todayPresenters.mock.calls.length).toBeGreaterThan(calls));
     expect(queueButton(/Priya Natarajan/)).toBeTruthy();
     expect(screen.queryByText(/You rated everyone/)).toBeNull();
+  });
+
+  it("catches up at once when the phone comes back from the lock screen or another app", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("priya", ["current", "upcoming", "upcoming"]));
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    api.todayPresenters.mockResolvedValue(lineup("daniel", ["called", "current", "upcoming"]));
+    act(() => focusManager.setFocused(false));
+    act(() => focusManager.setFocused(true));
+    // no poll interval has passed: the visibility change alone fetched the new presenter
+    expect(await screen.findByRole("heading", { name: "Daniel Reyes" }, { timeout: 1500 })).toBeTruthy();
+    focusManager.setFocused(undefined);
   });
 });

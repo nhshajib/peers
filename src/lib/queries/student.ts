@@ -271,6 +271,9 @@ export function usePresenters(code: string | null, live = false) {
   return useQuery({
     ...studentQueries.presenters(s?.student.id ?? "none", code ?? ""),
     enabled: !!s && !!code,
+    // On the rating page the data is always due for a check: a phone coming back from the lock screen or another
+    // app, or getting its connection back, fetches at once instead of waiting for the next poll.
+    ...(live ? { staleTime: 0, refetchOnWindowFocus: "always" as const, refetchOnReconnect: "always" as const } : {}),
     // Follow who the instructor calls: every 5 s while class runs, every 30 s before it starts or after it ends
     // (so a resumed class is picked up). Only while this tab is visible.
     refetchInterval: live
