@@ -145,6 +145,7 @@ const paths = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  "chevron-up": <path d="m6 15 6-6 6 6" />,
   key: (
     <>
       <circle cx="8" cy="15" r="4" />

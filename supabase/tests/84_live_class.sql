@@ -156,4 +156,73 @@ begin
                 'making a code publishes that day''s lineup');
   perform tt.expect_err(format('select app.class_start(%L, %L)', u, r ->> 'code_id'), 'PF422', 'code_not_today');
 end $$;
+
+-- Second class: deactivated students, presenters_delete, publishing with a live code, you_are_presenting.
+do $$
+declare
+  u uuid := tt.instructor('lc2'); sec uuid := tt.section(u, 'Lc B'); st uuid[] := tt.students(u, sec, 5);
+  info uuid := tt.stype('Informative'); today date := app.course_today();
+  tok text[]; i int; r jsonb; code text; cid uuid; pid uuid;
+  rat jsonb := '{"preparation":5,"nonverbals":4,"clarity":3,"interest":4,"dynamism":5}';
+begin
+  for i in 1..5 loop tok[i] := tt.session(st[i]); end loop;
+  perform app.presenters_save(u, sec, jsonb_build_array(
+    jsonb_build_object('student_id', st[2], 'speech_type_id', info, 'scheduled_date', today, 'presentation_order', 1),
+    jsonb_build_object('student_id', st[3], 'speech_type_id', info, 'scheduled_date', today, 'presentation_order', 2),
+    jsonb_build_object('student_id', st[4], 'speech_type_id', info, 'scheduled_date', today, 'presentation_order', 3)));
+  perform app.schedule_publish(u, sec);
+  select a.code, a.id into code, cid from public.access_codes a where a.section_id = sec;
+
+  -- the first presenter left the course: Start class calls the second
+  update public.students_roster set is_active = false where id = st[2];
+  r := app.class_start(u, cid);
+  perform tt.eq(r #>> '{current,student_id}', st[3]::text, 'start skips a deactivated presenter');
+  perform tt.expect_err(format('select app.class_call(%L, %L, %L)', u, cid, st[2]), 'PF422', 'student_inactive');
+  perform app.verify_submit_access(tok[3], code);
+  perform tt.eq(app.today_presenters(tok[3], code) ->> 'you_are_presenting', 'true', 'the current presenter is told');
+
+  -- the current presenter is deactivated: hidden as current everywhere, cannot be rated, Next moves on
+  update public.students_roster set is_active = false where id = st[3];
+  perform app.verify_submit_access(tok[1], code);
+  r := app.today_presenters(tok[1], code);
+  perform tt.ok(r -> 'current_presenter_id' = 'null'::jsonb, 'students: no current presenter');
+  perform tt.ok(not (r -> 'presenters') @> jsonb_build_array(jsonb_build_object('presenter_id', st[3])), 'students: deactivated presenter not listed');
+  perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L::jsonb, null)', tok[1], code, st[3], rat), 'PF422', 'presenter_not_scheduled');
+  r := app.class_state(u, cid);
+  perform tt.ok(r -> 'current' = 'null'::jsonb, 'instructor: no current presenter');
+  perform tt.ok((select x ->> 'current_presenter' from jsonb_array_elements(app.codes_list(u, sec) -> 'codes') x
+                  where x ->> 'id' = cid::text) is null, 'codes_list: deactivated current presenter not shown');
+  r := app.class_next(u, cid, null);
+  perform tt.ok(r ->> 'stale' is null and r #>> '{current,student_id}' = st[4]::text, 'Next moves on to the next active presenter');
+
+  -- presenters_delete removes the current presenter: the call goes at commit
+  select id into pid from public.presenter_schedule where section_id = sec and student_id = st[4];
+  perform app.presenters_delete(u, sec, array[pid]);
+  set constraints public.presenter_unscheduled immediate;
+  set constraints public.presenter_unscheduled deferred;
+  perform tt.ok(app.class_state(u, cid) -> 'current' = 'null'::jsonb, 'presenters_delete: no longer current');
+  perform tt.ok(not exists (select 1 from public.class_calls where access_code_id = cid and student_id = st[4]), 'presenters_delete: call gone');
+
+  -- a lineup saved for a day with a live code is published at once; without a live code it stays a draft
+  perform app.presenters_save(u, sec, jsonb_build_array(
+    jsonb_build_object('student_id', st[5], 'speech_type_id', info, 'scheduled_date', today, 'presentation_order', 1)));
+  perform tt.ok((select published_at is not null from public.presenter_schedule where section_id = sec and student_id = st[5] and scheduled_date = today),
+                'saved into a live code''s day: published');
+  perform app.presenters_save(u, sec, jsonb_build_array(
+    jsonb_build_object('student_id', st[5], 'speech_type_id', info, 'scheduled_date', today + 3, 'presentation_order', 1)));
+  perform tt.ok((select published_at is null from public.presenter_schedule where section_id = sec and student_id = st[5] and scheduled_date = today + 3),
+                'a day without a code stays a draft');
+
+  -- reorder takes the published lineup only; a draft row for the same day keeps its place
+  insert into public.presenter_schedule (section_id, student_id, speech_type_id, scheduled_date, presentation_order, published_at)
+  values (sec, st[1], info, today, 99, null);
+  update public.presenter_schedule set published_at = null where section_id = sec and student_id = st[1] and scheduled_date = today;
+  perform app.code_presenters_add(u, cid, st[4]);
+  r := app.class_state(u, cid);
+  perform app.code_presenters_reorder(u, cid, (select array_agg((x ->> 'student_id')::uuid order by (x ->> 'order')::int desc)
+                                                 from jsonb_array_elements(r -> 'presenters') x));
+  perform tt.ok(true, 'reorder: published lineup accepted with a draft row present');
+  perform tt.expect_err(format('select app.code_presenters_reorder(%L, %L, %L::uuid[])', u, cid,
+    (select array_agg((x ->> 'student_id')::uuid) from jsonb_array_elements(r -> 'presenters') x) || st[1]), 'PF422', 'invalid_order');
+end $$;
 rollback;

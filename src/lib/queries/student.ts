@@ -271,8 +271,11 @@ export function usePresenters(code: string | null, live = false) {
   return useQuery({
     ...studentQueries.presenters(s?.student.id ?? "none", code ?? ""),
     enabled: !!s && !!code,
-    // While class runs, follow who the instructor calls (only while this tab is visible).
-    refetchInterval: live ? (q) => (q.state.data?.class?.started && !q.state.data.class.ended ? 5_000 : false) : false,
+    // Follow who the instructor calls: every 5 s while class runs, every 30 s before it starts or after it ends
+    // (so a resumed class is picked up). Only while this tab is visible.
+    refetchInterval: live
+      ? (q) => ((q.state.data?.class?.running ?? (q.state.data?.class?.started && !q.state.data.class.ended)) ? 5_000 : 30_000)
+      : false,
   });
 }
 export function useCompleted(code: string | null) {

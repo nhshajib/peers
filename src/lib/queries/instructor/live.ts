@@ -58,6 +58,8 @@ function useClassMutation<V>(codeId: string, sectionId: string | undefined, acti
   const uid = useInstructorAuth().session?.user.id ?? "none";
   return useMutation({
     mutationFn: (v: V) => instructorApi<ClassState>(action, { code_id: codeId, ...fields(v) }),
+    // A poll already in flight must not land after this answer and put the old presenter back.
+    onMutate: () => qc.cancelQueries({ queryKey: classKey(uid, codeId) }),
     onSuccess: (s) => {
       qc.setQueryData(classKey(uid, codeId), s);
       const sid = s.section_id ?? sectionId;

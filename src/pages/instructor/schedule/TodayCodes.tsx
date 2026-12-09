@@ -10,6 +10,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { codeState, codeUntil, copyCode, spell } from "./parts";
 import { checkinFooter, ProjectView } from "../live/ProjectView";
+import { splitClass, useClassState } from "@/lib/queries/instructor/live";
 
 type Props = {
   codes: CodeRow[] | undefined;
@@ -76,9 +77,9 @@ export function TodayCodes({
 }: Props) {
   const [projectedId, setProjectedId] = useState<string | null>(null);
   const projected = (codes ?? []).find((c) => c.id === projectedId) ?? null;
-  // Showing the code to the class starts class (check-in and the first presenter), so nothing extra to remember.
+  // Showing the code to the class starts class: check-in opens and the first presenter is called. An ended class stays ended; resuming is a deliberate step.
   const project = (c: CodeRow) => {
-    if (!c.class_started_at || c.class_ended_at) onStartCheckin(c, false);
+    if (!c.class_started_at) onStartCheckin(c, false);
     setProjectedId(c.id);
   };
   const todays = (codes ?? []).filter((c) => c.valid_on === today);
@@ -210,16 +211,27 @@ export function TodayCodes({
         </ul>
       )}
 
-      {projected ? (
-        <ProjectView
-          open
-          onOpenChange={(o) => !o && setProjectedId(null)}
-          code={projected.code}
-          speechType={projected.speech_type}
-          footer={checkinFooter(!!projected.checkin_open, projected.checked_in ?? 0, codeUntil(projected, today))}
-          now={projected.class_ended_at ? null : projected.current_presenter}
-        />
-      ) : null}
+      {projected ? <ProjectedCode c={projected} today={today} onClose={() => setProjectedId(null)} /> : null}
     </section>
+  );
+}
+
+/** The projector follows the live class state (polled every 5 s while class runs), so a call made elsewhere shows up. */
+function ProjectedCode({ c, today, onClose }: { c: CodeRow; today: string | null; onClose: () => void }) {
+  const live = useClassState(c.id).data;
+  const open = live ? live.checkin.open : !!c.checkin_open;
+  const n = live ? live.checkin.checked_in : (c.checked_in ?? 0);
+  const ended = live ? !!live.ended_at : !!c.class_ended_at;
+  const next = live ? splitClass(live).next : null;
+  return (
+    <ProjectView
+      open
+      onOpenChange={(o) => !o && onClose()}
+      code={c.code}
+      speechType={c.speech_type}
+      footer={checkinFooter(open, n, codeUntil(c, today))}
+      now={ended ? null : live ? live.current?.display_name : c.current_presenter}
+      next={ended ? null : next?.display_name}
+    />
   );
 }

@@ -184,3 +184,23 @@ Deno.test("invite: an instructor who already has access is a 409, not a second e
   );
   assert.deepEqual(f.calls, []);
 });
+
+Deno.test("live class: instructor-api shapes", () => {
+  const start = instructorApi.class_start.schema;
+  assert.ok(start.safeParse({ code_id: uuid }).success, "minutes are optional (90 by default)");
+  assert.ok(start.safeParse({ code_id: uuid, minutes: 5 }).success && start.safeParse({ code_id: uuid, minutes: 240 }).success);
+  assert.ok(!start.safeParse({ code_id: uuid, minutes: 4 }).success && !start.safeParse({ code_id: uuid, minutes: 241 }).success);
+  assert.ok(!start.safeParse({ code_id: "ANDNME" }).success, "a code id, never the code itself");
+  const next = instructorApi.class_next.schema;
+  assert.ok(next.safeParse({ code_id: uuid, after: null }).success, "after is null when nobody is presenting");
+  assert.ok(next.safeParse({ code_id: uuid, after: uuid }).success);
+  assert.ok(!next.safeParse({ code_id: uuid, after: "x" }).success);
+  const reorder = instructorApi.code_presenters_reorder.schema;
+  assert.ok(reorder.safeParse({ code_id: uuid, order: [uuid] }).success);
+  assert.ok(!reorder.safeParse({ code_id: uuid, order: [] }).success, "an empty order is refused");
+  for (const a of ["class_call", "class_uncall", "code_presenters_add", "code_presenters_remove"] as const) {
+    const sch = instructorApi[a].schema;
+    assert.ok(sch.safeParse({ code_id: uuid, student_id: uuid }).success, a);
+    assert.ok(!sch.safeParse({ code_id: uuid }).success, `${a} needs a student_id`);
+  }
+});

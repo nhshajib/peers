@@ -32,11 +32,12 @@ export function ProjectView({
           data-theme="dark"
           className="flex flex-col items-center justify-center bg-band text-center text-foreground sm:inset-0 sm:h-auto sm:max-h-none sm:w-auto sm:max-w-none sm:rounded-none max-sm:inset-0 max-sm:max-h-none max-sm:rounded-none"
         >
-          <DialogTitle className="text-display-s text-ink-2 sm:text-display-m">Rate {speechName(speechType)} with this code</DialogTitle>
+          <p className="text-h2 font-normal text-ink-2">{speechName(speechType)}</p>
+          <DialogTitle className="mt-1 text-display-s text-ink-2 sm:text-display-m">Enter this code to rate today’s speeches</DialogTitle>
           <p aria-label={spell(code)} className="mono mt-6 text-[min(19vw,220px)] font-semibold leading-none tracking-[0.08em]">
             {code}
           </p>
-          <p className="mt-8 text-h2 font-normal text-ink-2">{footer}</p>
+          {footer ? <p className="mt-8 text-display-s font-normal text-ink-2">{footer}</p> : null}
           {now ? (
             <p className="mt-10 text-display-s sm:text-display-m" aria-live="polite">
               <span className="text-ink-2">Now presenting</span> <span className="font-display font-semibold">{now}</span>

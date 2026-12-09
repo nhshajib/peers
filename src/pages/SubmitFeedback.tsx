@@ -305,8 +305,9 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   useEffect(() => {
     if (seenNow.current === nowId) return;
     seenNow.current = nowId;
-    if (current && current.presenter_id !== nowId && draftStarted(current.presenter_id)) setCurrentId(current.presenter_id);
-    else if (nowPresenter && isOpen(nowPresenter)) {
+    // patchDraft pins the presenter being rated, so `current` here is still the one with the draft.
+    if (current && current.presenter_id !== nowId && draftStarted(current.presenter_id)) return;
+    if (nowPresenter && isOpen(nowPresenter)) {
       setCurrentId(nowId);
       setLastRated(null);
     }
@@ -370,7 +371,11 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
       );
 
   const draftOf = (id: string) => drafts[id] ?? emptyDraft;
-  const patchDraft = (id: string, patch: Partial<Draft>) => setDrafts((d) => ({ ...d, [id]: { ...(d[id] ?? emptyDraft), ...patch } }));
+  const patchDraft = (id: string, patch: Partial<Draft>) => {
+    // Typing pins this presenter, so a new call from the instructor never swaps the form out from under the student.
+    if (currentId !== id) setCurrentId(id);
+    setDrafts((d) => ({ ...d, [id]: { ...(d[id] ?? emptyDraft), ...patch } }));
+  };
 
   const select = (id: string) => {
     setCurrentId(id);

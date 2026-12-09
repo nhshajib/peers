@@ -300,4 +300,42 @@ describe("live class", () => {
     fireEvent.click(screen.getByRole("button", { name: "Rate Mei" }));
     expect(await screen.findByRole("heading", { name: "Mei Tanaka" })).toBeTruthy();
   });
+
+  it("keeps a form started on the presenter shown first when the instructor calls the next one", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("priya", ["current", "upcoming", "upcoming"]));
+    const { qc } = renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    fireEvent.click(within(screen.getByRole("group", { name: /Preparation/ })).getByRole("radio", { name: "3, Solid" }));
+    api.todayPresenters.mockResolvedValue(lineup("daniel", ["called", "current", "upcoming"]));
+    await act(() => qc.refetchQueries());
+    expect(await screen.findByRole("button", { name: "Rate Daniel" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Priya Natarajan" })).toBeTruthy();
+    expect(screen.getByText(/1 of 5 rated/)).toBeTruthy();
+  });
+
+  it("after a rating, moves on to someone already called, never to a locked presenter", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("daniel", ["called", "current", "upcoming"]));
+    api.submitFeedback.mockResolvedValue({ ok: true });
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Daniel Reyes" });
+    rateAll();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    expect(await screen.findByRole("heading", { name: "Priya Natarajan" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Mei Tanaka" })).toBeNull();
+  });
+
+  it("keeps the ratings and refreshes the list when the server says the presenter was not called", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("priya", ["current", "upcoming", "upcoming"]));
+    api.submitFeedback.mockRejectedValue(new ApiError(423, "presenter_not_called", ""));
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    const calls = api.todayPresenters.mock.calls.length;
+    rateAll();
+    fireEvent.click(screen.getByRole("button", { name: "Submit rating" }));
+    await waitFor(() => expect(api.submitFeedback).toHaveBeenCalled());
+    await waitFor(() => expect(document.body.textContent).toMatch(/Your instructor hasn’t called Priya yet/));
+    await waitFor(() => expect(api.todayPresenters.mock.calls.length).toBeGreaterThan(calls));
+    expect(queueButton(/Priya Natarajan/)).toBeTruthy();
+    expect(screen.queryByText(/You rated everyone/)).toBeNull();
+  });
 });

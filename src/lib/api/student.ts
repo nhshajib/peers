@@ -145,7 +145,7 @@ export type TodayPresenters = {
   speech_type_id: string;
   presenters: Presenter[];
   current_presenter_id: string | null;
-  class: { started: boolean; ended: boolean };
+  class: { started: boolean; ended: boolean; running?: boolean };
 };
 
 export type Notification = { id: string; kind: string; payload: Record<string, unknown>; read_at: string | null; created_at: string };

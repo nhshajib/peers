@@ -266,7 +266,8 @@ begin
   return app.class_payload(p_code);
 end $$;
 
--- p_order: every student id in the code's lineup, once, in the new order.
+-- p_order: every student id in the code's published lineup (what class_payload lists), once, in the new order.
+-- Draft rows keep their places, so the published rows only trade order numbers among themselves.
 create function app.code_presenters_reorder(p_user uuid, p_code uuid, p_order uuid[]) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare v public.access_codes;
@@ -275,13 +276,14 @@ begin
   if p_order is null or cardinality(p_order) <> (select count(distinct x) from unnest(p_order) x)
      or (select array_agg(x order by x) from unnest(p_order) x) is distinct from
         (select array_agg(ps.student_id order by ps.student_id) from public.presenter_schedule ps
-          where ps.section_id = v.section_id and ps.speech_type_id = v.speech_type_id and ps.scheduled_date = v.valid_on) then
+          where ps.section_id = v.section_id and ps.speech_type_id = v.speech_type_id and ps.scheduled_date = v.valid_on
+            and ps.published_at is not null) then
     perform app.fail('PF422', 'invalid_order');
   end if;
   update public.presenter_schedule ps set presentation_order = o.n, updated_at = now()
     from unnest(p_order) with ordinality as o(id, n)
    where ps.section_id = v.section_id and ps.speech_type_id = v.speech_type_id and ps.scheduled_date = v.valid_on
-     and ps.student_id = o.id;
+     and ps.published_at is not null and ps.student_id = o.id;
   set constraints public.presenter_schedule_order_uk immediate;
   set constraints public.presenter_schedule_order_uk deferred;
   return app.class_payload(p_code);
@@ -360,7 +362,7 @@ begin
              'checkin_open', app.checkin_window_open(c),
              'checked_in', (select count(*) from public.class_checkins k where k.access_code_id = c.id),
              'class_started_at', c.class_started_at, 'class_ended_at', c.class_ended_at,
-             'current_presenter', (select ro.display_name from public.students_roster ro where ro.id = c.current_presenter_id),
+             'current_presenter', (select ro.display_name from public.students_roster ro where ro.id = app.class_current(c)),
              'presenters', (select count(*) from public.presenter_schedule ps
                              where ps.section_id = c.section_id and ps.speech_type_id = c.speech_type_id
                                and ps.scheduled_date = c.valid_on and ps.published_at is not null),
