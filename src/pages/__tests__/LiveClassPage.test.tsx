@@ -149,4 +149,30 @@ describe("live class", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start class" }));
     await waitFor(() => expect(api.call).toHaveBeenCalledWith("class_start", { code_id: "c1" }));
   });
+
+  it("before class the list opens for editing, and Done closes it", async () => {
+    api.call.mockResolvedValue(
+      state([P("aisha", "Aisha Bello", 1, "upcoming"), P("theo", "Theo Laurent", 2, "upcoming")], {
+        started_at: null,
+        running: false,
+        current: null,
+        checkin: { opened_at: null, closes_at: null, open: false, checked_in: 0 },
+      }),
+    );
+    mount();
+    await screen.findByRole("heading", { name: /Presenters under this code/ });
+    expect(screen.getByRole("button", { name: "Move Theo Laurent up" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("button", { name: "Move Theo Laurent up" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit list" })).toBeTruthy();
+  });
+
+  it("once everyone has been called, End class is the one primary action", async () => {
+    api.call.mockResolvedValue(state([P("aisha", "Aisha Bello", 1, "called", 4), P("theo", "Theo Laurent", 2, "called", 3)]));
+    mount();
+    await screen.findByRole("heading", { name: "Everyone has presented" });
+    const ends = screen.getAllByRole("button", { name: "End class" });
+    expect(ends.length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: /^Call .+ next$/ })).toBeNull();
+  });
 });

@@ -38,7 +38,7 @@ export type ClassState = {
   done?: boolean;
 };
 
-const classKey = (uid: string, codeId: string) => ["instructor", uid, "class", codeId] as const;
+export const classKey = (uid: string, codeId: string) => ["instructor", uid, "class", codeId] as const;
 
 /** The Live class screen's state. Every 5 s while class runs and the tab is visible, otherwise every 30 s. */
 export function useClassState(codeId: string | undefined) {
@@ -60,7 +60,9 @@ function useClassMutation<V>(codeId: string, sectionId: string | undefined, acti
     mutationFn: (v: V) => instructorApi<ClassState>(action, { code_id: codeId, ...fields(v) }),
     // A poll already in flight must not land after this answer and put the old presenter back.
     onMutate: () => qc.cancelQueries({ queryKey: classKey(uid, codeId) }),
-    onSuccess: (s) => {
+    onSuccess: async (s) => {
+      // A poll that started while this was saving read the old state; drop it before writing the answer.
+      await qc.cancelQueries({ queryKey: classKey(uid, codeId) });
       qc.setQueryData(classKey(uid, codeId), s);
       const sid = s.section_id ?? sectionId;
       if (sid) for (const what of ["codes", "presenters", "checkins"]) void qc.invalidateQueries({ queryKey: ik.section(uid, sid, what) });

@@ -1,3 +1,4 @@
+import { classKey } from "./live";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { instructorApi } from "@/lib/api/instructor";
 import { ik, useInstructorAuth, useSectionData } from "@/lib/queries/instructor";
@@ -32,6 +33,7 @@ export type CodeRow = {
   class_started_at?: string | null;
   class_ended_at?: string | null;
   current_presenter?: string | null;
+  current_presenter_id?: string | null;
   presenters?: number;
   called?: number;
 };
@@ -248,10 +250,12 @@ export function useCheckinActions(sid: string | undefined) {
   const qc = useQueryClient();
   const uid = useInstructorAuth().session?.user.id ?? "none";
   const section = sid ?? "";
-  const refresh = () =>
+  const refresh = (_d?: unknown, _e?: unknown, v?: string | { code_id: string }) =>
     Promise.all([
       qc.invalidateQueries({ queryKey: ik.section(uid, section, "codes") }),
       qc.invalidateQueries({ queryKey: ik.section(uid, section, "checkins") }),
+      // the Live class screen and the projector read the class state: refresh it too
+      ...(v ? [qc.invalidateQueries({ queryKey: classKey(uid, typeof v === "string" ? v : v.code_id) })] : []),
     ]);
   return {
     open: useMutation({

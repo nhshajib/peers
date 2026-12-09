@@ -213,6 +213,14 @@ begin
   perform tt.ok((select published_at is null from public.presenter_schedule where section_id = sec and student_id = st[5] and scheduled_date = today + 3),
                 'a day without a code stays a draft');
 
+  -- an earlier day's code: its lineup and calls are history
+  update public.access_codes set valid_on = today - 1 where id = cid;
+  perform tt.expect_err(format('select app.code_presenters_add(%L, %L, %L)', u, cid, st[1]), 'PF422', 'code_past');
+  perform tt.expect_err(format('select app.code_presenters_remove(%L, %L, %L)', u, cid, st[5]), 'PF422', 'code_past');
+  perform tt.expect_err(format('select app.class_uncall(%L, %L, %L)', u, cid, st[5]), 'PF422', 'code_past');
+  perform tt.expect_err(format('select app.code_presenters_reorder(%L, %L, %L::uuid[])', u, cid, array[st[5]]), 'PF422', 'code_past');
+  update public.access_codes set valid_on = today where id = cid;
+
   -- reorder takes the published lineup only; a draft row for the same day keeps its place
   insert into public.presenter_schedule (section_id, student_id, speech_type_id, scheduled_date, presentation_order, published_at)
   values (sec, st[1], info, today, 99, null);

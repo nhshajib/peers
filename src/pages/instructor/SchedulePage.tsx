@@ -40,19 +40,17 @@ export default function SchedulePage() {
   const checkin = useCheckinActions(sid);
   const [checkinBusy, setCheckinBusy] = useState<string | null>(null);
   const navigate = useNavigate();
-  const runCheckin = (c: CodeRow, start: boolean, openLive = false) => {
+  // Start class from the band, then open the Live class screen to run it (End class lives there).
+  const startClass = (c: CodeRow, openLive: boolean) => {
     setCheckinBusy(c.id);
-    const done = { onSettled: () => setCheckinBusy(null) };
-    if (start)
-      checkin.open.mutate(
-        { code_id: c.id },
-        {
-          ...done,
-          onSuccess: () => openLive && navigate(`/instructor/live/${c.id}`),
-          onError: () => toast({ message: "Couldn’t start class. Try again." }),
-        },
-      );
-    else checkin.close.mutate(c.id, { ...done, onError: () => toast({ message: "Couldn’t end class. Try again." }) });
+    checkin.open.mutate(
+      { code_id: c.id },
+      {
+        onSettled: () => setCheckinBusy(null),
+        onSuccess: () => openLive && navigate(`/instructor/live/${c.id}`),
+        onError: () => toast({ message: "Couldn’t start class. Try again." }),
+      },
+    );
   };
   const lineups = useMemo(() => groupLineups(presenters.data?.rows ?? []), [presenters.data]);
   const [intent, setIntent] = useState<CodeIntent>(null);
@@ -131,8 +129,7 @@ export default function SchedulePage() {
         onRegenerate={(c) => setIntent({ kind: "regenerate", code: c })}
         onDeactivate={(c) => setIntent({ kind: "deactivate", code: c })}
         onCreate={() => setIntent({ kind: "create", date: today ?? undefined, typeId: sel.typeId || undefined })}
-        onStartCheckin={(c, open) => runCheckin(c, true, open)}
-        onEndCheckin={(c) => runCheckin(c, false)}
+        onStartCheckin={startClass}
         checkinBusy={checkinBusy}
       />
       {sid

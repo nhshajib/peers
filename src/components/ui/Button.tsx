@@ -20,7 +20,7 @@ const buttonCva = cva(
       variant: {
         primary: "bg-primary-fill text-primary-fill-foreground hover:bg-primary-fill/90",
         secondary: "border-input bg-card text-foreground hover:bg-accent",
-        ghost: "bg-transparent text-foreground hover:bg-accent",
+        ghost: "bg-transparent text-foreground hover:bg-accent disabled:bg-transparent",
         destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90",
         link: "h-11 border-0 bg-transparent px-0.5 font-medium underline decoration-1 underline-offset-[3px] active:scale-100 disabled:bg-transparent",
       },

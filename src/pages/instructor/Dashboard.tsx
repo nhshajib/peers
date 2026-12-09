@@ -35,6 +35,7 @@ export type CodeRow = {
   class_started_at?: string | null;
   class_ended_at?: string | null;
   current_presenter?: string | null;
+  current_presenter_id?: string | null;
 };
 export type PresenterRow = {
   id: string;
@@ -179,7 +180,7 @@ export default function Dashboard() {
                     <span className="tnum w-5 flex-none text-right font-semibold text-ink-2">{r.presentation_order}</span>
                     <span className="min-w-0 flex-1 truncate font-medium">{r.display_name}</span>
                     {todayCodes.some(
-                      (c) => c.speech_type_id === r.speech_type_id && !c.class_ended_at && c.current_presenter === r.display_name,
+                      (c) => c.speech_type_id === r.speech_type_id && !c.class_ended_at && c.current_presenter_id === r.student_id,
                     ) ? (
                       <span className="font-semibold text-primary">Now</span>
                     ) : null}

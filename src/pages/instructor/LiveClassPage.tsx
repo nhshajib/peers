@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 import { isApiError } from "@/lib/api/http";
-import { firstName, formatDate, formatTime, plural, speechName } from "@/lib/format";
+import { firstName, formatDate, formatTime, plural, speechName, untilTime } from "@/lib/format";
+import { courseDateOnly } from "@/lib/dateOnly";
 import { splitClass, useClassActions, useClassState, type ClassPresenter, type ClassState } from "@/lib/queries/instructor/live";
 import { useScheduleData } from "@/lib/queries/instructor/schedule";
 import { cn } from "@/lib/utils";
@@ -18,12 +19,6 @@ import { toast } from "@/components/ui/Toast";
 import { spell } from "./schedule/parts";
 import { checkinFooter, ProjectView } from "./live/ProjectView";
 
-/** "12:00 AM" reads as "midnight", the word every other screen uses. */
-export const untilTime = (iso: string) => {
-  const t = formatTime(iso);
-  return t.startsWith("12:00") && t.endsWith("AM") ? "midnight" : t;
-};
-
 const failText = (e: unknown, fallback: string) =>
   isApiError(e, "presenter_has_ratings")
     ? "Classmates have already rated them, so they stay. Remove those ratings in Feedback first."
@@ -33,7 +28,9 @@ const failText = (e: unknown, fallback: string) =>
         ? "This code is not for today, or it has expired or been turned off."
         : isApiError(e, "student_inactive")
           ? "That student is deactivated."
-          : fallback;
+          : isApiError(e, "code_past")
+            ? "This day has passed, so its list stays as it was."
+            : fallback;
 
 /**
  * Live class: run one code's class from the front of the room. Start class opens check-in and calls the first
@@ -48,7 +45,8 @@ export default function LiveClassPage() {
   const [projecting, setProjecting] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [removing, setRemoving] = useState<ClassPresenter | null>(null);
-  const [editing, setEditing] = useState(false);
+  // null: the default for the state (open before class, closed while it runs); the toggle sets it explicitly
+  const [editing, setEditing] = useState<boolean | null>(null);
 
   if (q.isPending) {
     return (
@@ -90,15 +88,18 @@ export default function LiveClassPage() {
       },
     );
 
+  // After a call the row or button pressed is gone: put focus on the band so keyboard users stay in place.
+  const focusBand = () => requestAnimationFrame(() => document.getElementById("now-h")?.focus({ preventScroll: true }));
   const callNext = () =>
     run(act.next, s.current?.student_id ?? null, "Couldn’t call the next presenter. Try again.", (r) => {
       if (r.stale) toast({ message: "The list changed in another window. It’s up to date now." });
     });
+  const callNow = (p: ClassPresenter) => run(act.call, p.student_id, "Couldn’t call them. Try again.", focusBand);
   /** Swap with the neighbour the instructor can see; called and inactive rows stay where they are. */
   const move = (p: ClassPresenter, by: -1 | 1) => {
     const vis = split.upcoming.map((x) => x.student_id);
     const other = vis[vis.indexOf(p.student_id) + by];
-    if (!other) return;
+    if (!other || busy) return;
     const ids = [...s.presenters].sort((a, b) => a.order - b.order).map((x) => x.student_id);
     const i = ids.indexOf(p.student_id);
     const j = ids.indexOf(other);
@@ -109,37 +110,60 @@ export default function LiveClassPage() {
   const notStarted = !s.started_at;
   const ended = !!s.ended_at;
   const canRun = s.today && s.active;
-  const editMode = notStarted || editing;
+  const past = s.valid_on < courseDateOnly();
+  // Calling needs a running class on a code that still works (a code turned off mid-class stops here too).
+  const live = s.running && canRun;
+  const canEdit = !ended && !past;
+  const editMode = canEdit && (editing ?? notStarted);
+  const allCalled = live && !split.next && !s.current;
   const undoBtn =
     split.current && split.current.ratings === 0 ? (
       <Button
         variant="secondary"
         size="lg"
         disabled={busy}
-        onClick={() => run(act.uncall, split.current!.student_id, "Couldn’t undo. Try again.")}
+        onClick={() => run(act.uncall, split.current!.student_id, "Couldn’t undo. Try again.", focusBand)}
       >
         <Icon name="undo" size={18} />
         Undo call
       </Button>
     ) : null;
-  const projFooter = checkinFooter(s.checkin.open, s.checkin.checked_in, s.running ? "Class is on" : "");
+  const projFooter = checkinFooter(
+    s.checkin.open,
+    s.checkin.checked_in,
+    notStarted ? "Check-in opens when class starts" : ended ? "Class has ended" : "Check-in closed",
+  );
+  const endBtn = (className?: string) => (
+    <Button variant="primary" size="lg" className={className} onClick={() => setConfirmEnd(true)}>
+      End class
+    </Button>
+  );
+  const barAction = live && (!!undoBtn || !!split.next || !!s.current || allCalled);
 
   return (
-    <div className={cn(s.running && "max-lg:pb-[calc(88px+var(--pf-bottom-bar,0px)+env(safe-area-inset-bottom))]")}>
+    <div className={cn(barAction && "max-lg:pb-[calc(88px+var(--pf-bottom-bar,0px)+env(safe-area-inset-bottom))]")}>
+      {/* Always mounted, so the first call after Start class is announced too */}
+      <p role="status" className="sr-only">
+        {live && s.current ? `Now presenting ${s.current.display_name}` : ""}
+      </p>
       <PageHeader
         step={
-          <TLink to="/instructor/schedule" back className="inline-flex min-h-6 items-center gap-1 text-small font-medium text-ink-2">
+          <TLink
+            to="/instructor/schedule"
+            back
+            className="inline-flex min-h-6 items-center gap-1 text-small font-medium text-ink-2 max-lg:min-h-11"
+          >
             Schedule and codes
           </TLink>
         }
-        title={`${speechName(s.speech_type.name)} · ${s.today ? "today" : formatDate(s.valid_on)}`}
+        title={s.today ? `${speechName(s.speech_type.name)} today` : `${speechName(s.speech_type.name)}, ${formatDate(s.valid_on)}`}
         lede={
           <>
             Code{" "}
             <span className="mono font-semibold text-foreground" aria-label={spell(s.code)}>
               {s.code}
-            </span>{" "}
-            · {plural(split.total, "presenter")}
+            </span>
+            , {plural(split.total, "presenter")}
           </>
         }
         action={
@@ -147,9 +171,9 @@ export default function LiveClassPage() {
             <div className="flex flex-wrap gap-2">
               <Button variant="secondary" onClick={() => setProjecting(true)}>
                 <Icon name="maximize" size={18} />
-                Project
+                Show full screen
               </Button>
-              {s.running ? (
+              {s.running && !allCalled ? (
                 <Button variant="secondary" onClick={() => setConfirmEnd(true)}>
                   End class
                 </Button>
@@ -168,19 +192,29 @@ export default function LiveClassPage() {
         >
           {!canRun ? (
             <>
-              <h2 id="now-h" className="text-small font-semibold text-ink-2">
+              <h2 id="now-h" tabIndex={-1} className="text-small font-semibold text-ink-2 outline-none">
                 Class
               </h2>
               <p className="mt-2 font-display text-display-s">{s.today ? "This code is off" : `On ${formatDate(s.valid_on, "long")}`}</p>
               <p className="mt-2 max-w-[60ch] text-small text-ink-2">
                 {s.today
                   ? "Turn the code on again on the Schedule page to run class with it."
-                  : "You can start class on the day. Until then, set who presents under this code."}
+                  : past
+                    ? "This day has passed. The list and ratings stay as they were."
+                    : "You can start class on the day. Until then, set who presents under this code."}
               </p>
+              {s.today ? (
+                <TLink
+                  to="/instructor/schedule"
+                  className="mt-4 inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-[3px]"
+                >
+                  Go to Schedule and codes
+                </TLink>
+              ) : null}
             </>
           ) : notStarted ? (
             <>
-              <h2 id="now-h" className="text-small font-semibold text-ink-2">
+              <h2 id="now-h" tabIndex={-1} className="text-small font-semibold text-ink-2 outline-none">
                 Ready when you are
               </h2>
               <p className="mt-2 font-display text-display-s sm:text-display-m">
@@ -203,7 +237,7 @@ export default function LiveClassPage() {
             </>
           ) : ended ? (
             <>
-              <h2 id="now-h" className="text-small font-semibold text-ink-2">
+              <h2 id="now-h" tabIndex={-1} className="text-small font-semibold text-ink-2 outline-none">
                 Class ended {s.ended_at ? `at ${formatTime(s.ended_at)}` : ""}
               </h2>
               <p className="mt-2 font-display text-display-s">
@@ -214,6 +248,11 @@ export default function LiveClassPage() {
               <p className="mt-2 max-w-[60ch] text-small text-ink-2">
                 Check-in is closed. Students who checked in can rate the presenters who presented until midnight.
               </p>
+              {split.upcoming.length ? (
+                <p className="mt-2 max-w-[60ch] text-small text-ink-2">
+                  Not called: {split.upcoming.map((p) => p.display_name).join(", ")}
+                </p>
+              ) : null}
               <Button
                 variant="secondary"
                 className="mt-5"
@@ -226,10 +265,10 @@ export default function LiveClassPage() {
             </>
           ) : (
             <>
-              <h2 id="now-h" className="text-small font-semibold text-ink-2">
+              <h2 id="now-h" tabIndex={-1} className="text-small font-semibold text-ink-2 outline-none">
                 {s.current ? "Now presenting" : split.next ? "Between speakers" : "Everyone has presented"}
               </h2>
-              <p className="mt-2 font-display text-display-m [overflow-wrap:anywhere] sm:text-display-l" aria-live="polite">
+              <p className="mt-2 font-display text-display-m [overflow-wrap:anywhere] sm:text-display-l">
                 {s.current ? s.current.display_name : split.next ? `Next: ${split.next.display_name}` : "All done"}
               </p>
               <p className="tnum mt-2 text-small text-ink-2">
@@ -244,7 +283,7 @@ export default function LiveClassPage() {
                 </TLink>
               </p>
               <div className="mt-5 flex flex-wrap gap-2 max-lg:hidden">
-                <NextButton s={s} next={split.next} busy={busy} onNext={callNext} />
+                {allCalled ? endBtn() : <NextButton s={s} next={split.next} calling={act.next.isPending} busy={busy} onNext={callNext} />}
                 {undoBtn}
               </div>
             </>
@@ -252,7 +291,7 @@ export default function LiveClassPage() {
         </section>
 
         <div className="min-w-0">
-          {!ended ? (
+          {canEdit ? (
             <Queue
               title={notStarted ? "Presenters under this code" : "Up next"}
               empty={
@@ -260,8 +299,8 @@ export default function LiveClassPage() {
               }
               rows={split.upcoming}
               action={
-                split.upcoming.length > 1 || (!notStarted && split.upcoming.length) ? (
-                  <Button variant="ghost" size="sm" className="max-lg:h-11" aria-pressed={editMode} onClick={() => setEditing((e) => !e)}>
+                split.upcoming.length ? (
+                  <Button variant="ghost" size="sm" className="max-lg:h-11" aria-pressed={editMode} onClick={() => setEditing(!editMode)}>
                     {editMode ? "Done" : "Edit list"}
                   </Button>
                 ) : null
@@ -273,31 +312,31 @@ export default function LiveClassPage() {
                   <div className="flex shrink-0 items-center gap-1">
                     {editMode ? (
                       <>
-                        <IconButton
-                          label={`Move ${p.display_name} up`}
-                          disabled={i === 0 || busy}
-                          onClick={() => move(p, -1)}
-                          icon="chevron-up"
-                        />
-                        <IconButton
-                          label={`Move ${p.display_name} down`}
-                          disabled={i === split.upcoming.length - 1 || busy}
-                          onClick={() => move(p, 1)}
-                          icon="chevron-down"
-                        />
+                        {split.upcoming.length > 1 ? (
+                          <>
+                            <IconButton
+                              label={`Move ${p.display_name} up`}
+                              disabled={i === 0}
+                              busy={busy}
+                              onClick={() => move(p, -1)}
+                              icon="chevron-up"
+                            />
+                            <IconButton
+                              label={`Move ${p.display_name} down`}
+                              disabled={i === split.upcoming.length - 1}
+                              busy={busy}
+                              onClick={() => move(p, 1)}
+                              icon="chevron-down"
+                            />
+                          </>
+                        ) : null}
                         <Button variant="ghost" size="sm" className="max-lg:h-11" onClick={() => setRemoving(p)}>
                           Remove
                           <span className="sr-only"> {p.display_name}</span>
                         </Button>
                       </>
-                    ) : s.running && !(i === 0 && !s.current) ? (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="max-lg:h-11"
-                        disabled={busy}
-                        onClick={() => run(act.call, p.student_id, "Couldn’t call them. Try again.")}
-                      >
+                    ) : live && !(i === 0 && !s.current) ? (
+                      <Button variant="ghost" size="sm" className="max-lg:h-11" disabled={busy} onClick={() => callNow(p)}>
                         Call now
                         <span className="sr-only"> {p.display_name}</span>
                       </Button>
@@ -311,7 +350,7 @@ export default function LiveClassPage() {
             <p className="mt-2 text-small text-ink-2">Deactivated, skipped: {split.inactive.map((p) => p.display_name).join(", ")}</p>
           ) : null}
 
-          {!ended ? (
+          {canEdit ? (
             <AddPresenter
               sectionId={s.section_id}
               state={s}
@@ -337,14 +376,8 @@ export default function LiveClassPage() {
                       {plural(p.ratings, "rating")}
                     </p>
                   </div>
-                  {s.running ? (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="max-lg:h-11"
-                      disabled={busy}
-                      onClick={() => run(act.call, p.student_id, "Couldn’t call them. Try again.")}
-                    >
+                  {live ? (
+                    <Button variant="ghost" size="sm" className="max-lg:h-11" disabled={busy} onClick={() => callNow(p)}>
                       Call back
                       <span className="sr-only"> {p.display_name}</span>
                     </Button>
@@ -357,10 +390,14 @@ export default function LiveClassPage() {
       </div>
 
       {/* Phone: the one action stays under the thumb */}
-      {s.running ? (
+      {barAction ? (
         <div className="fixed inset-x-0 bottom-[calc(var(--pf-bottom-bar,0px)+env(safe-area-inset-bottom))] z-20 flex gap-2 bg-card px-5 py-3 shadow-sticky lg:hidden">
           {undoBtn}
-          <NextButton s={s} next={split.next} busy={busy} onNext={callNext} className="flex-1" />
+          {allCalled ? (
+            endBtn("flex-1")
+          ) : (
+            <NextButton s={s} next={split.next} calling={act.next.isPending} busy={busy} onNext={callNext} className="flex-1" />
+          )}
         </div>
       ) : null}
 
@@ -424,12 +461,15 @@ function NextButton({
   s,
   next,
   busy,
+  calling,
   onNext,
   className,
 }: {
   s: ClassState;
   next: ClassPresenter | null;
   busy: boolean;
+  /** Only Call next shows "Calling…"; other saves just hold the button. */
+  calling: boolean;
   onNext: () => void;
   className?: string;
 }) {
@@ -439,8 +479,8 @@ function NextButton({
       variant="primary"
       size="lg"
       className={className}
-      disabled={busy && !next}
-      loading={busy}
+      disabled={busy && !calling}
+      loading={calling}
       loadingLabel="Calling…"
       onClick={onNext}
     >
@@ -449,19 +489,30 @@ function NextButton({
   );
 }
 
+/** Busy keeps the button focusable (aria-disabled), so a keyboard user can press it again once the save lands. */
 function IconButton({
   label,
   icon,
   disabled,
+  busy,
   onClick,
 }: {
   label: string;
   icon: "chevron-up" | "chevron-down";
   disabled: boolean;
+  busy: boolean;
   onClick: () => void;
 }) {
   return (
-    <Button variant="ghost" size="sm" aria-label={label} disabled={disabled} onClick={onClick} className="w-9 px-0 max-lg:size-11">
+    <Button
+      variant="ghost"
+      size="sm"
+      aria-label={label}
+      disabled={disabled}
+      aria-disabled={busy || undefined}
+      onClick={() => !busy && onClick()}
+      className="w-9 px-0 max-lg:size-11"
+    >
       <Icon name={icon} size={18} />
     </Button>
   );

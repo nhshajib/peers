@@ -522,9 +522,9 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             <>
               <span className="text-ink-2">Now presenting</span> <b className="font-semibold">{nowPresenter.display_name}</b>
             </>
-          ) : running ? (
+          ) : running && !waiting ? (
             <span className="text-ink-2">Waiting for your instructor to call the next presenter.</span>
-          ) : !live?.started ? (
+          ) : !live?.started && !waiting ? (
             <span className="text-ink-2">Class hasn’t started. Presenters appear here when your instructor calls them.</span>
           ) : null}
         </p>
@@ -556,10 +556,10 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
                     isCurrent ? "font-semibold text-foreground" : locked ? "font-medium text-muted-foreground" : "font-medium text-ink-2",
                   )}
                 >
-                  <span className="tnum flex items-center gap-1 text-label leading-4 text-muted-foreground">
+                  <span className="tnum flex items-center gap-1.5 text-label leading-4 text-muted-foreground">
                     {i + 1}
                     {isDone ? <Icon name="check" size={14} className="text-success" /> : null}
-                    {isNow && !isDone ? <span className="font-medium text-foreground">· Now</span> : locked ? <span>· Later</span> : null}
+                    {isNow && !isDone ? <span className="font-medium text-foreground">Now</span> : locked ? <span>Later</span> : null}
                   </span>
                   <span className="max-w-full truncate">{firstName(p.display_name)}</span>
                   {isCurrent ? <span aria-hidden="true" className="absolute inset-x-1 -bottom-px h-0.5 bg-primary" /> : null}

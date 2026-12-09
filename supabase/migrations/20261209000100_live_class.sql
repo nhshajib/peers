@@ -199,6 +199,8 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.access_codes; n int;
 begin
   v := app.own_code_locked(p_user, p_code);
+  -- an earlier day's lineup and calls are history: they stay as they were
+  if v.valid_on < app.course_today() then perform app.fail('PF422', 'code_past'); end if;
   -- delete first: a rating being submitted holds a share lock on the call, so this waits for it and the check
   -- below sees that rating (and rolls the delete back)
   delete from public.class_calls where access_code_id = p_code and student_id = p_student;
@@ -222,6 +224,8 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.access_codes; ro public.students_roster;
 begin
   v := app.own_code_locked(p_user, p_code);
+  -- an earlier day's lineup and calls are history: they stay as they were
+  if v.valid_on < app.course_today() then perform app.fail('PF422', 'code_past'); end if;
   select * into ro from public.students_roster where id = p_student and section_id = v.section_id;
   if ro.id is null then perform app.fail('PF404', 'student_not_found'); end if;
   if not ro.is_active then perform app.fail('PF422', 'student_inactive'); end if;
@@ -247,6 +251,8 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.access_codes; n int;
 begin
   v := app.own_code_locked(p_user, p_code);
+  -- an earlier day's lineup and calls are history: they stay as they were
+  if v.valid_on < app.course_today() then perform app.fail('PF422', 'code_past'); end if;
   -- delete first (see class_uncall): a rating in flight holds a share lock on the schedule row
   delete from public.presenter_schedule ps
    where ps.section_id = v.section_id and ps.speech_type_id = v.speech_type_id and ps.scheduled_date = v.valid_on
@@ -273,6 +279,8 @@ language plpgsql security definer set search_path = '' as $$
 declare v public.access_codes;
 begin
   v := app.own_code_locked(p_user, p_code);
+  -- an earlier day's lineup and calls are history: they stay as they were
+  if v.valid_on < app.course_today() then perform app.fail('PF422', 'code_past'); end if;
   if p_order is null or cardinality(p_order) <> (select count(distinct x) from unnest(p_order) x)
      or (select array_agg(x order by x) from unnest(p_order) x) is distinct from
         (select array_agg(ps.student_id order by ps.student_id) from public.presenter_schedule ps
@@ -363,6 +371,7 @@ begin
              'checked_in', (select count(*) from public.class_checkins k where k.access_code_id = c.id),
              'class_started_at', c.class_started_at, 'class_ended_at', c.class_ended_at,
              'current_presenter', (select ro.display_name from public.students_roster ro where ro.id = app.class_current(c)),
+             'current_presenter_id', app.class_current(c),
              'presenters', (select count(*) from public.presenter_schedule ps
                              where ps.section_id = c.section_id and ps.speech_type_id = c.speech_type_id
                                and ps.scheduled_date = c.valid_on and ps.published_at is not null),

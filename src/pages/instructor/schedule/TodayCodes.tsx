@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cn } from "@/lib/utils";
-import { formatTime, plural, speechName } from "@/lib/format";
+import { untilTime, plural, speechName } from "@/lib/format";
 import { serverNow } from "@/lib/serverClock";
 import type { CodeRow } from "@/lib/queries/instructor/schedule";
 import { Button, buttonVariants } from "@/components/ui/Button";
@@ -23,11 +23,10 @@ type Props = {
   onCreate: () => void;
   /** Start class: opens check-in and calls the first presenter. `open` goes on to the Live class screen. */
   onStartCheckin: (c: CodeRow, open: boolean) => void;
-  onEndCheckin: (c: CodeRow) => void;
   checkinBusy: string | null;
 };
 
-/** "Now presenting: Maya Okafor · check-in open until 10:45 AM · 23 checked in" */
+/** "Now presenting Maya Okafor. Check-in open until 10:45 AM, 23 students checked in." */
 function CheckinLine({ c }: { c: CodeRow }) {
   const n = c.checked_in ?? 0;
   const presenters = c.presenters ?? 0;
@@ -39,11 +38,11 @@ function CheckinLine({ c }: { c: CodeRow }) {
         <span>
           {c.current_presenter ? (
             <>
-              Now presenting <b className="font-semibold">{c.current_presenter}</b> ·{" "}
+              Now presenting <b className="font-semibold">{c.current_presenter}</b>.{" "}
             </>
           ) : null}
-          {c.checkin_open ? `Check-in open until ${formatTime(c.checkin_closes_at ?? c.expires_at)}` : "Check-in closed"} ·{" "}
-          <span className="tnum">{plural(n, "student")}</span> checked in
+          {c.checkin_open ? `Check-in open until ${untilTime(c.checkin_closes_at ?? c.expires_at)}` : "Check-in closed"},{" "}
+          <span className="tnum">{plural(n, "student")}</span> checked in.
         </span>
       </p>
     );
@@ -52,7 +51,7 @@ function CheckinLine({ c }: { c: CodeRow }) {
     <p className="mt-2 flex items-start gap-2 text-small text-ink-2">
       <Icon name="users" size={18} className="mt-px shrink-0" />
       {c.class_ended_at
-        ? `Class ended · ${plural(c.called ?? 0, "presenter")} presented, ${plural(n, "student")} checked in. They can rate until the code expires.`
+        ? `Class ended. ${plural(c.called ?? 0, "presenter")} presented, ${plural(n, "student")} checked in. They can rate until midnight.`
         : `${plural(presenters, "presenter")} under this code. Students can rate once you start class and call each presenter.`}
     </p>
   );
@@ -72,16 +71,13 @@ export function TodayCodes({
   onDeactivate,
   onCreate,
   onStartCheckin,
-  onEndCheckin,
   checkinBusy,
 }: Props) {
   const [projectedId, setProjectedId] = useState<string | null>(null);
   const projected = (codes ?? []).find((c) => c.id === projectedId) ?? null;
-  // Showing the code to the class starts class: check-in opens and the first presenter is called. An ended class stays ended; resuming is a deliberate step.
-  const project = (c: CodeRow) => {
-    if (!c.class_started_at) onStartCheckin(c, false);
-    setProjectedId(c.id);
-  };
+  // Showing the code never starts class by itself (the same as on the Live class screen): before class the
+  // projector says check-in opens when class starts.
+  const project = (c: CodeRow) => setProjectedId(c.id);
   const todays = (codes ?? []).filter((c) => c.valid_on === today);
   const now = serverNow();
 
@@ -152,16 +148,6 @@ export function TodayCodes({
                           >
                             Open live class
                           </TLink>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            className="max-lg:h-11 max-lg:px-4"
-                            loading={checkinBusy === c.id}
-                            loadingLabel="Ending…"
-                            onClick={() => onEndCheckin(c)}
-                          >
-                            End class
-                          </Button>
                         </>
                       ) : c.class_ended_at ? (
                         <TLink
@@ -190,13 +176,18 @@ export function TodayCodes({
                         <Icon name="maximize" size={18} />
                         Show full screen
                       </Button>
-                      <Button variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onRegenerate(c)}>
-                        <Icon name="refresh" size={18} />
-                        New code
-                      </Button>
-                      <Button variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onDeactivate(c)}>
-                        Turn off
-                      </Button>
+                      {/* Mid-class, a new code or turning it off would lock the room out: only between classes */}
+                      {c.class_started_at && !c.class_ended_at ? null : (
+                        <>
+                          <Button variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onRegenerate(c)}>
+                            <Icon name="refresh" size={18} />
+                            New code
+                          </Button>
+                          <Button variant="ghost" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onDeactivate(c)}>
+                            Turn off
+                          </Button>
+                        </>
+                      )}
                     </>
                   ) : state === "off" ? (
                     <Button variant="secondary" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => onRegenerate(c)}>
@@ -222,6 +213,7 @@ function ProjectedCode({ c, today, onClose }: { c: CodeRow; today: string | null
   const open = live ? live.checkin.open : !!c.checkin_open;
   const n = live ? live.checkin.checked_in : (c.checked_in ?? 0);
   const ended = live ? !!live.ended_at : !!c.class_ended_at;
+  const started = live ? !!live.started_at : !!c.class_started_at;
   const next = live ? splitClass(live).next : null;
   return (
     <ProjectView
@@ -229,7 +221,7 @@ function ProjectedCode({ c, today, onClose }: { c: CodeRow; today: string | null
       onOpenChange={(o) => !o && onClose()}
       code={c.code}
       speechType={c.speech_type}
-      footer={checkinFooter(open, n, codeUntil(c, today))}
+      footer={checkinFooter(open, n, !started ? "Check-in opens when class starts" : ended ? codeUntil(c, today) : "Check-in closed")}
       now={ended ? null : live ? live.current?.display_name : c.current_presenter}
       next={ended ? null : next?.display_name}
     />

@@ -17,6 +17,11 @@ const nbsp = (s: string) => s.replace(/[\u202f ](AM|PM)/, "\u00a0$1");
 
 /** "11:00 AM" */
 export const formatTime = (v: string | number | Date) => nbsp(timeF.format(toDate(v)));
+/** A closing time: "midnight" for 12:00 AM (the word every screen uses), otherwise the time. */
+export const untilTime = (v: string | number | Date) => {
+  const t = formatTime(v);
+  return t.startsWith("12:00") && t.endsWith("AM") ? "midnight" : t;
+};
 
 /** @deprecated Use `formatDate`. "Fri, Dec 4" for an instant. */
 export const formatDay = (v: string | number | Date) => dayF.format(toDate(v));
