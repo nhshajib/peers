@@ -164,6 +164,17 @@ await step("today_presenters lists the two scheduled presenters", async () => {
   const d = ok(await call(API, "today_presenters", { code: seed.code }, { token: tok1 }));
   assert.deepEqual(d.presenters.map((p: { presenter_id: string }) => p.presenter_id).sort(), [E2, E3].sort());
 });
+await step("live class: only presenters the instructor called can be rated", async () => {
+  // the instructor starts class and calls E2 (instructor-api is covered by the SQL tests; here the student side)
+  await sql`update public.access_codes set class_started_at = now(), current_presenter_id = ${E2}, current_since = now() where code = ${seed.code}`;
+  await sql`insert into public.class_calls (access_code_id, student_id) select id, ${E2} from public.access_codes where code = ${seed.code}`;
+  const d = ok(await call(API, "today_presenters", { code: seed.code }, { token: tok1 }));
+  assert.equal(d.current_presenter_id, E2);
+  const st = Object.fromEntries(d.presenters.map((p: { presenter_id: string; status: string }) => [p.presenter_id, p.status]));
+  assert.deepEqual(st, { [E2]: "current", [E3]: "upcoming" });
+  err(await call(API, "submit_feedback", { code: seed.code, presenter_id: E3, ratings: { preparation: 5, nonverbals: 4, clarity: 3, interest: 4, dynamism: 5 } }, { token: tok1 }), 423, "presenter_not_called");
+  await sql`insert into public.class_calls (access_code_id, student_id) select id, ${E3} from public.access_codes where code = ${seed.code}`;
+});
 const rat = { preparation: 5, nonverbals: 4, clarity: 3, interest: 4, dynamism: 5 };
 await step("submit_feedback masks profanity in the edge and flags it", async () => {
   const d = ok(await call(API, "submit_feedback", { code: seed.code, presenter_id: E2, ratings: rat, comments: "Great start but the middle was shit." }, { token: tok1 }));

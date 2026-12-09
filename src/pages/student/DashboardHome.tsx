@@ -59,7 +59,8 @@ function buildSpeeches(types: PickerType[], items: FeedbackItem[], seen: Record<
   }
   for (const r of rows.values()) r.newCount = countNew(r.feedback, seen[r.id]);
   // What needs you first (to book), then booked, then done; keeps the picker's order inside each group.
-  const rank = (r: Speech) => (r.feedback.length ? 2 : r.booking ? 1 : r.type && (r.type.state === "open" || r.type.state === "full") ? 0 : 1.5);
+  const rank = (r: Speech) =>
+    r.feedback.length ? 2 : r.booking ? 1 : r.type && (r.type.state === "open" || r.type.state === "full") ? 0 : 1.5;
   return [...rows.values()].sort((a, b) => rank(a) - rank(b));
 }
 
@@ -81,7 +82,14 @@ type Next =
  * | not counted, nothing above | Rate (enter the code shown in class)                           |
  * | counted, nothing above     | nothing due                                                   |
  */
-export function nextAction(o: { codeKnown: boolean; counted: boolean; closesAt?: string; left?: number; speeches: Speech[]; bookingFailed?: boolean }): Next {
+export function nextAction(o: {
+  codeKnown: boolean;
+  counted: boolean;
+  closesAt?: string;
+  left?: number;
+  speeches: Speech[];
+  bookingFailed?: boolean;
+}): Next {
   if (o.codeKnown && !o.counted) return { kind: "rate", codeKnown: true, closesAt: o.closesAt, left: o.left };
   // Without booking data we cannot say what is due, so never claim "nothing due".
   if (o.bookingFailed) return o.counted ? { kind: "unknown" } : { kind: "rate", codeKnown: false };
@@ -117,14 +125,23 @@ export default function DashboardHome() {
   // The server knows on any device; the saved code only adds today's presenter list.
   const ratedToday = Math.max(completed.data?.presenter_ids.length ?? 0, stats.data?.rated_today ?? 0);
   const counted = ratedToday > 0 || stats.data?.counted_today === true;
-  // today_presenters leaves out the ones already rated.
-  const left = presenters.data?.presenters.filter((p) => !completed.data?.presenter_ids.includes(p.presenter_id)).length;
-  const totalToday = presenters.data && completed.data ? (left ?? 0) + ratedToday : undefined;
+  // Left to rate: presenters already called in class and not rated yet (upcoming ones are locked).
+  const left = presenters.data?.presenters.filter(
+    (p) => p.status !== "upcoming" && !p.rated && !completed.data?.presenter_ids.includes(p.presenter_id),
+  ).length;
+  const totalToday = presenters.data && completed.data ? Math.max(presenters.data.presenters.length, ratedToday) : undefined;
 
   const speechesLoading = picker.isPending || feedback.isPending;
   const speeches = buildSpeeches(picker.data?.types ?? [], feedback.data?.items ?? [], getFeedbackSeen(sid));
   const actionLoading = speechesLoading || (!!code && completed.isPending);
-  const next = nextAction({ codeKnown: !!code, counted, closesAt: code?.expiresAt, left, speeches, bookingFailed: picker.isError && !picker.data });
+  const next = nextAction({
+    codeKnown: !!code,
+    counted,
+    closesAt: code?.expiresAt,
+    left,
+    speeches,
+    bookingFailed: picker.isError && !picker.data,
+  });
 
   const todayLine = counted
     ? totalToday !== undefined
@@ -149,7 +166,9 @@ export default function DashboardHome() {
             <div className="border-t border-border pt-5 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0">
               <h2 className="sr-only">Participation</h2>
               {stats.data?.view?.participation === false ? null : statsFailed ? (
-                <ErrorState onRetry={() => stats.refetch()}>Couldn’t load your days counted. Check your connection and try again.</ErrorState>
+                <ErrorState onRetry={() => stats.refetch()}>
+                  Couldn’t load your days counted. Check your connection and try again.
+                </ErrorState>
               ) : (
                 <DaysCounted days={days} pending={stats.isPending} todayOpen={!!code && !counted} className="lg:max-w-[380px]" />
               )}
@@ -162,7 +181,14 @@ export default function DashboardHome() {
         </section>
 
         <div style={i(1)} className="mt-9 grid gap-12 px-5 lg:mt-12 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-14 lg:px-0">
-          <Speeches sid={sid} speeches={speeches} loading={speechesLoading} pickerFailed={picker.isError} feedbackFailed={feedback.isError} onRetry={() => Promise.all([picker.refetch(), feedback.refetch()])} />
+          <Speeches
+            sid={sid}
+            speeches={speeches}
+            loading={speechesLoading}
+            pickerFailed={picker.isError}
+            feedbackFailed={feedback.isError}
+            onRetry={() => Promise.all([picker.refetch(), feedback.refetch()])}
+          />
           <Updates sid={sid} />
         </div>
       </div>
@@ -194,7 +220,8 @@ function NextAction({ next, loading, code }: { next: Next; loading: boolean; cod
       title = "Rate today’s presenters";
       text = next.codeKnown ? (
         <>
-          Rate one presenter <span className="tnum font-semibold text-foreground">{next.closesAt ? closesPhrase(next.closesAt) : "today"}</span> and today
+          Rate one presenter{" "}
+          <span className="tnum font-semibold text-foreground">{next.closesAt ? closesPhrase(next.closesAt) : "today"}</span> and today
           counts.{next.left ? ` ${plural(next.left, "presenter")} to rate.` : ""}
         </>
       ) : (
@@ -276,14 +303,18 @@ function NextAction({ next, loading, code }: { next: Next; loading: boolean; cod
       break;
     default:
       title = "Nothing is due right now";
-      text = next.kind === "none" && next.allBooked
-        ? "Your speeches are booked and today is counted. New feedback shows up below as classmates rate you."
-        : "Today is counted. Booking for your other speeches is not open yet; it shows up here when it opens.";
+      text =
+        next.kind === "none" && next.allBooked
+          ? "Your speeches are booked and today is counted. New feedback shows up below as classmates rate you."
+          : "Today is counted. Booking for your other speeches is not open yet; it shows up here when it opens.";
   }
   return (
     <div className="min-w-0">
       <p className="text-label text-ink-2">What to do now</p>
-      <h1 id="now-h" className="mt-1 font-display text-[26px] leading-[32px] tracking-[-0.02em] sm:text-[32px] sm:leading-[38px] lg:text-[38px] lg:leading-[44px]">
+      <h1
+        id="now-h"
+        className="mt-1 font-display text-[26px] leading-[32px] tracking-[-0.02em] sm:text-[32px] sm:leading-[38px] lg:text-[38px] lg:leading-[44px]"
+      >
         {title}
       </h1>
       <p className="mt-2 max-w-[48ch] text-small text-ink-2 sm:text-body">{text}</p>
@@ -340,7 +371,12 @@ function speechRow(s: Speech, sid: string): { mark: SpeechMark; meta: ReactNode;
         mark: "open",
         meta: `Not booked yet. ${plural(type.open_slots, "open slot")}${type.closes_at ? `, closes ${formatWhen(type.closes_at)}` : ""}.`,
         control: (
-          <TLink to={`/dashboard/book-slot?type=${s.id}`} prefetchData={() => prefetchBook(s.id)} aria-label={`Book a slot for your ${name}`} className={ctl}>
+          <TLink
+            to={`/dashboard/book-slot?type=${s.id}`}
+            prefetchData={() => prefetchBook(s.id)}
+            aria-label={`Book a slot for your ${name}`}
+            className={ctl}
+          >
             Book a slot
           </TLink>
         ),
@@ -350,7 +386,12 @@ function speechRow(s: Speech, sid: string): { mark: SpeechMark; meta: ReactNode;
         mark: "open",
         meta: "Not booked yet. Every slot is taken; you can join a waitlist.",
         control: (
-          <TLink to={`/dashboard/book-slot?type=${s.id}`} prefetchData={() => prefetchBook(s.id)} aria-label={`See dates for your ${name}`} className={ctl}>
+          <TLink
+            to={`/dashboard/book-slot?type=${s.id}`}
+            prefetchData={() => prefetchBook(s.id)}
+            aria-label={`See dates for your ${name}`}
+            className={ctl}
+          >
             See dates
           </TLink>
         ),
@@ -391,7 +432,10 @@ function Speeches({
           </span>
           <ul aria-hidden="true">
             {[0, 1, 2].map((k) => (
-              <li key={k} className="grid min-h-[68px] grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border py-3.5 last:border-b-0">
+              <li
+                key={k}
+                className="grid min-h-[68px] grid-cols-[24px_minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border py-3.5 last:border-b-0"
+              >
                 <Skeleton className="h-6 w-6 self-start rounded-full" />
                 <span className="flex flex-col gap-2">
                   <Skeleton className="h-5 w-40" />
@@ -416,7 +460,11 @@ function Speeches({
                 style={i(k)}
                 mark={r.mark}
                 title={speechName(s.name)}
-                badge={s.newCount > 0 && s.feedback.length ? <span className="tnum text-small font-semibold text-ink-2">{s.newCount} new</span> : null}
+                badge={
+                  s.newCount > 0 && s.feedback.length ? (
+                    <span className="tnum text-small font-semibold text-ink-2">{s.newCount} new</span>
+                  ) : null
+                }
                 meta={r.meta}
                 control={r.control}
               />

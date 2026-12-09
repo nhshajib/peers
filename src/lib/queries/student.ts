@@ -43,7 +43,10 @@ const tok = (signal?: AbortSignal) => ({ studentToken: getStudentToken(), signal
 
 /** Query option factories: one definition used by hooks and by hover prefetch. */
 export const studentQueries = {
-  stats: (sid: string) => ({ queryKey: sk.stats(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.careerStats(tok(signal)) }),
+  stats: (sid: string) => ({
+    queryKey: sk.stats(sid),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.careerStats(tok(signal)),
+  }),
   feedback: (sid: string, type?: string) => ({
     queryKey: sk.feedback(sid, type),
     queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.myFeedback(tok(signal), type),
@@ -58,8 +61,14 @@ export const studentQueries = {
     queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.slots(tok(signal), type),
     staleTime: 5_000,
   }),
-  bookings: (sid: string) => ({ queryKey: sk.bookings(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myBookings(tok(signal)) }),
-  waitlists: (sid: string) => ({ queryKey: sk.waitlists(sid), queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myWaitlists(tok(signal)) }),
+  bookings: (sid: string) => ({
+    queryKey: sk.bookings(sid),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myBookings(tok(signal)),
+  }),
+  waitlists: (sid: string) => ({
+    queryKey: sk.waitlists(sid),
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentBooking.myWaitlists(tok(signal)),
+  }),
   notifications: (sid: string) => ({
     queryKey: sk.notifications(sid),
     queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.notifications(tok(signal)),
@@ -79,7 +88,11 @@ export const studentQueries = {
     queryFn: ({ signal }: { signal: AbortSignal }) => studentApi.sectionRoster(tok(signal)),
     staleTime: 10 * 60_000,
   }),
-  sections: () => ({ queryKey: sk.sections, queryFn: ({ signal }: { signal: AbortSignal }) => studentAuth.listSections(signal), staleTime: 5 * 60_000 }),
+  sections: () => ({
+    queryKey: sk.sections,
+    queryFn: ({ signal }: { signal: AbortSignal }) => studentAuth.listSections(signal),
+    staleTime: 5 * 60_000,
+  }),
   rosterNames: (section: string) => ({
     queryKey: sk.rosterNames(section),
     queryFn: ({ signal }: { signal: AbortSignal }) => studentAuth.rosterNames(section, signal),
@@ -253,9 +266,14 @@ export function useNotifications() {
   const s = useStudentSession();
   return useQuery({ ...studentQueries.notifications(s?.student.id ?? "none"), enabled: !!s, refetchInterval: 60_000 });
 }
-export function usePresenters(code: string | null) {
+export function usePresenters(code: string | null, live = false) {
   const s = useStudentSession();
-  return useQuery({ ...studentQueries.presenters(s?.student.id ?? "none", code ?? ""), enabled: !!s && !!code });
+  return useQuery({
+    ...studentQueries.presenters(s?.student.id ?? "none", code ?? ""),
+    enabled: !!s && !!code,
+    // While class runs, follow who the instructor calls (only while this tab is visible).
+    refetchInterval: live ? (q) => (q.state.data?.class?.started && !q.state.data.class.ended ? 5_000 : false) : false,
+  });
 }
 export function useCompleted(code: string | null) {
   const s = useStudentSession();

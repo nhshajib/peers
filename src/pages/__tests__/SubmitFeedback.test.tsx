@@ -24,8 +24,8 @@ vi.mock("@/lib/api/student", () => ({ studentApi: api, studentAuth: {}, studentB
 import SubmitFeedback from "../SubmitFeedback";
 
 const PRESENTERS = [
-  { presenter_id: "priya", display_name: "Priya Natarajan", presentation_order: 1 },
-  { presenter_id: "daniel", display_name: "Daniel Reyes", presentation_order: 2 },
+  { presenter_id: "priya", display_name: "Priya Natarajan", presentation_order: 1, status: "called", rated: false },
+  { presenter_id: "daniel", display_name: "Daniel Reyes", presentation_order: 2, status: "current", rated: false },
 ];
 
 function deferred<T>() {
@@ -230,13 +230,74 @@ describe("rating", () => {
     _resetSubmitCodesForTests();
     sessionStorage.clear();
     api.checkinStatus.mockResolvedValueOnce({
-      ok: true, checked_in: true, code: "ABC234", speech_type_id: "t1", speech_type: { id: "t1", name: "Persuasive" },
-      valid_on: courseDateOnly(), expires_at: new Date(Date.now() + 3600_000).toISOString(), access_code_id: "c1",
+      ok: true,
+      checked_in: true,
+      code: "ABC234",
+      speech_type_id: "t1",
+      speech_type: { id: "t1", name: "Persuasive" },
+      valid_on: courseDateOnly(),
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      access_code_id: "c1",
     });
     api.todayPresenters.mockResolvedValue({ ok: true, speech_type_id: "t1", presenters: [] });
     api.listCompleted.mockResolvedValue({ ok: true, presenter_ids: [] });
     renderPage(<SubmitFeedback />);
     await waitFor(() => expect(api.todayPresenters).toHaveBeenCalledWith(expect.anything(), "ABC234"));
     expect(screen.queryByLabelText("Submit code")).toBeNull();
+  });
+});
+describe("live class", () => {
+  const P = (id: string, name: string, order: number, status: string) => ({
+    presenter_id: id,
+    display_name: name,
+    presentation_order: order,
+    status,
+    rated: false,
+  });
+  const lineup = (now: string | null, statuses: string[]) => ({
+    ok: true,
+    speech_type_id: "inf",
+    class: { started: true, ended: false, running: true },
+    current_presenter_id: now,
+    presenters: [
+      P("priya", "Priya Natarajan", 1, statuses[0]),
+      P("daniel", "Daniel Reyes", 2, statuses[1]),
+      P("mei", "Mei Tanaka", 3, statuses[2]),
+    ],
+  });
+
+  it("shows who is presenting and locks presenters not called yet", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("priya", ["current", "upcoming", "upcoming"]));
+    renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    expect(screen.getByText("Now presenting").parentElement?.textContent).toMatch("Priya Natarajan");
+    expect((queueButton(/Daniel Reyes, not presented yet/) as HTMLButtonElement).disabled).toBe(true);
+    expect((queueButton(/Priya Natarajan, presenting now/) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("waits, without celebrating, when everyone called so far is rated", async () => {
+    api.todayPresenters.mockResolvedValue({ ...lineup("priya", ["current", "upcoming", "upcoming"]) });
+    api.listCompleted.mockResolvedValue({ ok: true, presenter_ids: ["priya"] });
+    renderPage(<SubmitFeedback />);
+    expect(await screen.findByText(/next presenter appears here when your instructor calls them/)).toBeTruthy();
+    expect(screen.queryByText(/You rated everyone/)).toBeNull();
+  });
+
+  it("follows a new call when the form is empty, and never takes away a started form", async () => {
+    api.todayPresenters.mockResolvedValue(lineup("priya", ["current", "upcoming", "upcoming"]));
+    const { qc } = renderPage(<SubmitFeedback />);
+    await screen.findByRole("heading", { name: "Priya Natarajan" });
+    // empty form: the page follows the instructor to Daniel
+    api.todayPresenters.mockResolvedValue(lineup("daniel", ["called", "current", "upcoming"]));
+    await act(() => qc.refetchQueries());
+    await screen.findByRole("heading", { name: "Daniel Reyes" });
+    // a started form for Daniel stays when Mei is called; a prompt offers Mei
+    fireEvent.click(within(screen.getByRole("group", { name: /Preparation/ })).getByRole("radio", { name: "3, Solid" }));
+    api.todayPresenters.mockResolvedValue(lineup("mei", ["called", "called", "current"]));
+    await act(() => qc.refetchQueries());
+    expect(await screen.findByRole("button", { name: "Rate Mei" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Daniel Reyes" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Rate Mei" }));
+    expect(await screen.findByRole("heading", { name: "Mei Tanaka" })).toBeTruthy();
   });
 });

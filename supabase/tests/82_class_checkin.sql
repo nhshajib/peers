@@ -28,7 +28,9 @@ begin
   perform tt.expect_err(format('select app.checkin_open(%L, %L)', u2, cid), 'PF404', 'code_not_found');
   perform tt.expect_err(format('select app.checkin_open(%L, %L, 1)', u, cid), 'PF422', 'invalid_minutes');
   r := app.checkin_open(u, cid, 90, '10.0.0.1'::inet);
-  perform tt.ok((r ->> 'closes_at')::timestamptz > now() + interval '89 minutes', 'opens for 90 minutes');
+  perform tt.call_all(cid);   -- live class (84): everyone called, so ratings test only the check-in
+  perform tt.ok((r ->> 'closes_at')::timestamptz >= least(now() + interval '89 minutes', (select expires_at from public.access_codes where id = cid)),
+                'opens for 90 minutes (never past the code''s midnight)');
   perform tt.eq((app.codes_list(u, sec) #>> '{codes,0,checkin_open}'), 'true', 'codes_list reports the open window');
 
   -- in the room: checked in, and the payload carries the code for later

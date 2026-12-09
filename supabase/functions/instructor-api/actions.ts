@@ -155,6 +155,23 @@ export const actions: Actions = {
     (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
   checkin_remove: rpcAction("checkin_remove", { code_id: uuid, student_id: uuid },
     (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  // live class: presenters under a code, Start class, calling who presents next
+  class_start: rpcAction("class_start", { code_id: uuid, minutes: z.number().int().min(5).max(240).optional() },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_minutes: A.int(i.minutes ?? 90), p_ip: A.inet(c.ip) })),
+  class_end: rpcAction("class_end", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id) })),
+  class_state: rpcAction("class_state", { code_id: uuid }, (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_ip: A.inet(c.ip) })),
+  class_call: rpcAction("class_call", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  class_next: rpcAction("class_next", { code_id: uuid, after: uuid.nullable() },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_after: A.uuid(i.after) })),
+  class_uncall: rpcAction("class_uncall", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  code_presenters_add: rpcAction("code_presenters_add", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  code_presenters_remove: rpcAction("code_presenters_remove", { code_id: uuid, student_id: uuid },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_student: A.uuid(i.student_id) })),
+  code_presenters_reorder: rpcAction("code_presenters_reorder", { code_id: uuid, order: uuidArray(200).min(1) },
+    (c, i) => ({ p_user: usr(c), p_code: A.uuid(i.code_id), p_order: A.uuids(i.order) })),
 
   // ---- moderation -------------------------------------------------------------------------------------------------
   feedback_list: rpcAction("feedback_list", {

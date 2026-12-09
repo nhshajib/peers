@@ -5,15 +5,7 @@ import { studentApi, type CheckinPayload, type Presenter, type Ratings } from "@
 import { armBookingCloseTimer } from "@/lib/bookingWindowTimer";
 import { REQUIRED_DAYS, participationScore } from "@/lib/dayBasedGrade";
 import { firstName, formatTime, listJoin, plural, speechName } from "@/lib/format";
-import {
-  prefetchStudent,
-  setDaysSubmitted,
-  sk,
-  useCompleted,
-  usePresenters,
-  useSectionRoster,
-  useStudentStats,
-} from "@/lib/queries/student";
+import { prefetchStudent, setDaysSubmitted, sk, useCompleted, usePresenters, useStudentStats } from "@/lib/queries/student";
 import { serverNow } from "@/lib/serverClock";
 import { forgetSubmitCode, rememberSubmitCode, useSubmitCode, type SubmitCode } from "@/lib/session/submitCode";
 import { getStudentToken, useStudentSession } from "@/lib/session/studentSession";
@@ -147,8 +139,14 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | nul
     try {
       const r = await studentApi.verifySubmitAccess({ studentToken: getStudentToken() }, code);
       // Warm the day while the screen changes.
-      void qc.prefetchQuery({ queryKey: sk.presenters(sid, code), queryFn: () => studentApi.todayPresenters({ studentToken: getStudentToken() }, code) });
-      void qc.prefetchQuery({ queryKey: sk.completed(sid, code), queryFn: () => studentApi.listCompleted({ studentToken: getStudentToken() }, code) });
+      void qc.prefetchQuery({
+        queryKey: sk.presenters(sid, code),
+        queryFn: () => studentApi.todayPresenters({ studentToken: getStudentToken() }, code),
+      });
+      void qc.prefetchQuery({
+        queryKey: sk.completed(sid, code),
+        queryFn: () => studentApi.listCompleted({ studentToken: getStudentToken() }, code),
+      });
       onAccepted();
       rememberSubmitCode(sid, toSubmitCode({ ...r, code: r.code ?? code }));
     } catch (err) {
@@ -157,11 +155,11 @@ function CodeStep({ sid, note, onAccepted }: { sid: string; note: CodeNote | nul
           ? "That code didn’t work. Check it on the screen and try again. A code works only on the day it is shown."
           : isApiError(err, "checkin_closed")
             ? "Check-in for today’s class is closed. If you are in class, ask your instructor to mark you present."
-          : isApiError(err, "rate_limited")
-            ? "Too many wrong codes. Wait a few minutes, then try again."
-            : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
-              ? "You appear to be offline. Check your connection and try again."
-              : "Couldn’t check the code. Try again in a moment.",
+            : isApiError(err, "rate_limited")
+              ? "Too many wrong codes. Wait a few minutes, then try again."
+              : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
+                ? "You appear to be offline. Check your connection and try again."
+                : "Couldn’t check the code. Try again in a moment.",
       );
       setPending(false);
       // Select what was typed, so the student can retype it in one go.
@@ -233,7 +231,7 @@ const without = (s: Set<string>, id: string) => {
 
 function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCode; onCodeRejected: (note: CodeNote | null) => void }) {
   const qc = useQueryClient();
-  const presentersQ = usePresenters(code.code);
+  const presentersQ = usePresenters(code.code, true);
   const completedQ = useCompleted(code.code);
   const stats = useStudentStats();
 
@@ -245,45 +243,21 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   const done = useMemo(() => {
     const s = new Set(localDone);
     for (const id of completedQ.data?.presenter_ids ?? []) if (!rolledBack.has(id)) s.add(id);
+    for (const p of presentersQ.data?.presenters ?? []) if (p.rated && !rolledBack.has(p.presenter_id)) s.add(p.presenter_id);
     return s;
-  }, [localDone, rolledBack, completedQ.data]);
+  }, [localDone, rolledBack, completedQ.data, presentersQ.data]);
 
-  // today_presenters leaves out who you already rated, so remember everyone seen today
-  // and fill in names for rated ones from the section roster.
-  // The lineup is kept for the tab, so the speaking order survives a reload.
-  const lineupKey = `pf-lineup:${sid}:${code.code}`;
-  const known = useRef<Map<string, Presenter> | null>(null);
-  if (!known.current) {
-    known.current = new Map();
-    try {
-      for (const p of JSON.parse(sessionStorage.getItem(lineupKey) ?? "[]") as Presenter[]) known.current.set(p.presenter_id, p);
-    } catch {
-      /* ignore */
-    }
-  }
-  const fresh = (presentersQ.data?.presenters ?? []).filter((p) => !known.current?.has(p.presenter_id));
-  for (const p of presentersQ.data?.presenters ?? []) known.current.set(p.presenter_id, p);
-  useEffect(() => {
-    try {
-      if (known.current?.size) sessionStorage.setItem(lineupKey, JSON.stringify([...known.current.values()]));
-    } catch {
-      /* private mode */
-    }
-  }, [fresh.length, lineupKey]);
-  const missingNames = [...done].some((id) => !known.current?.has(id));
-  const roster = useSectionRoster(missingNames);
-  const queue = useMemo(() => {
-    const map = new Map(known.current ?? []);
-    for (const id of done) {
-      if (!map.has(id)) {
-        const r = roster.data?.students.find((s) => s.id === id);
-        map.set(id, { presenter_id: id, display_name: r?.display_name ?? "Rated presenter", presentation_order: 0 });
-      }
-    }
-    return [...map.values()].sort((a, b) => a.presentation_order - b.presentation_order);
-    // known is a ref filled during render from presentersQ.data
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [presentersQ.data, done, roster.data]);
+  // The whole lineup in speaking order. Presenters the instructor has not called yet are locked.
+  const queue = useMemo(
+    () => [...(presentersQ.data?.presenters ?? [])].sort((a, b) => a.presentation_order - b.presentation_order),
+    [presentersQ.data],
+  );
+  const live = presentersQ.data?.class;
+  const running = !!live?.started && !live.ended;
+  const nowId = presentersQ.data?.current_presenter_id ?? null;
+  const nowPresenter = queue.find((p) => p.presenter_id === nowId) ?? null;
+  const youPresent = !!nowId && nowId === sid;
+  const isOpen = (p: Presenter) => p.status !== "upcoming" && !done.has(p.presenter_id);
 
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [currentId, setCurrentId] = useState<string | null>(null);
@@ -311,10 +285,35 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     else if (closedError) setClosed(true);
   }, [loadError, closedError, onCodeRejected]);
 
-  const firstOpen = queue.find((p) => !done.has(p.presenter_id));
-  const current = closed ? null : (queue.find((p) => p.presenter_id === currentId && !done.has(p.presenter_id)) ?? firstOpen ?? null);
+  // The form shows the presenter the student picked, else who is presenting now, else the first one left to rate.
+  const firstOpen = (nowPresenter && isOpen(nowPresenter) ? nowPresenter : null) ?? queue.find(isOpen);
+  const current = closed ? null : (queue.find((p) => p.presenter_id === currentId && isOpen(p)) ?? firstOpen ?? null);
   const total = queue.length;
-  const allDone = total > 0 && !firstOpen;
+  const upcoming = queue.filter((p) => p.status === "upcoming").length;
+  const caughtUp = total > 0 && !queue.some(isOpen);
+  // Nothing to rate yet, but more presenters will be called: wait, do not celebrate.
+  const waiting = caughtUp && upcoming > 0 && !live?.ended;
+  const allDone = caughtUp && !waiting;
+
+  // When the instructor calls someone new, follow them, but never take away a form the student has started:
+  // pin the presenter they are rating and offer the new one instead.
+  const draftStarted = (id: string) => {
+    const d = drafts[id];
+    return !!d && (Object.keys(d.ratings).length > 0 || d.comment.trim() !== "");
+  };
+  const seenNow = useRef(nowId);
+  useEffect(() => {
+    if (seenNow.current === nowId) return;
+    seenNow.current = nowId;
+    if (current && current.presenter_id !== nowId && draftStarted(current.presenter_id)) setCurrentId(current.presenter_id);
+    else if (nowPresenter && isOpen(nowPresenter)) {
+      setCurrentId(nowId);
+      setLastRated(null);
+    }
+    // only when the instructor's call changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nowId]);
+  const offerNow = !!current && !!nowPresenter && isOpen(nowPresenter) && current.presenter_id !== nowPresenter.presenter_id;
 
   useEffect(() => {
     const target = focusNext.current;
@@ -364,13 +363,14 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
   // Confirmed by the server: record it in the shared cache (Home reads it). Any refetch
   // still in flight is cancelled first, so it cannot land afterwards with the old list.
   const confirmDone = (id: string) =>
-    void qc.cancelQueries({ queryKey: completedKey }).then(() =>
-      qc.setQueryData<Completed>(completedKey, (old) => ({ ok: true, presenter_ids: [...new Set([...(old?.presenter_ids ?? []), id])] })),
-    );
+    void qc
+      .cancelQueries({ queryKey: completedKey })
+      .then(() =>
+        qc.setQueryData<Completed>(completedKey, (old) => ({ ok: true, presenter_ids: [...new Set([...(old?.presenter_ids ?? []), id])] })),
+      );
 
   const draftOf = (id: string) => drafts[id] ?? emptyDraft;
-  const patchDraft = (id: string, patch: Partial<Draft>) =>
-    setDrafts((d) => ({ ...d, [id]: { ...(d[id] ?? emptyDraft), ...patch } }));
+  const patchDraft = (id: string, patch: Partial<Draft>) => setDrafts((d) => ({ ...d, [id]: { ...(d[id] ?? emptyDraft), ...patch } }));
 
   const select = (id: string) => {
     setCurrentId(id);
@@ -397,13 +397,18 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
     // Optimistic: rated now, next presenter now. The request settles in the background.
     const name = current.display_name;
     const order = queue.findIndex((p) => p.presenter_id === id);
-    const next = [...queue.slice(order + 1), ...queue.slice(0, order)].find((p) => !done.has(p.presenter_id) && p.presenter_id !== id);
+    const rest = [...queue.slice(order + 1), ...queue.slice(0, order)].filter((p) => isOpen(p) && p.presenter_id !== id);
+    const next = rest.find((p) => p.presenter_id === nowId) ?? rest[0];
     setLocalDone((s) => new Set(s).add(id));
     setRolledBack((s) => without(s, id));
     setCurrentId(next?.presenter_id ?? null);
     setShowMissing(false);
     setLastRated({ id, name });
-    setAnnounce(next ? `Rating for ${name} submitted. Now rating ${next.display_name}.` : `Rating for ${name} submitted. You rated everyone on today’s list.`);
+    setAnnounce(
+      next
+        ? `Rating for ${name} submitted. Now rating ${next.display_name}.`
+        : `Rating for ${name} submitted. ${upcoming > 0 && !live?.ended ? "The next presenter appears here when called." : "You rated everyone who presented."}`,
+    );
     focusNext.current = next ? "name" : "done";
 
     const comment = draft.comment.trim();
@@ -453,16 +458,18 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             ? "You can’t rate your own speech."
             : isApiError(err, "presenter_not_scheduled")
               ? `${firstName(name)} isn’t on today’s list any more.`
-              : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
-                ? "You appear to be offline. Your ratings are kept; submit again."
-                : "Your ratings are kept; submit again.";
+              : isApiError(err, "presenter_not_called")
+                ? `Your instructor hasn’t called ${firstName(name)} yet.`
+                : isApiError(err) && (err.code === "network_error" || err.code === "timeout")
+                  ? "You appear to be offline. Your ratings are kept; submit again."
+                  : "Your ratings are kept; submit again.";
         setAnnounce(`Rating for ${name} was not saved. ${why}`);
         toast({
           message: `Couldn’t submit your rating for ${name}. ${why}`,
           duration: 8000,
           ...(codeClosed ? {} : { undoLabel: "Review", undo: () => select(id) }),
         });
-        if (isApiError(err, "presenter_not_scheduled")) void presentersQ.refetch();
+        if (isApiError(err, "presenter_not_scheduled") || isApiError(err, "presenter_not_called")) void presentersQ.refetch();
       });
   };
 
@@ -502,6 +509,22 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
         {announce}
       </p>
 
+      {total > 0 && !closed ? (
+        <p className="mt-4 text-small" aria-live="polite">
+          {youPresent ? (
+            <b className="font-semibold">You’re presenting now.</b>
+          ) : nowPresenter ? (
+            <>
+              <span className="text-ink-2">Now presenting</span> <b className="font-semibold">{nowPresenter.display_name}</b>
+            </>
+          ) : running ? (
+            <span className="text-ink-2">Waiting for your instructor to call the next presenter.</span>
+          ) : !live?.started ? (
+            <span className="text-ink-2">Class hasn’t started. Presenters appear here when your instructor calls them.</span>
+          ) : null}
+        </p>
+      ) : null}
+
       {total === 0 ? (
         <div className="mt-6">
           <Callout>No one is presenting for this code today. Check the code with your instructor.</Callout>
@@ -512,23 +535,26 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             {queue.map((p, i) => {
               const isDone = done.has(p.presenter_id);
               const isCurrent = current?.presenter_id === p.presenter_id;
+              const locked = p.status === "upcoming";
+              const isNow = p.presenter_id === nowId;
               return (
                 <button
                   key={p.presenter_id}
                   type="button"
                   aria-current={isCurrent ? "true" : undefined}
-                  aria-label={`${i + 1}, ${p.display_name}${isDone ? ", rated" : ""}`}
-                  disabled={isDone || closed}
+                  aria-label={`${i + 1}, ${p.display_name}${isDone ? ", rated" : locked ? ", not presented yet" : isNow ? ", presenting now" : ""}`}
+                  disabled={isDone || locked || closed}
                   onClick={() => select(p.presenter_id)}
                   className={cn(
                     "relative flex min-h-14 min-w-[76px] flex-1 flex-col items-start gap-0.5 px-1 pb-2.5 pt-2 text-left text-small",
                     "transition-[color] duration-1 ease-out disabled:cursor-default",
-                    isCurrent ? "font-semibold text-foreground" : "font-medium text-ink-2",
+                    isCurrent ? "font-semibold text-foreground" : locked ? "font-medium text-muted-foreground" : "font-medium text-ink-2",
                   )}
                 >
                   <span className="tnum flex items-center gap-1 text-label leading-4 text-muted-foreground">
                     {i + 1}
                     {isDone ? <Icon name="check" size={14} className="text-success" /> : null}
+                    {isNow && !isDone ? <span className="font-medium text-foreground">· Now</span> : locked ? <span>· Later</span> : null}
                   </span>
                   <span className="max-w-full truncate">{firstName(p.display_name)}</span>
                   {isCurrent ? <span aria-hidden="true" className="absolute inset-x-1 -bottom-px h-0.5 bg-primary" /> : null}
@@ -546,7 +572,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
           <SuccessCheck size={40} className="mt-0.5" />
           <div className="min-w-0">
             <h2 id="done-h" ref={doneRef} tabIndex={-1} className="font-display text-h2 outline-none">
-              You rated everyone on today’s list
+              {upcoming > 0 ? "You rated everyone who presented" : "You rated everyone on today’s list"}
             </h2>
             <p className="mt-1 text-ink-2">
               Rated {plural(ratedCount, "presenter")}
@@ -572,6 +598,14 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
             </TLink>
           </div>
         </section>
+      ) : waiting && !closed ? (
+        <div className="mt-6">
+          <Callout>
+            {ratedCount > 0
+              ? `You’re up to date: rated ${ratedCount} of ${total}. The next presenter appears here when your instructor calls them.`
+              : "Nobody is ready to rate yet. The next presenter appears here when your instructor calls them."}
+          </Callout>
+        </div>
       ) : closed && total > 0 ? (
         <div className="mt-6">
           <Callout tone="warning">
@@ -595,6 +629,16 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
               </p>
             </div>
           ) : null}
+          {offerNow && nowPresenter ? (
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md bg-paper-2 px-4 py-3 ring-1 ring-inset ring-border">
+              <p className="text-small">
+                <b className="font-semibold">{nowPresenter.display_name}</b> is presenting now.
+              </p>
+              <Button type="button" variant="secondary" size="sm" className="max-lg:h-11" onClick={() => select(nowPresenter.presenter_id)}>
+                Rate {firstName(nowPresenter.display_name)}
+              </Button>
+            </div>
+          ) : null}
           <div className={cn("pb-1", lastRated && lastRated.id !== current.presenter_id ? "pt-5" : "pt-6")}>
             <h2 ref={nameRef} tabIndex={-1} className="text-presenter outline-none [overflow-wrap:anywhere]">
               {current.display_name}
@@ -615,9 +659,7 @@ function RatingDay({ sid, code, onCodeRejected }: { sid: string; code: SubmitCod
               label={c.label}
               description={c.description}
               value={draftOf(current.presenter_id).ratings[c.key] ?? null}
-              onChange={(v) =>
-                patchDraft(current.presenter_id, { ratings: { ...draftOf(current.presenter_id).ratings, [c.key]: v } })
-              }
+              onChange={(v) => patchDraft(current.presenter_id, { ratings: { ...draftOf(current.presenter_id).ratings, [c.key]: v } })}
               className={i === 0 ? "mt-4" : "mt-6"}
             />
           ))}

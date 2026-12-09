@@ -3,12 +3,13 @@ import { cn } from "@/lib/utils";
 import { formatTime, plural, speechName } from "@/lib/format";
 import { serverNow } from "@/lib/serverClock";
 import type { CodeRow } from "@/lib/queries/instructor/schedule";
-import { Button } from "@/components/ui/Button";
-import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/Dialog";
+import { Button, buttonVariants } from "@/components/ui/Button";
+import { TLink } from "@/components/nav/TLink";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { codeState, codeUntil, copyCode, spell } from "./parts";
+import { checkinFooter, ProjectView } from "../live/ProjectView";
 
 type Props = {
   codes: CodeRow[] | undefined;
@@ -19,32 +20,39 @@ type Props = {
   onRegenerate: (c: CodeRow) => void;
   onDeactivate: (c: CodeRow) => void;
   onCreate: () => void;
-  /** Class check-in: only students who check in while it is open can rate. */
-  onStartCheckin: (c: CodeRow) => void;
+  /** Start class: opens check-in and calls the first presenter. `open` goes on to the Live class screen. */
+  onStartCheckin: (c: CodeRow, open: boolean) => void;
   onEndCheckin: (c: CodeRow) => void;
   checkinBusy: string | null;
 };
 
-/** "Check-in open until 10:45 AM · 23 checked in" */
+/** "Now presenting: Maya Okafor · check-in open until 10:45 AM · 23 checked in" */
 function CheckinLine({ c }: { c: CodeRow }) {
   const n = c.checked_in ?? 0;
-  if (c.checkin_open) {
+  const presenters = c.presenters ?? 0;
+  const running = !!c.class_started_at && !c.class_ended_at;
+  if (running) {
     return (
-      <p className="mt-2 flex items-center gap-2 text-small text-foreground">
-        <Icon name="users" size={18} />
+      <p className="mt-2 flex items-start gap-2 text-small text-foreground">
+        <Icon name="users" size={18} className="mt-px shrink-0" />
         <span>
-          Check-in open until {formatTime(c.checkin_closes_at ?? c.expires_at)} · <span className="tnum">{plural(n, "student")}</span>{" "}
-          checked in
+          {c.current_presenter ? (
+            <>
+              Now presenting <b className="font-semibold">{c.current_presenter}</b> ·{" "}
+            </>
+          ) : null}
+          {c.checkin_open ? `Check-in open until ${formatTime(c.checkin_closes_at ?? c.expires_at)}` : "Check-in closed"} ·{" "}
+          <span className="tnum">{plural(n, "student")}</span> checked in
         </span>
       </p>
     );
   }
   return (
-    <p className="mt-2 flex items-center gap-2 text-small text-ink-2">
-      <Icon name="users" size={18} />
-      {c.checkin_opened_at
-        ? `Check-in closed · ${plural(n, "student")} checked in. They can rate until the code expires.`
-        : "Check-in not started. Students can rate only after they check in with this code in class."}
+    <p className="mt-2 flex items-start gap-2 text-small text-ink-2">
+      <Icon name="users" size={18} className="mt-px shrink-0" />
+      {c.class_ended_at
+        ? `Class ended · ${plural(c.called ?? 0, "presenter")} presented, ${plural(n, "student")} checked in. They can rate until the code expires.`
+        : `${plural(presenters, "presenter")} under this code. Students can rate once you start class and call each presenter.`}
     </p>
   );
 }
@@ -68,9 +76,9 @@ export function TodayCodes({
 }: Props) {
   const [projectedId, setProjectedId] = useState<string | null>(null);
   const projected = (codes ?? []).find((c) => c.id === projectedId) ?? null;
-  // Showing the code to the class starts check-in, so the instructor has nothing extra to remember.
+  // Showing the code to the class starts class (check-in and the first presenter), so nothing extra to remember.
   const project = (c: CodeRow) => {
-    if (!c.checkin_open) onStartCheckin(c);
+    if (!c.class_started_at || c.class_ended_at) onStartCheckin(c, false);
     setProjectedId(c.id);
   };
   const todays = (codes ?? []).filter((c) => c.valid_on === today);
@@ -135,17 +143,32 @@ export function TodayCodes({
                 <div className="mt-4 flex flex-wrap gap-2">
                   {state === "active" ? (
                     <>
-                      {c.checkin_open ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="max-lg:h-11 max-lg:px-4"
-                          loading={checkinBusy === c.id}
-                          loadingLabel="Ending…"
-                          onClick={() => onEndCheckin(c)}
+                      {c.class_started_at && !c.class_ended_at ? (
+                        <>
+                          <TLink
+                            to={`/instructor/live/${c.id}`}
+                            className={cn(buttonVariants({ variant: "primary", size: "sm" }), "max-lg:h-11 max-lg:px-4")}
+                          >
+                            Open live class
+                          </TLink>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="max-lg:h-11 max-lg:px-4"
+                            loading={checkinBusy === c.id}
+                            loadingLabel="Ending…"
+                            onClick={() => onEndCheckin(c)}
+                          >
+                            End class
+                          </Button>
+                        </>
+                      ) : c.class_ended_at ? (
+                        <TLink
+                          to={`/instructor/live/${c.id}`}
+                          className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "max-lg:h-11 max-lg:px-4")}
                         >
-                          End check-in
-                        </Button>
+                          Open live class
+                        </TLink>
                       ) : (
                         <Button
                           variant="primary"
@@ -153,10 +176,9 @@ export function TodayCodes({
                           className="max-lg:h-11 max-lg:px-4"
                           loading={checkinBusy === c.id}
                           loadingLabel="Starting…"
-                          onClick={() => onStartCheckin(c)}
+                          onClick={() => onStartCheckin(c, true)}
                         >
-                          <Icon name="users" size={18} />
-                          {c.checkin_opened_at ? "Reopen check-in" : "Start check-in"}
+                          Start class
                         </Button>
                       )}
                       <Button variant="secondary" size="sm" className="max-lg:h-11 max-lg:px-4" onClick={() => copyCode(c.code)}>
@@ -188,31 +210,16 @@ export function TodayCodes({
         </ul>
       )}
 
-      <Dialog open={!!projected} onOpenChange={(o) => !o && setProjectedId(null)}>
-        {projected ? (
-          <DialogContent
-            data-theme="dark"
-            className="flex flex-col items-center justify-center bg-band text-center text-foreground sm:inset-0 sm:h-auto sm:max-h-none sm:w-auto sm:max-w-none sm:rounded-none max-sm:inset-0 max-sm:max-h-none max-sm:rounded-none"
-          >
-            <DialogTitle className="text-display-s text-ink-2 sm:text-display-m">
-              Rate {speechName(projected.speech_type)} with this code
-            </DialogTitle>
-            <p aria-label={spell(projected.code)} className="mono mt-6 text-[min(19vw,220px)] font-semibold leading-none tracking-[0.08em]">
-              {projected.code}
-            </p>
-            <p className="mt-8 text-h2 font-normal text-ink-2">
-              {projected.checkin_open
-                ? `Check in now · ${plural(projected.checked_in ?? 0, "student")} checked in`
-                : codeUntil(projected, today)}
-            </p>
-            <DialogClose asChild>
-              <Button variant="secondary" className="mt-10">
-                Close full screen
-              </Button>
-            </DialogClose>
-          </DialogContent>
-        ) : null}
-      </Dialog>
+      {projected ? (
+        <ProjectView
+          open
+          onOpenChange={(o) => !o && setProjectedId(null)}
+          code={projected.code}
+          speechType={projected.speech_type}
+          footer={checkinFooter(!!projected.checkin_open, projected.checked_in ?? 0, codeUntil(projected, today))}
+          now={projected.class_ended_at ? null : projected.current_presenter}
+        />
+      ) : null}
     </section>
   );
 }

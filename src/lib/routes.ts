@@ -19,6 +19,7 @@ const loaders = {
   sectionDetail: () => import("@/pages/instructor/SectionDetailPage"),
   students: () => import("@/pages/instructor/StudentsPage"),
   schedule: () => import("@/pages/instructor/SchedulePage"),
+  liveClass: () => import("@/pages/instructor/LiveClassPage"),
   feedback: () => import("@/pages/instructor/FeedbackPage"),
   instructorProfile: () => import("@/pages/InstructorProfilePage"),
   legal: () => import("@/pages/InstructorLegalPage"),

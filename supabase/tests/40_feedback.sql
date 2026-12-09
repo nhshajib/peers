@@ -63,7 +63,8 @@ begin
   perform tt.eq((r ->> 'days_submitted')::int, 1, 'submitting raises the day count to 1');
   fid := (r ->> 'feedback_id')::uuid;
   perform tt.eq((select feedback_released from public.peer_feedback where id = fid), true, 'new feedback is released at once (owner decision)');
-  perform tt.eq(jsonb_array_length(app.today_presenters(tok[1], code) -> 'presenters'), 2, 'rated presenters are removed from the list (3 minus 1)');
+  perform tt.eq(jsonb_array_length(app.today_presenters(tok[1], code) -> 'presenters'), 3, 'rated presenters stay in the list');
+  perform tt.eq((select count(*)::int from jsonb_array_elements(app.today_presenters(tok[1], code) -> 'presenters') x where (x ->> 'rated')::boolean), 1, 'one marked rated');
   perform tt.eq(jsonb_array_length(app.list_completed(tok[1], code) -> 'presenter_ids'), 1, 'list_completed lists the rated presenter');
   perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L, null)', tok[1], code, st[2], rat), 'PF409', 'already_submitted');
   perform tt.expect_err(format('select app.submit_feedback(%L, %L, %L, %L, null)', tok[2], code, st[2], rat), 'PF422', 'cannot_rate_self');

@@ -24,6 +24,7 @@ const SectionsPage = lazy(() => load("sections"));
 const SectionDetailPage = lazy(() => load("sectionDetail"));
 const StudentsPage = lazy(() => load("students"));
 const SchedulePage = lazy(() => load("schedule"));
+const LiveClassPage = lazy(() => load("liveClass"));
 const FeedbackPage = lazy(() => load("feedback"));
 const InstructorProfilePage = lazy(() => load("instructorProfile"));
 const InstructorLegalPage = lazy(() => load("legal"));
@@ -76,6 +77,7 @@ export default function App() {
                 <Route path="sections/:id" element={<SectionDetailPage />} />
                 <Route path="students" element={<StudentsPage />} />
                 <Route path="schedule" element={<SchedulePage />} />
+                <Route path="live/:codeId" element={<LiveClassPage />} />
                 <Route path="feedback" element={<FeedbackPage />} />
                 <Route path="profile" element={<InstructorProfilePage />} />
                 <Route path="legal" element={<InstructorLegalPage />} />

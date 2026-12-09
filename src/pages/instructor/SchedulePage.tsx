@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useCurrentSection } from "@/lib/queries/instructor";
 import {
   groupLineups,
@@ -38,11 +39,20 @@ export default function SchedulePage() {
   const actions = useScheduleActions(sid);
   const checkin = useCheckinActions(sid);
   const [checkinBusy, setCheckinBusy] = useState<string | null>(null);
-  const runCheckin = (c: CodeRow, open: boolean) => {
+  const navigate = useNavigate();
+  const runCheckin = (c: CodeRow, start: boolean, openLive = false) => {
     setCheckinBusy(c.id);
     const done = { onSettled: () => setCheckinBusy(null) };
-    if (open) checkin.open.mutate({ code_id: c.id }, { ...done, onError: () => toast({ message: "Couldn’t start check-in. Try again." }) });
-    else checkin.close.mutate(c.id, { ...done, onError: () => toast({ message: "Couldn’t end check-in. Try again." }) });
+    if (start)
+      checkin.open.mutate(
+        { code_id: c.id },
+        {
+          ...done,
+          onSuccess: () => openLive && navigate(`/instructor/live/${c.id}`),
+          onError: () => toast({ message: "Couldn’t start class. Try again." }),
+        },
+      );
+    else checkin.close.mutate(c.id, { ...done, onError: () => toast({ message: "Couldn’t end class. Try again." }) });
   };
   const lineups = useMemo(() => groupLineups(presenters.data?.rows ?? []), [presenters.data]);
   const [intent, setIntent] = useState<CodeIntent>(null);
@@ -121,7 +131,7 @@ export default function SchedulePage() {
         onRegenerate={(c) => setIntent({ kind: "regenerate", code: c })}
         onDeactivate={(c) => setIntent({ kind: "deactivate", code: c })}
         onCreate={() => setIntent({ kind: "create", date: today ?? undefined, typeId: sel.typeId || undefined })}
-        onStartCheckin={(c) => runCheckin(c, true)}
+        onStartCheckin={(c, open) => runCheckin(c, true, open)}
         onEndCheckin={(c) => runCheckin(c, false)}
         checkinBusy={checkinBusy}
       />
@@ -183,7 +193,14 @@ export default function SchedulePage() {
         actions={actions}
       />
 
-      <CodeDialogs intent={intent} onClose={() => setIntent(null)} actions={actions} speechTypes={speechTypes} today={today} />
+      <CodeDialogs
+        intent={intent}
+        onClose={() => setIntent(null)}
+        actions={actions}
+        speechTypes={speechTypes}
+        today={today}
+        rows={presenters.data?.rows ?? []}
+      />
     </div>
   );
 }

@@ -141,4 +141,25 @@ begin
   select a.id, a.section_id, ro.id, 'instructor' from public.access_codes a join public.students_roster ro on ro.section_id = a.section_id
    where a.section_id = p_section
   on conflict (access_code_id, student_id) do nothing;
+  -- live class: started, everyone in each published lineup already called
+  update public.access_codes set class_started_at = coalesce(class_started_at, now() - interval '1 minute')
+   where section_id = p_section;
+  insert into public.class_calls (access_code_id, student_id)
+  select a.id, ps.student_id from public.access_codes a
+    join public.presenter_schedule ps on ps.section_id = a.section_id and ps.speech_type_id = a.speech_type_id
+     and ps.scheduled_date = a.valid_on and ps.published_at is not null
+   where a.section_id = p_section
+  on conflict do nothing;
+end $$;
+
+-- live class: start the class on one code and call everyone in its published lineup
+create function tt.call_all(p_code uuid) returns void language plpgsql as $$
+begin
+  update public.access_codes set class_started_at = coalesce(class_started_at, now()) where id = p_code;
+  insert into public.class_calls (access_code_id, student_id)
+  select a.id, ps.student_id from public.access_codes a
+    join public.presenter_schedule ps on ps.section_id = a.section_id and ps.speech_type_id = a.speech_type_id
+     and ps.scheduled_date = a.valid_on and ps.published_at is not null
+   where a.id = p_code
+  on conflict do nothing;
 end $$;

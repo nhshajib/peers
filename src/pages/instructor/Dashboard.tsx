@@ -24,7 +24,18 @@ export type SectionStats = {
   pending_pin_resets: number;
   pending_name_corrections: number;
 };
-export type CodeRow = { id: string; code: string; speech_type_id: string; speech_type: string; valid_on: string; expires_at: string; active: boolean };
+export type CodeRow = {
+  id: string;
+  code: string;
+  speech_type_id: string;
+  speech_type: string;
+  valid_on: string;
+  expires_at: string;
+  active: boolean;
+  class_started_at?: string | null;
+  class_ended_at?: string | null;
+  current_presenter?: string | null;
+};
 export type PresenterRow = {
   id: string;
   student_id: string;
@@ -63,8 +74,8 @@ export default function Dashboard() {
       <div className="max-w-[640px]">
         <h1 className="text-h1 lg:text-title">Class day</h1>
         <EmptyState title="No sections yet" className="mt-6">
-          Create your first section and add its roster. Class day then shows the submit code, the running order and the
-          numbers for that section.
+          Create your first section and add its roster. Class day then shows the submit code, the running order and the numbers for that
+          section.
         </EmptyState>
         <TLink to="/instructor/sections" className={cn(buttonVariants({ variant: "primary", size: "md" }), "mt-1")}>
           Set up a section
@@ -90,16 +101,16 @@ export default function Dashboard() {
             {todayRows.length ? `, ${plural(todayRows.length, "presenter")} today.` : "."}
           </p>
         </div>
-        <TLink to="/instructor/schedule" className={cn(buttonVariants({ variant: "secondary", size: "md" }), "lg:h-9 lg:px-3 lg:text-small")}>
+        <TLink
+          to="/instructor/schedule"
+          className={cn(buttonVariants({ variant: "secondary", size: "md" }), "lg:h-9 lg:px-3 lg:text-small")}
+        >
           Open schedule and codes
         </TLink>
       </header>
 
       {/* Status row: framed, three cells; stacked under 1024 px. */}
-      <div
-        style={{ ["--i" as string]: 1 }}
-        className="mt-6 grid rounded-lg border border-border bg-card lg:grid-cols-[1.15fr_1fr_1fr]"
-      >
+      <div style={{ ["--i" as string]: 1 }} className="mt-6 grid rounded-lg border border-border bg-card lg:grid-cols-[1.15fr_1fr_1fr]">
         <Cell id="code-h" title={todayCodes.length > 1 ? "Submit codes today" : "Submit code today"}>
           <Block query={codes} label="Loading today’s codes" what="today’s codes" skeleton={<BigSkeleton />}>
             {todayCodes.length === 0 ? (
@@ -116,14 +127,33 @@ export default function Dashboard() {
                     <p className="text-small text-ink-2">{speechName(c.speech_type)}</p>
                     <p
                       aria-label={c.code.split("").join(" ")}
-                      className={cn("mono mt-0.5 text-stat-desk font-semibold tracking-[0.08em]", !c.active && "text-muted-foreground line-through decoration-2")}
+                      className={cn(
+                        "mono mt-0.5 text-stat-desk font-semibold tracking-[0.08em]",
+                        !c.active && "text-muted-foreground line-through decoration-2",
+                      )}
                     >
                       {c.code}
                     </p>
                     {c.active ? (
-                      <StatusLabel tone="primary" className="mt-1.5">
-                        Closes at {formatTime(c.expires_at)}
-                      </StatusLabel>
+                      <>
+                        <StatusLabel tone="primary" className="mt-1.5">
+                          Closes at {formatTime(c.expires_at)}
+                        </StatusLabel>
+                        {c.class_started_at && !c.class_ended_at && c.current_presenter ? (
+                          <p className="mt-1.5 text-small">
+                            <span className="text-ink-2">Now presenting</span> <b className="font-semibold">{c.current_presenter}</b>
+                          </p>
+                        ) : null}
+                        <TLink
+                          to={`/instructor/live/${c.id}`}
+                          className={cn(
+                            buttonVariants({ variant: c.class_started_at ? "secondary" : "primary", size: "sm" }),
+                            "mt-3 max-lg:h-11 max-lg:px-4",
+                          )}
+                        >
+                          {c.class_started_at ? "Open live class" : "Run class"}
+                        </TLink>
+                      </>
                     ) : (
                       <StatusLabel tone="muted" icon="info" className="mt-1.5">
                         Turned off
@@ -148,6 +178,11 @@ export default function Dashboard() {
                   <li key={r.id} className="flex items-baseline gap-3 border-b border-border py-2 text-small last:border-b-0">
                     <span className="tnum w-5 flex-none text-right font-semibold text-ink-2">{r.presentation_order}</span>
                     <span className="min-w-0 flex-1 truncate font-medium">{r.display_name}</span>
+                    {todayCodes.some(
+                      (c) => c.speech_type_id === r.speech_type_id && !c.class_ended_at && c.current_presenter === r.display_name,
+                    ) ? (
+                      <span className="font-semibold text-primary">Now</span>
+                    ) : null}
                     {oneType ? null : <span className="hidden truncate text-label text-ink-2 sm:block">{r.speech_type}</span>}
                   </li>
                 ))}
@@ -169,11 +204,16 @@ export default function Dashboard() {
                 <li className="tnum">{plural(s.pending_pin_resets, "PIN reset request")}</li>
                 <li className="tnum">{plural(s.pending_name_corrections, "name correction")}</li>
                 {s.locked > 0 ? <li className="tnum">{plural(s.locked, "student")} locked out after wrong PINs</li> : null}
-                {s.feedback_reported > 0 ? <li className="tnum">{plural(s.feedback_reported, "comment")} reported by a presenter</li> : null}
+                {s.feedback_reported > 0 ? (
+                  <li className="tnum">{plural(s.feedback_reported, "comment")} reported by a presenter</li>
+                ) : null}
               </ul>
             ) : null}
             {requests > 0 || (s?.locked ?? 0) > 0 ? (
-              <TLink to="/instructor/students" className="mt-3 inline-flex min-h-11 items-center text-small font-medium underline underline-offset-[3px]">
+              <TLink
+                to="/instructor/students"
+                className="mt-3 inline-flex min-h-11 items-center text-small font-medium underline underline-offset-[3px]"
+              >
                 Review in Students
               </TLink>
             ) : null}
@@ -190,7 +230,12 @@ export default function Dashboard() {
             <dl className="mt-3 grid grid-cols-2 border-t border-rule-strong sm:grid-cols-3 xl:grid-cols-6">
               <Stat label="Students on the roster" value={s.students} />
               <Stat label="Signed in at least once" value={s.claimed} of={s.students} />
-              <Stat label="Feedback released" value={s.feedback_released} of={s.feedback_total} note={s.feedback_total > s.feedback_released ? `${s.feedback_total - s.feedback_released} not released yet` : undefined} />
+              <Stat
+                label="Feedback released"
+                value={s.feedback_released}
+                of={s.feedback_total}
+                note={s.feedback_total > s.feedback_released ? `${s.feedback_total - s.feedback_released} not released yet` : undefined}
+              />
               <Stat label="Active bookings" value={s.active_bookings} />
               <Stat label="Open slots ahead" value={s.open_slots} />
               <Stat label="Waiting for a swap" value={s.waiting} />
@@ -238,7 +283,19 @@ function Stat({ label, value, of, note }: { label: string; value: number; of?: n
 type Q = { isPending: boolean; isError: boolean; refetch: () => unknown; fetchStatus: string };
 
 /** One block's loading, error and content, with the layout kept while it loads. */
-function Block({ query, label, what, skeleton, children }: { query: Q; label: string; what: string; skeleton: ReactNode; children: ReactNode }) {
+function Block({
+  query,
+  label,
+  what,
+  skeleton,
+  children,
+}: {
+  query: Q;
+  label: string;
+  what: string;
+  skeleton: ReactNode;
+  children: ReactNode;
+}) {
   if (query.isPending && query.fetchStatus !== "idle") {
     return (
       <div aria-busy="true">

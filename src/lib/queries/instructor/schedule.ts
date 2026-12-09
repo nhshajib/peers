@@ -28,6 +28,12 @@ export type CodeRow = {
   checkin_closes_at?: string | null;
   checkin_open?: boolean;
   checked_in?: number;
+  /** Live class: started and ended times, who is presenting, how many presenters are under the code and called. */
+  class_started_at?: string | null;
+  class_ended_at?: string | null;
+  current_presenter?: string | null;
+  presenters?: number;
+  called?: number;
 };
 
 export type CheckinFlag = "different_network" | "shared_phone" | "late";
@@ -133,8 +139,9 @@ export function useScheduleActions(sid: string | undefined) {
 
   const generateCode = useMutation({
     mutationFn: (v: { speech_type_id: string; valid_on: string }) =>
-      instructorApi<{ ok: true }>("codes_generate", { section_id: section, ...v }),
-    onSettled: () => refresh("codes"),
+      instructorApi<{ ok: true; code_id: string; presenters: number }>("codes_generate", { section_id: section, ...v }),
+    // making a code publishes that day's lineup
+    onSettled: () => refresh("codes", "presenters"),
   });
 
   const regenerateCode = useMutation({
@@ -223,7 +230,6 @@ export function draftsFor(lineups: ReadonlyArray<Lineup>, typeId: string): Lineu
   return lineups.filter((l) => l.speech_type_id === typeId && !l.published);
 }
 
-
 /** Who checked in with one code (refreshes every 15 s while the page is open). */
 export function useCheckins(sid: string | undefined, codeId: string | undefined, enabled = true) {
   const a = useInstructorAuth();
@@ -249,10 +255,11 @@ export function useCheckinActions(sid: string | undefined) {
     ]);
   return {
     open: useMutation({
-      mutationFn: (v: { code_id: string; minutes?: number }) => instructorApi<{ ok: true; closes_at: string }>("checkin_open", v),
+      // Start class: opens check-in and calls the first presenter (the one button for both)
+      mutationFn: (v: { code_id: string; minutes?: number }) => instructorApi<{ ok: true }>("class_start", v),
       onSettled: refresh,
     }),
-    close: useMutation({ mutationFn: (code_id: string) => instructorApi<{ ok: true }>("checkin_close", { code_id }), onSettled: refresh }),
+    close: useMutation({ mutationFn: (code_id: string) => instructorApi<{ ok: true }>("class_end", { code_id }), onSettled: refresh }),
     add: useMutation({
       mutationFn: (v: { code_id: string; student_id: string }) => instructorApi<{ ok: true }>("checkin_add", v),
       onSettled: refresh,

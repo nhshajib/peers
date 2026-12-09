@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { formatDate, plural, speechName } from "@/lib/format";
 import { serverNow } from "@/lib/serverClock";
 import type { SpeechType } from "@/lib/api/instructor";
-import type { CodeRow, useScheduleActions } from "@/lib/queries/instructor/schedule";
+import type { CodeRow, PresenterRow, useScheduleActions } from "@/lib/queries/instructor/schedule";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/Dialog";
@@ -172,12 +173,15 @@ export function CodeDialogs({
   actions,
   speechTypes,
   today,
+  rows = [],
 }: {
   intent: CodeIntent;
   onClose: () => void;
   actions: Actions;
   speechTypes: SpeechType[];
   today: string | null;
+  /** The section's lineups: the presenters a new code will list. */
+  rows?: PresenterRow[];
 }) {
   const code = intent && intent.kind !== "create" ? intent.code : null;
   const label = code ? `${speechName(code.speech_type)} on ${formatDate(code.valid_on)}` : "";
@@ -236,6 +240,7 @@ export function CodeDialogs({
         actions={actions}
         speechTypes={speechTypes}
         today={today}
+        rows={rows}
       />
     </>
   );
@@ -248,6 +253,7 @@ function MakeCodeDialog({
   actions,
   speechTypes,
   today,
+  rows,
 }: {
   open: boolean;
   initial?: { date?: string; typeId?: string };
@@ -255,12 +261,13 @@ function MakeCodeDialog({
   actions: Actions;
   speechTypes: SpeechType[];
   today: string | null;
+  rows: PresenterRow[];
 }) {
   return (
     <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
       {open ? (
         <DialogContent>
-          <MakeCodeForm initial={initial} onClose={onClose} actions={actions} speechTypes={speechTypes} today={today} />
+          <MakeCodeForm initial={initial} onClose={onClose} actions={actions} speechTypes={speechTypes} today={today} rows={rows} />
         </DialogContent>
       ) : null}
     </Dialog>
@@ -273,13 +280,16 @@ function MakeCodeForm({
   actions,
   speechTypes,
   today,
+  rows,
 }: {
   initial?: { date?: string; typeId?: string };
   onClose: () => void;
   actions: Actions;
   speechTypes: SpeechType[];
   today: string | null;
+  rows: PresenterRow[];
 }) {
+  const navigate = useNavigate();
   const [typeId, setTypeId] = useState(initial?.typeId ?? speechTypes[0]?.id ?? "");
   const [date, setDate] = useState(initial?.date ?? today ?? "");
   const [err, setErr] = useState<{ field: "type" | "date" | "form"; text: string } | null>(null);
@@ -291,15 +301,22 @@ function MakeCodeForm({
     actions.generateCode.mutate(
       { speech_type_id: typeId, valid_on: date },
       {
-        onSuccess: () => {
+        onSuccess: (r) => {
           const t = speechTypes.find((x) => x.id === typeId);
-          toast({ message: `Made a code for ${t ? speechName(t.name) : "the speech"} on ${formatDate(date)}.` });
+          toast({
+            message: `Made a code for ${t ? speechName(t.name) : "the speech"} on ${formatDate(date)}${r.presenters ? ` with ${plural(r.presenters, "presenter")}` : ""}.`,
+            undoLabel: r.presenters ? "See presenters" : "Add presenters",
+            undo: () => navigate(`/instructor/live/${r.code_id}`),
+          });
           onClose();
         },
         onError: (e2) => {
           const code = errorCode(e2);
           const text = problemText(e2, "No code was made. Try again.");
-          setErr({ field: code === "invalid_date" || code === "code_exists" ? "date" : code === "speech_type_not_found" ? "type" : "form", text });
+          setErr({
+            field: code === "invalid_date" || code === "code_exists" ? "date" : code === "speech_type_not_found" ? "type" : "form",
+            text,
+          });
         },
       },
     );
@@ -322,6 +339,7 @@ function MakeCodeForm({
         <Field label="Day" error={err?.field === "date" ? err.text : undefined}>
           <Input type="date" value={date} min={today ?? undefined} required onChange={(e) => setDate(e.target.value)} />
         </Field>
+        <LineupPreview rows={rows.filter((r) => r.speech_type_id === typeId && r.scheduled_date === date)} />
         {err?.field === "form" ? (
           <p role="alert" className="flex items-start gap-2 text-small text-destructive">
             <Icon name="alert" size={20} />
@@ -338,5 +356,25 @@ function MakeCodeForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/** Who the new code will list: that day's lineup from the schedule (making the code publishes it). */
+function LineupPreview({ rows }: { rows: PresenterRow[] }) {
+  const sorted = [...rows].sort((a, b) => a.presentation_order - b.presentation_order);
+  return (
+    <div className="rounded-md bg-paper-2 px-4 py-3 text-small">
+      {sorted.length ? (
+        <>
+          <p className="font-semibold">{plural(sorted.length, "presenter")} from the schedule</p>
+          <p className="mt-0.5 text-ink-2">{sorted.map((r) => r.display_name).join(", ")}</p>
+          {sorted.some((r) => !r.published_at) ? (
+            <p className="mt-1 text-ink-2">Making the code publishes this running order, so students can see it.</p>
+          ) : null}
+        </>
+      ) : (
+        <p className="text-ink-2">Nobody is scheduled for this speech on this day. You can add presenters after making the code.</p>
+      )}
+    </div>
   );
 }
